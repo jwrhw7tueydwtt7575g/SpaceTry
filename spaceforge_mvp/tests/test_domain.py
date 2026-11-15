@@ -1,4 +1,4 @@
-"""Phase 6 domain randomization and fault injection tests (offline, fast)."""
+"""Domain randomization and fault injection tests (offline, fast)."""
 import numpy as np
 import pytest
 
@@ -56,8 +56,9 @@ def test_thrust_noise_is_seeded_and_bounded():
         not np.allclose(i["executed_action"], c["executed_action"])
         for (_, _, _, i), (_, _, _, c) in zip(first, clean)
     )
+    authority = SpacecraftEnv().actuator_config.max_cmd_accel
     assert all(
-        np.all(np.abs(i["executed_action"]) <= 1.0 + 1e-9) for _, _, _, i in first
+        np.all(np.abs(i["executed_action"]) <= authority + 1e-12) for _, _, _, i in first
     )
 
 

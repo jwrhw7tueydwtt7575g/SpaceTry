@@ -4,7 +4,7 @@ Coordinate frame: relative LVLH/Hill frame centered on target. x is radial outwa
 
 State: the chaser state is [x,y,z,vx,vy,vz] in metres and metres/sec. The plugin owns this state and publishes ground truth every update on <topic_prefix>/model/chaser/pose (gz.msgs.Pose, stamped with simulation time) and <topic_prefix>/model/chaser/velocity (gz.msgs.Vector3d); topic_prefix defaults to /world/leo_orbit, matching the bridge's gz_prefix.
 
-Dynamics: n is mean motion in rad/sec. The continuous CW model is xddot=3*n*n*x+2*n*vy+ax, yddot=-2*n*vx+ay, zddot=-n*n*z+az. The Python cw_dynamics module is the reference oracle; this plugin propagates with the same exact closed-form state transition matrix (no numerical integrator), then places the model with a world-pose command.
+Dynamics: n is mean motion in rad/sec. The continuous CW model is xddot=3*n*n*x+2*n*vy+ax, yddot=-2*n*vx+ay, zddot=-n*n*z+az. The Python cw_dynamics module is the reference implementation; this plugin propagates with the same exact closed-form state transition matrix (no numerical integrator), then places the model with a world-pose command.
 
 Command: publish gz.msgs.Vector3d to <topic_prefix>/model/chaser/command/accel. The vector is commanded acceleration in m/s^2 in LVLH axes. Commands are clamped by max_accel from SDF (non-finite components are zeroed) and read under a mutex. No ROS message bridge is assumed.
 

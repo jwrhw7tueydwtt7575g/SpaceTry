@@ -11,7 +11,7 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 
 import numpy as np
 
-from spaceforge_mvp.config import ENV_CONFIG, PHYSICS_CONFIG, MissionConfig, RunConfig
+from spaceforge_mvp.config import ACTUATOR_CONFIG, ENV_CONFIG, PHYSICS_CONFIG, MissionConfig, RunConfig
 from spaceforge_mvp.core.cw_dynamics import cw_step
 from spaceforge_mvp.env.spacecraft_env import SpacecraftEnv
 
@@ -57,7 +57,7 @@ def replay_continuous_min(
     sub_dt: float = 0.01,
     interval_dt: float = PHYSICS_CONFIG.dt,
     mean_motion: float = PHYSICS_CONFIG.n,
-    max_cmd_accel: float = 1.0,
+    max_cmd_accel: float = ACTUATOR_CONFIG.max_cmd_accel,
 ) -> Tuple[float, float]:
     """True minimum range, replaying the recorded commands at sub-sample resolution.
 
@@ -103,7 +103,10 @@ def record_episode(
     Parameters
     ----------
     controller : callable(rel_pos, rel_vel) -> action
-        Any guidance law (classical or a wrapped SB3 policy).
+        Any guidance law. A controller with ``uses_observation = True`` (such
+        as :func:`rl_controller`) is called as ``controller(rel_pos, rel_vel,
+        obs=obs)`` with the environment's own observation, noise and faults
+        included.
     initial : (pos, vel), optional
         Override the random reset with a fixed starting state.
     safety : {"v1", "v2", "off"}
@@ -135,14 +138,8 @@ def record_episode(
             env = SpacecraftEnv(mission=mission)
     elif run_config is None:
         env = SpacecraftEnv(mission=mission, safety_mode=safety)
-    env.reset(seed=seed)
-    # Resync wrapped-RL obs tracking (fuel/time) at episode start when available.
-    reset_tracking = getattr(controller, "reset_tracking", None)
-    if callable(reset_tracking):
-        try:
-            reset_tracking(float(env.fuel))
-        except TypeError:
-            reset_tracking()
+    obs, _ = env.reset(seed=seed)
+    uses_observation = bool(getattr(controller, "uses_observation", False))
 
     start_dist = float(np.linalg.norm(env.rel_pos))
     frames: List[Dict[str, Any]] = []
@@ -163,8 +160,9 @@ def record_episode(
 
     step = 0
     while step < env.max_steps:
-        cmd = np.clip(np.asarray(controller(env.rel_pos, env.rel_vel), dtype=np.float64).reshape(3), -1.0, 1.0)
-        _, _, terminated, truncated, info = env.step(cmd)
+        raw = controller(env.rel_pos, env.rel_vel, obs=obs) if uses_observation else controller(env.rel_pos, env.rel_vel)
+        cmd = np.clip(np.asarray(raw, dtype=np.float64).reshape(3), -1.0, 1.0)
+        obs, _, terminated, truncated, info = env.step(cmd)
         applied = np.asarray(info["applied_action"], dtype=np.float64)
         override = info.get("safety_override")
         if override is not None:
@@ -208,6 +206,8 @@ def record_episode(
         "dv": round(dv, 4),
         "overrides": overrides,
         "terminal_reason": terminal_reason,
+        "max_accel": float(env.actuator_config.max_cmd_accel),
+        "max_steps": int(env.max_steps),
     }
 
     if annotate_continuous:
@@ -215,7 +215,7 @@ def record_episode(
             frames,
             interval_dt=run_config.physics.dt if run_config else (mission.dt if mission else PHYSICS_CONFIG.dt),
             mean_motion=run_config.physics.n if run_config else (mission.mean_motion if mission else PHYSICS_CONFIG.n),
-            max_cmd_accel=run_config.actuator.max_cmd_accel if run_config else 1.0
+            max_cmd_accel=float(env.actuator_config.max_cmd_accel),
         )
         summary["continuous_min_dist"] = round(best_d, 4)
         summary["continuous_min_speed"] = round(best_v, 4)
@@ -227,44 +227,23 @@ def record_episode(
 
 
 def rl_controller(checkpoint: str, deterministic: bool = True) -> Controller:
-    """Wrap an SB3 checkpoint as a plain controller callable.
+    """Wrap an SB3 checkpoint as a controller that acts on the environment's observation.
 
-    The dummy env only builds the observation vector; time/fuel fractions are
-    tracked locally so the policy does not see a frozen step_count=0 and
-    fuel=1.0 for the whole episode (previous fidelity bug). The controller
-    signature stays (pos, vel) -> action for backward compatibility.
+    ``record_episode`` passes the environment's own observation (fuel, elapsed
+    time, sensor noise and freezes included), so the policy sees exactly what
+    it saw in training.
     """
     from stable_baselines3 import PPO
 
-    from spaceforge_mvp.env.spacecraft_env import SpacecraftEnv as _Env
-
     model = PPO.load(checkpoint)
-    env = _Env()
-    env.reset(seed=0)
-    state = {"steps": 0, "fuel": 1.0, "last_applied_norm": 0.0}
 
-    def act(rel_pos: np.ndarray, rel_vel: np.ndarray) -> np.ndarray:
-        env.rel_pos = np.asarray(rel_pos, dtype=np.float64)
-        env.rel_vel = np.asarray(rel_vel, dtype=np.float64)
-        # Advance local time/fuel estimates using the previous step's spend so
-        # obs[6:8] evolve instead of staying frozen. Clamped, never negative.
-        env.step_count = int(state["steps"])
-        env.fuel = float(max(0.0, min(1.0, state["fuel"])))
-        obs = env._get_obs()
+    def act(rel_pos: np.ndarray, rel_vel: np.ndarray, obs: Optional[np.ndarray] = None) -> np.ndarray:
+        if obs is None:
+            raise ValueError("the RL controller needs the environment observation; run it through record_episode")
         action, _ = model.predict(obs, deterministic=deterministic)
-        action = np.asarray(action, dtype=np.float64).reshape(3)
-        # Mirror env fuel dynamics: fuel -= fuel_rate * sum|applied|.
-        spend = float(np.sum(np.abs(np.clip(action, -1.0, 1.0)))) * env.actuator_config.fuel_rate_scale
-        state["fuel"] = max(0.0, state["fuel"] - spend)
-        state["steps"] += 1
-        return action
+        return np.asarray(action, dtype=np.float64).reshape(3)
 
-    # Exposed for tests/callers that want to resync (e.g. new episode).
-    def reset_tracking(fuel: float = 1.0) -> None:
-        state["steps"] = 0
-        state["fuel"] = float(fuel)
-
-    act.reset_tracking = reset_tracking  # type: ignore[attr-defined]
+    act.uses_observation = True  # type: ignore[attr-defined]
     return act
 
 

@@ -1,12 +1,12 @@
 """Guidance laws for the SpaceForge MVP.
 
-Two deterministic reference controllers:
+Two deterministic controllers:
 
-- ``glideslope_action``  : velocity-matching guidance that cancels the natural CW
-                          drift and closes on the target on an exponential
-                          "glideslope". Docks, repeatedly, within the episode budget.
-- ``hot_approach_action``: deliberately reckless full-thrust slam. Used as the
-                          adversarial case for the runtime-assurance interlock.
+- ``glideslope_action``  : velocity tracking toward the target on an exponential
+                          glideslope, with the natural CW drift cancelled in
+                          feed-forward. Also the v2 filter's backup controller.
+- ``hot_approach_action``: the "direct" law, full thrust at the target with no
+                          braking. The worst case for testing the safety filters.
 
 Both are pure functions of the state, so they can be replayed frame by frame for
 visualisation without any training.

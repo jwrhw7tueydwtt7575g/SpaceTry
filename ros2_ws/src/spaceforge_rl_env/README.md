@@ -14,7 +14,7 @@ Action ordering is normalized [Fx,Fy,Fz,Tx,Ty,Tz]. Force limits are 1 N per axis
 
 Each step publishes one WrenchStamped, waits for a strictly newer simulator timestamp, and terminates safely on missing or stale sensor data. max_steps produces truncation. reset calls the adapter simulator reset contract. No policy, safety, perception, or LLM logic is in this package.
 
-MockTransport models two Phase 6 domain effects explicitly: `mass_kg`
+MockTransport models two domain effects explicitly: `mass_kg`
 (force-to-acceleration conversion) and `latency_ms` as a whole-control-step
 delay line (`delay_steps = ceil(latency_ms/1000/dt)`, zero by default), plus
 seeded `thrust_noise_std`. At dt=1 s any nonzero latency costs one step

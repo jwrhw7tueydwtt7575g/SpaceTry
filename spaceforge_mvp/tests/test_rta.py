@@ -21,14 +21,14 @@ from spaceforge_mvp.control.rta import (
 from spaceforge_mvp.core.cw_dynamics import cw_step
 from spaceforge_mvp.safety.mission_safety import closing_speed, closing_speed_limit, evaluate_goal
 
-SLAM_START = np.array([6.0, 0.0, 0.0])
+DIRECT_START = np.array([6.0, 0.0, 0.0])
 # These scenarios model a vehicle with 1 m/s^2 per unit command, stated explicitly
 # rather than inherited from the ActuatorConfig default.
 A1 = 1.0
 
 
-def _rollout(safety: str, steps: int = 30, start=SLAM_START):
-    """Roll the reckless slam under one safety mode; return per-step (dist, speed) and success."""
+def _rollout(safety: str, steps: int = 30, start=DIRECT_START):
+    """Fly the direct law under one safety mode; return per-step (dist, speed) and success."""
     pos = np.array(start, dtype=float)
     vel = np.zeros(3)
     fuel = 1.0
@@ -149,7 +149,7 @@ def test_goal_label_does_not_disable_v2():
 
 
 def test_braking_action_never_increases_speed():
-    """Certified braking is anti-parallel, sized to the speed, and never overshoots."""
+    """The speed-sized brake is anti-parallel, sized to the speed, and never overshoots."""
     for speed in (0.05, 0.25, 0.5, 3.0):
         for direction in (
             np.array([1.0, 0.0, 0.0]),
@@ -186,7 +186,7 @@ def test_v2_takeover_lands_inside_the_envelope_or_slows_the_closure():
 
 
 def test_v2_never_enters_the_keep_out_sphere_above_the_gate():
-    """The outer braking curve: a reckless pilot reaches the 5 m edge at or below 0.2 m/s."""
+    """The outer braking curve: the direct law reaches the 5 m edge at or below 0.2 m/s."""
     for start in ([6.0, 0.0, 0.0], [20.0, -10.0, 5.0], [-3.0, 25.0, 0.0]):
         log, ok = _rollout("v2", steps=400, start=start)
         assert ok, start
@@ -211,7 +211,7 @@ def test_legacy_inside_only_envelope_still_available():
     assert decision["override"] == BRAKING_SUBSTITUTED  # the braking curve catches it
 
 
-def test_v2_filter_turns_a_reckless_slam_into_a_soft_capture():
+def test_v2_filter_turns_the_direct_law_into_a_soft_capture():
     """Same controller, same physics, same 1 s step: only the veto response differs."""
     log_open, ok_open = _rollout("off", steps=30)
     log_v1, ok_v1 = _rollout("v1", steps=30)
@@ -227,7 +227,7 @@ def test_v2_filter_turns_a_reckless_slam_into_a_soft_capture():
 
     # v2 recovers the identical approach into a soft capture, and never lets
     # the vehicle into the capture sphere at collision speed on the way.
-    assert ok_v2, "the backup should recover the reckless slam"
+    assert ok_v2, "the backup should recover the direct law"
     assert all(not (d < ENV_CONFIG.docking_success_dist and v >= 0.1) for d, v, *_ in log_v2)
     end_dist, end_speed = log_v2[-1][:2]
     assert end_dist < ENV_CONFIG.docking_success_dist

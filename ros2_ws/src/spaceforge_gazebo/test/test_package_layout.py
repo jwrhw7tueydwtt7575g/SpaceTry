@@ -10,5 +10,5 @@ def test_package_layout_is_complete():
     assert (ROOT / "models" / "target" / "model.sdf").is_file()
     assert (ROOT / "src" / "cw_dynamics_system.cpp").is_file()
     text = (ROOT / "INTERFACES.md").read_text()
-    for token in ("LVLH", "m/s^2", "command/accel", "reference oracle"):
+    for token in ("LVLH", "m/s^2", "command/accel", "reference implementation"):
         assert token in text

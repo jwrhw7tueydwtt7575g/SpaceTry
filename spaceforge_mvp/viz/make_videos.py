@@ -1,12 +1,12 @@
 """Render the presentation videos from the recorded scenarios.
 
-    python -m spaceforge_mvp.viz.make_videos                  # all three acts
+    python -m spaceforge_mvp.viz.make_videos                  # all three parts
     python -m spaceforge_mvp.viz.make_videos 01_docking        # just one
     python -m spaceforge_mvp.viz.make_videos --film            # stitch one continuous film
 
 Outputs land in spaceforge_mvp/viz/videos/. Every number printed on a card or in the HUD
 is read back from the recorded trace, so a re-recorded scenario can never leave a stale
-figure on screen. Cards fade in and out; the film joins the acts into one file.
+figure on screen. Cards fade in and out; the film joins the parts into one file.
 """
 
 import argparse
@@ -39,19 +39,19 @@ def build_manifest() -> Dict[str, Dict[str, Any]]:
 
     return {
         "01_docking": {
-            "title": "Certified glideslope",
+            "title": "Glideslope approach",
             "subtitle": "CW relative dynamics · 1 s step · 3-axis thrust · 0.5 m capture",
-            "tracks": lambda: [_load("docking", "Certified glideslope", CYAN)],
+            "tracks": lambda: [_load("docking", "Glideslope", CYAN)],
             "frames_per_step": 2,
             "hold_frames": 54,
             "notes": [
                 f"Soft capture at {dock['min_dist']:.3f} m · "
                 f"{dock['end_speed']:.3f} m/s closing at contact",
                 f"Δv {dock['dv']:.2f} m/s · fuel used {dock['fuel_used'] * 100:.2f}% · "
-                f"interlock fires {dock['overrides']}",
+                f"filter actions {dock['overrides']}",
             ],
             "intro": {
-                "kicker": "ACT 1 · CERTIFIED GUIDANCE",
+                "kicker": "PART 1 · GLIDESLOPE",
                 "headline": "Can a deterministic law dock?",
                 "lines": ["Velocity matching on an exponential glideslope, with the",
                           "natural Clohessy-Wiltshire drift cancelled in feed-forward."],
@@ -59,23 +59,23 @@ def build_manifest() -> Dict[str, Dict[str, Any]]:
                 "frames": 66,
             },
             "outro": {
-                "kicker": "ACT 1 · RESULT",
+                "kicker": "PART 1 · RESULT",
                 "headline": "DOCKED",
                 "verdict": True,
                 "head_color": GREEN,
                 "stat_color": GREEN,
-                "lines": ["The glideslope never trips the interlock."],
+                "lines": [f"The safety filter acted {dock['overrides']} times."],
                 "stats": [("Closest approach", f"{dock['min_dist']:.3f} m"),
                           ("Contact speed", f"{dock['end_speed']:.3f} m/s"),
                           ("Δv", f"{dock['dv']:.2f} m/s"),
-                          ("Interlock fires", f"{dock['overrides']}")],
+                          ("Filter actions", f"{dock['overrides']}")],
                 "frames": 115,
             },
         },
         "02_rl_policy": {
-            "title": "Shipped PPO policy",
+            "title": "PPO policy",
             "subtitle": "Same environment · seed 42 · 300 s horizon · 0.1 m/s² authority",
-            "tracks": lambda: [_load("rl_policy", "PPO checkpoint, as shipped", CYAN)],
+            "tracks": lambda: [_load("rl_policy", "PPO policy", CYAN)],
             "frames_per_step": 1,
             "hold_frames": 54,
             "notes": [
@@ -83,56 +83,56 @@ def build_manifest() -> Dict[str, Dict[str, Any]]:
                  if rl["success"] else
                  f"No capture ({rl['terminal_reason']}) · final range {rl['end_dist']:.1f} m, "
                  f"{rl['end_speed']:.2f} m/s"),
-                f"Δv {rl['dv']:.2f} m/s · fuel used {rl['fuel_used'] * 100:.2f}% · interlock fires {rl['overrides']}",
+                f"Δv {rl['dv']:.2f} m/s · fuel used {rl['fuel_used'] * 100:.2f}% · filter actions {rl['overrides']}",
             ],
             "intro": {
-                "kicker": "ACT 2 · SHIPPED POLICY",
-                "headline": "What does the released checkpoint do?",
-                "lines": ["PPO, replayed in the very environment it was trained in.",
-                          "Same seed, same physics, same safety layer as the glideslope."],
+                "kicker": "PART 2 · PPO",
+                "headline": "The trained policy",
+                "lines": ["The shipped PPO checkpoint in the environment it was trained in,",
+                          "with the same physics and safety filter as the glideslope."],
                 "color": CYAN,
                 "frames": 66,
             },
             "outro": {
-                "kicker": "ACT 2 · RESULT",
+                "kicker": "PART 2 · RESULT",
                 "headline": "DOCKED" if rl["success"] else "NO CAPTURE",
                 "verdict": True,
                 "head_color": GREEN if rl["success"] else RED,
                 "stat_color": GREEN if rl["success"] else RED,
                 "lines": ([f"The learned policy captures in {rl['duration']:.0f} s; the glideslope",
-                           f"does it in {dock['duration']:.0f} s on less fuel -- RL is not yet the better pilot."]
+                           f"takes {dock['duration']:.0f} s and uses less fuel."]
                           if rl["success"] else
                           [f"Closest approach {rl['min_dist']:.2f} m; episode ended: {rl['terminal_reason']}.",
                            "The policy does not dock from this start."]),
                 "stats": [("Closest approach", f"{rl['min_dist']:.3f} m"),
                           ("Contact speed" if rl["success"] else "End speed", f"{rl['end_speed']:.3f} m/s"),
                           ("Δv", f"{rl['dv']:.2f} m/s"),
-                          ("Interlock fires", f"{rl['overrides']}")],
+                          ("Filter actions", f"{rl['overrides']}")],
                 "frames": 120,
             },
         },
         "03_runtime_assurance": {
-            "title": "Runtime assurance showdown",
-            "subtitle": "Identical reckless law · 6 m start · 1 s step · 120 s horizon",
+            "title": "Direct thrust under three filters",
+            "subtitle": "Same direct law · 6 m start · 1 s step · 120 s horizon",
             "tracks": lambda: [
-                _load("hot_open", "NO FILTER: hits the target", RED),
-                _load("hot_v1", "v1 · THRUST ZEROED ON VETO", AMBER),
-                _load("hot_v2", "v2 · PREDICTIVE RTA + CERTIFIED BACKUP", GREEN),
+                _load("hot_open", "No filter", RED),
+                _load("hot_v1", "v1 veto: thrust zeroed", AMBER),
+                _load("hot_v2", "v2 filter: glideslope backup", GREEN),
             ],
             "frames_per_step": 2,
             "hold_frames": 60,
             "notes": [],
             "intro": {
-                "kicker": "ACT 3 · RUNTIME ASSURANCE",
+                "kicker": "PART 3 · SAFETY FILTERS",
                 "headline": "Does a veto stop a collision?",
-                "lines": ["One reckless law, three levels of protection, identical physics.",
-                          "The only difference is what sits between the policy and the thrusters."],
+                "lines": ["One direct law, three filters, identical physics.",
+                          "Only the filter between the law and the thrusters differs."],
                 "color": AMBER,
                 "frames": 66,
             },
             "outro": {
-                "kicker": "ACT 3 · RESULT",
-                "headline": "BRAKING BEATS VETOING",
+                "kicker": "PART 3 · RESULT",
+                "headline": "ZEROING THRUST IS NOT BRAKING",
                 "verdict": True,
                 "head_color": GREEN,
                 "stat_color": GREEN,
@@ -142,7 +142,7 @@ def build_manifest() -> Dict[str, Dict[str, Any]]:
                           f"{hot_2['continuous_min_speed']:.3f} m/s."],
                 "stats": [("No protection", f"{hot_o['continuous_min_speed']:.2f} m/s"),
                           ("Veto → zero thrust", f"{hot_1['continuous_min_speed']:.2f} m/s"),
-                          ("Predictive RTA", f"{hot_2['continuous_min_speed']:.3f} m/s"),
+                          ("v2 filter", f"{hot_2['continuous_min_speed']:.3f} m/s"),
                           ("Result", f"docked in {hot_2['steps']} s")],
                 "frames": 125,
             },

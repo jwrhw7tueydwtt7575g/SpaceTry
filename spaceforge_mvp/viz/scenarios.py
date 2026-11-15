@@ -17,9 +17,9 @@ from spaceforge_mvp.viz.record import (
 
 CHECKPOINT = "checkpoints/ppo_spacecraft_final.zip"
 
-# A deliberately awkward start: 3-D offset, at rest, ~14 m out.
+# A 3-D offset start at rest, about 14 m out.
 DOCK_START = ([12.0, -7.0, 3.5], [0.0, 0.0, 0.0])
-# The reckless case: 6 m out, at rest, full thrust straight at the target.
+# The direct law: 6 m out on R-bar, at rest, full thrust straight at the target.
 HOT_START = ([6.0, 0.0, 0.0], [0.0, 0.0, 0.0])
 
 
@@ -28,33 +28,31 @@ def build(write: bool = True) -> Dict[str, Dict[str, Any]]:
 
     # 1. Glideslope docking.
     traces["docking"] = record_episode(
-        glideslope_action, seed=42, label="Certified glideslope",
+        glideslope_action, seed=42, label="Glideslope",
         initial=DOCK_START, safety="v1",
     )
 
-    # 2. The shipped RL checkpoint, either under its own steam or with the
-    #    glideslope flying.
+    # 2. The shipped PPO checkpoint with the v1 veto.
     traces["rl_policy"] = record_episode(
-        rl_controller(CHECKPOINT), seed=42, label="Shipped PPO checkpoint",
+        rl_controller(CHECKPOINT), seed=42, label="PPO policy",
         safety="v1", annotate_continuous=False,
     )
 
-    # 3. Reckless slam, no runtime assurance at all: powered penetration.
+    # 3. Direct law with no filter: it hits the target.
     traces["hot_open"] = record_episode(
-        hot_approach_action, seed=7, label="Reckless slam, no interlock",
+        hot_approach_action, seed=7, label="Direct thrust, no filter",
         initial=HOT_START, safety="off", max_steps=120, annotate_continuous=True,
     )
 
-    # 4. Same slam under the MVP interlock: veto = zero thrust.
+    # 4. Same start under the v1 veto: rejected thrust is zeroed.
     traces["hot_v1"] = record_episode(
-        hot_approach_action, seed=7, label="Reckless slam, interlock v1 (zero thrust)",
+        hot_approach_action, seed=7, label="Direct thrust, v1 veto",
         initial=HOT_START, safety="v1", max_steps=120, annotate_continuous=True,
     )
 
-    # 5. Same slam under runtime assurance v2: predictive envelope filter with
-    #    the glideslope as backup controller.
+    # 5. Same start under the v2 filter, with the glideslope as backup.
     traces["hot_v2"] = record_episode(
-        hot_approach_action, seed=7, label="Reckless slam, RTA v2 (predictive filter + glideslope backup)",
+        hot_approach_action, seed=7, label="Direct thrust, v2 filter",
         initial=HOT_START, safety="v2", max_steps=120, annotate_continuous=True,
     )
 

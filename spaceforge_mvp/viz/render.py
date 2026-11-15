@@ -44,6 +44,9 @@ SANS = "DejaVu Sans"
 
 SUCCESS_DIST = 0.5
 KEEP_OUT = 5.0
+# Authority assumed for traces recorded before summaries carried max_accel.
+DEFAULT_MAX_ACCEL = 0.1
+FILTER_NAMES = {"off": "none", "v1": "v1 veto", "v2": "v2 filter (glideslope backup)"}
 
 # --------------------------------------------------------------------------- layout
 FIG_W_IN, FIG_H_IN = 16.0, 9.0
@@ -466,7 +469,7 @@ def _draw_frame(fig, ax, tracks: List[Track], idx: int, rng, scale, title, subti
 
     for t, c, (u, v) in cur:
         angle = math.degrees(math.atan2(v, u))
-        thrust = float(np.linalg.norm(c["applied"]))
+        thrust = float(np.linalg.norm(c["applied"]))  # normalized: plume length only
         ax.plot([0.0, u], [0.0, v], color=t.color, lw=0.8, ls=(0, (1, 3)), alpha=0.35, zorder=3)
         sx, sy = t._xy[0]  # type: ignore[attr-defined]
         ax.plot([sx], [sy], marker="o", ms=6.0, mfc="none", mec=t.color, mew=1.1, alpha=0.75, zorder=5)
@@ -510,6 +513,8 @@ def _draw_frame(fig, ax, tracks: List[Track], idx: int, rng, scale, title, subti
             status, scolor = "FILTER: EMERGENCY HOLD", RED
         elif over == "rejected":
             status, scolor = "FILTER: THRUST REJECTED", RED
+        elif over in ("braking_substituted", "emergency_brake"):
+            status, scolor = "FILTER: BACKUP FLYING", AMBER
         elif trending_out and c["dist"] > 2.0:
             status, scolor = "MOVING AWAY", RED
         elif c["dist"] < KEEP_OUT:
@@ -518,15 +523,17 @@ def _draw_frame(fig, ax, tracks: List[Track], idx: int, rng, scale, title, subti
             status, scolor = "APPROACH", CYAN
 
         closing = -float(np.dot(c["pos"], c["vel"])) / max(c["dist"], 1e-9)
+        authority = float(t.summary.get("max_accel", DEFAULT_MAX_ACCEL))
+        thrust_mps2 = float(np.linalg.norm(c.get("executed", np.asarray(c["applied"]) * authority)))
         rows_all = [
             ("RANGE", _fmt_meters(c["dist"]), FG),
             ("CLOSING RATE", f"{closing:+.3f} m/s", GREEN if closing > 0 else AMBER),
             ("REL SPEED", f"{c['speed']:.3f} m/s", FG),
-            ("APPLIED THRUST", f"{float(np.linalg.norm(c['applied'])):.3f} m/s2", AMBER),
+            ("THRUST", f"{thrust_mps2:.3f} m/s²", AMBER),
             ("MET", f"{int(c['t']) // 60:02d}:{int(c['t']) % 60:02d}", FG),
             ("FUEL", f"{c['fuel'] * 100:.2f} %", GREEN if c["fuel"] > 0.05 else RED),
             ("TOTAL dv", f"{c['dv']:.3f} m/s", FG),
-            ("INTERLOCK FIRES", f"{t.summary['overrides']}", RED if t.summary["overrides"] else MUTED),
+            ("FILTER ACTIONS", f"{t.summary['overrides']}", RED if t.summary["overrides"] else MUTED),
         ]
         if n_tracks == 1:
             rows = rows_all
@@ -548,12 +555,14 @@ def _draw_frame(fig, ax, tracks: List[Track], idx: int, rng, scale, title, subti
         card_top, card_h = 0.548, 0.158
         _round_rect(fig, HUD_X, card_top - card_h, HUD_W, card_h)
         _text(fig, HUD_X + 0.014, card_top - 0.028, "SCENARIO", size=8.6, color=FAINT, weight="bold")
+        summary = tracks[0].summary
+        dt = float(tracks[0].frames[1]["t"] - tracks[0].frames[0]["t"]) if len(tracks[0].frames) > 1 else 1.0
         lines = [
             ("Dynamics", "CW, exact STM"),
-            ("Step / horizon", "1.0 s  ·  300 steps"),
-            ("Actuator", "u ∈ [-1, 1] m/s²"),
-            ("Guidance", tracks[0].name[:34]),
-            ("Assurance", "mission_ctrl interlock"),
+            ("Step / horizon", f"{dt:.1f} s  ·  {summary.get('max_steps', len(tracks[0].frames) - 1)} steps"),
+            ("Actuator", f"±{float(summary.get('max_accel', DEFAULT_MAX_ACCEL)):g} m/s² per axis"),
+            ("Pilot", tracks[0].name[:34]),
+            ("Safety filter", FILTER_NAMES.get(summary.get("safety"), str(summary.get("safety", "")))),
         ]
         yy = card_top - 0.052
         for k, v in lines:

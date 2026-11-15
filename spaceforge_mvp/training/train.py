@@ -104,7 +104,7 @@ def train(
     """
     os.makedirs(save_dir, exist_ok=True)
     if not allow_overwrite and checkpoint_path is None and any(Path(save_dir).glob("*.zip")):
-        raise FileExistsError(f"Checkpoint directory contains existing models; choose an explicit output path: {save_dir}")
+        raise FileExistsError(f"{save_dir} already holds checkpoints; pass --save_dir <new dir> or --allow-overwrite")
     if run_config is not None:
         env = SpacecraftEnv(run_config=run_config)
     monitored_env = make_env(env)
@@ -211,6 +211,8 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--dt", type=float)
     parser.add_argument("--mean-motion", type=float)
     parser.add_argument("--safety", choices=("off", "v1", "v2"), default="v1")
+    parser.add_argument("--allow-overwrite", action="store_true",
+                        help="replace checkpoints already in --save_dir (by default an existing run is never overwritten)")
     parser.add_argument("--goal", default="APPROACH")
     return parser.parse_args()
 
@@ -242,4 +244,5 @@ if __name__ == "__main__":
         seed=args.seed,
         env=training_env,
         run_config=training_run_config,
+        allow_overwrite=args.allow_overwrite,
     )

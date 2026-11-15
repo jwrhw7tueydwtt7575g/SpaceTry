@@ -83,12 +83,27 @@
     speed: 15, playing: false, cursor: null, runs: [], log: [],
     view: '3d', cam: { yaw: VIEWS['3d'].yaw, pitch: VIEWS['3d'].pitch, zoom: 18, panX: 0, panY: 0, auto: true },
     keys: new Set(), dirty: true, doneAt: 0, mc: null, mcMode: 'v2',
+    // Set when a Monte Carlo start is opened in Fly: same domain, faults and random stream as that episode.
+    conditions: null,
   };
 
   function faultConfig(keys = st.faults) {
     const f = { stuckAxis: null, stuckValue: 0, bias: [0, 0, 0], dropoutProb: 0, sensorFreezeProb: 0, fuelLeakRate: 0 };
     for (const def of FAULTS) if (keys.has(def.key)) def.set(f);
     return f;
+  }
+
+  // Monte Carlo condition preset plus the fault switches: biases add, probabilities and the leak take the larger value.
+  function mergeFaults(preset, switches) {
+    const p = Object.assign({ stuckAxis: null, stuckValue: 0, bias: [0, 0, 0], dropoutProb: 0, sensorFreezeProb: 0, fuelLeakRate: 0 }, preset);
+    return {
+      stuckAxis: switches.stuckAxis != null ? switches.stuckAxis : p.stuckAxis,
+      stuckValue: switches.stuckAxis != null ? switches.stuckValue : p.stuckValue,
+      bias: [0, 1, 2].map((i) => (p.bias[i] || 0) + (switches.bias[i] || 0)),
+      dropoutProb: Math.max(p.dropoutProb, switches.dropoutProb),
+      sensorFreezeProb: Math.max(p.sensorFreezeProb, switches.sensorFreezeProb),
+      fuelLeakRate: Math.max(p.fuelLeakRate, switches.fuelLeakRate),
+    };
   }
 
   function controllerFor(pilot) {
@@ -113,8 +128,13 @@
   }
 
   function makeRun(safety, label) {
-    const env = new S.Env({ safety, pos: st.start.pos, vel: st.start.vel, fuel: st.start.fuel, faults: faultConfig(), seed: 7 });
-    const obs = env.reset(st.start.pos, st.start.vel, st.start.fuel);
+    const c = st.conditions;
+    const env = new S.Env({ safety, pos: st.start.pos, vel: st.start.vel, fuel: st.start.fuel,
+      faults: c ? mergeFaults(c.faults, faultConfig()) : faultConfig(),
+      domain: c ? c.domain : null, rng: S.mulberry32(c ? c.rngSeed : 7) });
+    // The constructor already reset to the start; observe once, exactly as S.runEpisode does,
+    // so a Monte Carlo start opened here draws the same random numbers.
+    const obs = env.observe();
     const run = { env, safety, label, obs, frames: [], lastSource: 'none', lastLogT: -99, enteredKeepOut: env.dist < C.safeDist, floorLogged: false };
     run.frames.push(snapshot(env, { value: st.pilot === 'ppo' ? POLICY.value(obs) : null }));
     return run;
@@ -718,7 +738,7 @@
         const src = r.frames[i].source;
         if (src === 'primary' || src === 'none') continue;
         ctx.fillStyle = st.tab === 'compare' ? MODE_COL[r.safety] : SOURCE_COL[src];
-        ctx.fillRect(x(i - 1), h / 2 - 9 - k * 0, Math.max(1.2, x(i) - x(i - 1)), 4);
+        ctx.fillRect(x(i - 1), h / 2 - 9 - k * 5, Math.max(1.2, x(i) - x(i - 1)), 4);
       }
     });
     const cur = cursorIndex();
@@ -920,7 +940,8 @@
     document.querySelectorAll('#views button').forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.view === st.view)));
     document.querySelectorAll('.tab').forEach((b) => b.setAttribute('aria-selected', String(b.dataset.tab === st.tab)));
     const scn = SCENARIOS.find((x) => x.key === st.scenario);
-    $('scenarioDesc').textContent = scn ? scn.sub : 'Custom start.';
+    $('scenarioDesc').textContent = scn ? scn.sub
+      : st.conditions ? `Monte Carlo start, ${st.conditions.label} conditions, episode seed ${st.conditions.rngSeed}.` : 'Custom start.';
     $('pilotDesc').textContent = PILOTS[st.pilot].desc;
     $('safetyDesc').textContent = SAFETY[st.safety].desc;
     $('sx').value = +st.start.pos[0].toFixed(2); $('sy').value = +st.start.pos[1].toFixed(2); $('sz').value = +st.start.pos[2].toFixed(2);
@@ -935,6 +956,7 @@
 
   function loadScenario(key) {
     const s = SCENARIOS.find((x) => x.key === key);
+    st.conditions = null;
     st.scenario = key; st.pilot = s.pilot; st.safety = s.safety;
     st.faults = new Set(s.faults || []);
     st.start = { pos: s.pos.slice(), vel: (s.vel || [0, 0, 0]).slice(), fuel: s.fuel == null ? 1 : s.fuel };
@@ -977,7 +999,7 @@
     if (v.some((x) => !Number.isFinite(x))) return;
     if (norm(v) < 0.6) return;
     st.start = { pos: v, vel: [0, 0, 0], fuel: st.start.fuel };
-    st.scenario = null;
+    st.scenario = null; st.conditions = null;
     rebuild();
   }
   function randomStart() {
@@ -985,12 +1007,12 @@
     let p;
     do { p = [0, 1, 2].map(() => rng.uniform(-20, 20)); } while (norm(p) < 6);
     st.start = { pos: p, vel: [0, 1, 2].map(() => rng.uniform(-0.005, 0.005)), fuel: 1 };
-    st.scenario = null;
+    st.scenario = null; st.conditions = null;
     rebuild();
   }
   function setView(v) { st.view = v; st.cam.free = false; syncControls(); }
   function setTab(t) {
-    if (t === st.tab) return;
+    if (t === st.tab || !['fly', 'compare', 'campaign'].includes(t)) return;
     st.tab = t;
     if (t !== 'campaign') rebuild(true);
     else { st.playing = false; syncControls(); drawCampaign(); }
@@ -1047,7 +1069,7 @@
     if (st.view === 'plane') { pos[0] = b; pos[1] = a; } else { pos[0] = b; pos[2] = a; }
     if (norm(pos) < 0.8 || norm(pos) > 90) return;
     st.start = { pos: pos.map((v) => Math.round(v * 10) / 10), vel: [0, 0, 0], fuel: st.start.fuel };
-    st.scenario = null;
+    st.scenario = null; st.conditions = null;
     rebuild(true);
   }
 
@@ -1138,12 +1160,12 @@
       if (norm(pos) < 1.0) continue;
       starts.push({ pos, vel: [0, 1, 2].map(() => rng.uniform(-box.v, box.v)) });
     }
-    const faults = Object.assign(faultConfig(), dom.faults);
-    if (st.faults.has('bias')) faults.bias = [0.05, -0.03, 0];
+    const faults = mergeFaults(dom.faults, faultConfig());
     const modes = ['off', 'v1', 'v2'];
     const pilot = st.pilot === 'manual' ? 'glideslope' : st.pilot;
     const ctrl = controllerFor(pilot);
-    st.mc = { running: true, pilot, n, starts, modes, results: { off: [], v1: [], v2: [] }, done: 0, total: n * 3, domain: $('mcDomain').value };
+    st.mc = { running: true, pilot, n, starts, modes, results: { off: [], v1: [], v2: [] }, done: 0, total: n * 3,
+      domain: $('mcDomain').value, domainCfg: dom.domain, presetFaults: dom.faults, seed };
     $('mcRun').disabled = true;
     $('mcNote').textContent = pilot !== st.pilot ? 'The manual pilot cannot be batch-run, so the glideslope flies instead.' : `Running ${PILOTS[pilot].name} on ${n} starts per filter.`;
     const work = () => {
@@ -1153,7 +1175,7 @@
         const s0 = starts[i];
         const env = new S.Env({ safety: mode, pos: s0.pos, vel: s0.vel, faults, domain: dom.domain, rng: S.mulberry32(seed * 7919 + i) });
         const res = S.runEpisode(env, ctrl);
-        st.mc.results[mode].push(Object.assign({ start: s0 }, res));
+        st.mc.results[mode].push(Object.assign({ start: s0, index: i }, res));
         st.mc.done++;
       }
       $('mcProg').style.width = `${(st.mc.done / st.mc.total) * 100}%`;
@@ -1286,6 +1308,7 @@
       if (!best) return;
       st.start = { pos: best.start.pos.slice(), vel: best.start.vel.slice(), fuel: 1 };
       st.pilot = mc.pilot; st.safety = st.mcMode; st.scenario = null;
+      st.conditions = { label: mc.domain, domain: mc.domainCfg, faults: mc.presetFaults, rngSeed: mc.seed * 7919 + best.index };
       st.tab = 'fly';
       rebuild();
       togglePlay();
@@ -1335,7 +1358,7 @@
     const wanted = SCENARIO_ALIASES[params.get('scenario')] || params.get('scenario');
     loadScenario(SCENARIOS.some((s) => s.key === wanted) ? wanted : 'nominal');
     if (params.get('view') && VIEWS[params.get('view')]) setView(params.get('view'));
-    if (params.get('tab')) setTab(params.get('tab'));
+    if (['fly', 'compare', 'campaign'].includes(params.get('tab'))) setTab(params.get('tab'));
     const pre = Number(params.get('steps') || 0);
     if (pre > 0 && st.tab !== 'campaign') { for (let i = 0; i < pre && !allDone(); i++) stepAll(); hideBanner(); st.doneAt = st.doneAt && 1; }
     if (params.get('play') === '1') togglePlay();

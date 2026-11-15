@@ -1,9 +1,8 @@
-"""Hardening regression tests: safety scope lockdown + RL obs tracking.
-
-All backward compatible: legacy defaults must keep passing.
-"""
+"""Regression tests: the safety gate cannot be switched off by a goal label, and
+RL controllers act on the environment's real observation."""
 
 import numpy as np
+import pytest
 
 from spaceforge_mvp.config import SafetyConfig
 from spaceforge_mvp.safety.mission_safety import evaluate_goal
@@ -66,18 +65,32 @@ def test_safety_config_round_trips_through_runconfig(tmp_path):
     assert restored.safety.proximity_goals == ("APPROACH",)
 
 
-def test_rl_controller_tracks_time_and_fuel():
+def test_observation_controllers_see_the_environment_observation():
+    """record_episode hands observation controllers the env's own obs: real time and fuel."""
+    from spaceforge_mvp.viz.record import record_episode
+
+    seen = []
+
+    def controller(rel_pos, rel_vel, obs=None):
+        seen.append(np.array(obs, dtype=np.float64))
+        return np.array([0.5, 0.0, 0.0])
+
+    controller.uses_observation = True
+    episode = record_episode(controller, seed=3, initial=([10.0, 0.0, 0.0], [0.0, 0.0, 0.0]), max_steps=5, safety="off")
+    frames = episode["frames"]
+    assert len(seen) == 5
+    for k, obs in enumerate(seen):
+        assert obs[7] == pytest.approx(k / 5)                       # elapsed fraction of the episode
+        assert obs[6] == pytest.approx(frames[k]["fuel"], abs=1e-6)  # fuel before step k
+        assert obs[0] * 20.0 == pytest.approx(frames[k]["pos"][0], abs=1e-5)
+
+
+def test_rl_controller_requires_the_observation():
     from spaceforge_mvp.viz.record import rl_controller
 
     act = rl_controller("checkpoints/ppo_spacecraft_final.zip")
-    assert hasattr(act, "reset_tracking")
-    pos = np.array([10.0, 0.0, 0.0])
-    vel = np.zeros(3)
-    act.reset_tracking(1.0)
-    act(pos, vel)
-    act(pos, vel)
-    # Internal dummy env must have advanced past the frozen step_count=0 bug.
-    # We verify indirectly: a second fresh controller reset behaves identically.
-    act.reset_tracking(1.0)
-    a1 = act(pos, vel)
-    assert np.all(np.isfinite(a1)) and a1.shape == (3,)
+    assert act.uses_observation
+    with pytest.raises(ValueError):
+        act(np.array([10.0, 0.0, 0.0]), np.zeros(3))
+    obs = np.zeros(10, dtype=np.float32)
+    assert act(None, None, obs=obs).shape == (3,)

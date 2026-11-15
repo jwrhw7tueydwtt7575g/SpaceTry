@@ -31,3 +31,21 @@ def test_episode_runner_counts_overrides_and_dv():
     assert metrics["avg_dv_mps"] >= 0.0
     assert metrics["avg_overrides"] >= 0.0
     assert metrics["successes"] <= 3
+
+
+def test_controllers_fly_on_the_observed_state():
+    from spaceforge_mvp.eval.validation_matrix import _observed_state
+    import numpy as np
+    obs = np.array([0.5, -0.25, 0.1, 0.05, 0.0, -0.05, 1.0, 0.0, 0.0, 0.0], dtype=np.float32)
+    pos, vel = _observed_state(obs)
+    np.testing.assert_allclose(pos, [10.0, -5.0, 2.0], atol=1e-5)
+    np.testing.assert_allclose(vel, [0.1, 0.0, -0.1], atol=1e-6)
+    # Sensor noise reaches the controller: the same starts cost more delta-v with noise.
+    clean = run_episodes("nominal", episodes=3, seed=2)
+    noisy = run_episodes("randomized", episodes=3, seed=2)
+    assert noisy["avg_dv_mps"] > clean["avg_dv_mps"]
+
+
+def test_ppo_level_runs():
+    metrics = run_episodes("faults", episodes=2, seed=3, controller="ppo")
+    assert metrics["controller"] == "ppo" and metrics["episodes"] == 2

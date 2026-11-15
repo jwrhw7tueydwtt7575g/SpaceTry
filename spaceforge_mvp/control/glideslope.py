@@ -1,9 +1,7 @@
 """Deterministic reference guidance laws for Clohessy-Wiltshire rendezvous.
 
-``glideslope_action`` is the honest baseline: what a flight-dynamics team would
-fly before handing the problem to reinforcement learning. It is used to bound
-what the environment actually allows, and to give the RL policy something real
-to be measured against.
+``glideslope_action`` is the classical baseline the PPO policy is compared with,
+and the backup controller of the v2 safety filter.
 
 Control law
 -----------
@@ -102,15 +100,19 @@ def glideslope_controller(run_config: Optional[object] = None, **overrides) -> C
 def hot_approach_action(
     rel_pos: np.ndarray,
     rel_vel: Optional[np.ndarray] = None,
-    max_accel: float = 1.0,
+    magnitude: float = 1.0,
+    max_accel: Optional[float] = None,
 ) -> np.ndarray:
-    """Deliberately unsafe guidance: full thrust straight at the target, never brakes.
+    """The "direct" law: a normalized command of ``magnitude`` straight at the target, never braking.
 
-    This is the adversarial case for the mission safety interlock. Left unchecked
-    it drives the chaser through the target at metres per second.
+    The worst case for the safety filters; with no filter it hits the target.
+    ``max_accel`` is the former name of ``magnitude`` (a normalized command,
+    not m/s^2) and is still accepted.
     """
+    if max_accel is not None:
+        magnitude = max_accel
     pos = np.asarray(rel_pos, dtype=np.float64)
     dist = float(np.linalg.norm(pos))
     if dist < 1e-9:
         return np.zeros(3, dtype=np.float64)
-    return ((-pos / dist) * float(max_accel)).astype(np.float64)
+    return ((-pos / dist) * float(magnitude)).astype(np.float64)
