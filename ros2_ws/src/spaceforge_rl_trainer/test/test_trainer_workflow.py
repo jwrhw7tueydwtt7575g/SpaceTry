@@ -105,3 +105,23 @@ def test_yaml_config_loads_both_algorithms():
     sac = TrainerConfig.from_file(str(here / "stage1_sac.yaml"))
     assert ppo.algorithm == "PPO" and sac.algorithm == "SAC"
     assert ppo.total_timesteps == sac.total_timesteps == 10000
+
+
+def test_unimplemented_scenarios_are_rejected_not_substituted():
+    import pytest
+    with pytest.raises(ValueError, match="no environment"):
+        make_backend("stage4_debris_avoidance")
+    with pytest.raises(ValueError, match="no environment"):
+        TrainerConfig(scenario="stage3_tumbling_target")
+
+
+def test_stage2_draws_random_3d_starts_and_reports_collisions():
+    metrics = evaluate_controller("classical", scenario="stage2_3d_static", episodes=3, seed=5, max_steps=300)
+    assert metrics["success_rate"] == 1.0 and metrics["collisions"] == 0
+    assert metrics["avg_collision_risk"] == 0.0
+    starts = set()
+    for seed in (1, 2):
+        backend = make_backend("stage2_3d_static")
+        backend.reset(seed=seed)
+        starts.add(tuple(round(float(v), 6) for v in backend.rel_pos))
+    assert len(starts) == 2

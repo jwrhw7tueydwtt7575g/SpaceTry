@@ -1,4 +1,3 @@
-import pytest
 from spaceforge_rl_env.contract import SensorState
 from spaceforge_rl_env.env import SpacecraftRLEnv
 
@@ -17,7 +16,3 @@ def test_stale_sensor_is_safe_truncation():
     assert not terminated and truncated
     assert reward == -1.0
     assert info["stale_sensor"]
-
-def test_ros_gazebo_integration_requires_host_tools():
-    pytest.importorskip("rclpy")
-    pytest.skip("Requires sourced ROS 2 Humble and running Gazebo Harmonic world")

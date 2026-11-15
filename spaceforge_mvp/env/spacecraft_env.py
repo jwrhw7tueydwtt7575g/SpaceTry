@@ -3,8 +3,8 @@
 The chaser's relative state is propagated with the exact Clohessy-Wiltshire
 state transition matrix (see ``spaceforge_mvp.core.cw_dynamics``). Every
 commanded thrust vector passes through the deterministic mission safety
-interlock (``spaceforge_mvp.safety.mission_safety``) before it reaches the
-physics, exactly as the real flight stack would do.
+filter (``off``, the v1 veto in ``spaceforge_mvp.safety.mission_safety`` or the
+v2 filter in ``spaceforge_mvp.control.rta``) before it reaches the physics.
 
 Observation (10,) float32:
     [0:3]  relative position  [x, y, z] / pos_norm_scale
@@ -45,6 +45,30 @@ from spaceforge_mvp.safety.mission_safety import evaluate_goal
 APPROACH_GOAL: str = "APPROACH"
 
 _EPS: float = 1e-9
+
+
+def swept_collision(
+    pos0: np.ndarray,
+    vel0: np.ndarray,
+    accel: np.ndarray,
+    dt: float,
+    capture_radius: float,
+    docking_speed: float,
+    samples: int = 10,
+) -> bool:
+    """Did one step pass through the capture sphere at or above docking speed?
+
+    A 1 s step can jump over the 0.5 m capture sphere between samples, so the
+    step is re-sampled with constant-acceleration kinematics (CW coupling over
+    one step is negligible against the actuator authority).
+    """
+    taus = np.linspace(float(dt) / samples, float(dt), samples)[:, None]
+    p = np.asarray(pos0, dtype=np.float64) + np.asarray(vel0, dtype=np.float64) * taus \
+        + 0.5 * np.asarray(accel, dtype=np.float64) * taus ** 2
+    v = np.asarray(vel0, dtype=np.float64) + np.asarray(accel, dtype=np.float64) * taus
+    inside = np.linalg.norm(p, axis=1) < capture_radius
+    fast = np.linalg.norm(v, axis=1) >= docking_speed
+    return bool(np.any(inside & fast))
 
 
 class SpacecraftEnv(gym.Env):
@@ -178,19 +202,9 @@ class SpacecraftEnv(gym.Env):
         }
 
     def _swept_collision(self, pos0: np.ndarray, vel0: np.ndarray, accel: np.ndarray, dt: float, samples: int = 10) -> bool:
-        """Did the step pass through the capture sphere at or above docking speed?
-
-        The environment samples once per step, so a fast fly-through can jump
-        over the 0.5 m capture sphere between samples. The step is re-sampled
-        with constant-acceleration kinematics (CW coupling over one step is
-        negligible against the actuator authority) to catch it.
-        """
-        taus = np.linspace(float(dt) / samples, float(dt), samples)[:, None]
-        p = pos0 + vel0 * taus + 0.5 * accel * taus ** 2
-        v = vel0 + accel * taus
-        inside = np.linalg.norm(p, axis=1) < self.env_config.docking_success_dist
-        fast = np.linalg.norm(v, axis=1) >= self.safety_config.max_docking_speed
-        return bool(np.any(inside & fast))
+        """See :func:`swept_collision`."""
+        return swept_collision(pos0, vel0, accel, dt, self.env_config.docking_success_dist,
+                               self.safety_config.max_docking_speed, samples)
 
     # -------------------------------------------------------------------- gym API
     def reset(

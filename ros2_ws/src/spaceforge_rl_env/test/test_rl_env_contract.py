@@ -1,4 +1,5 @@
 import numpy as np
+import pytest
 from spaceforge_rl_env.classical import prove_stage1_approach
 from spaceforge_rl_env.contract import ACTION_DIM, OBSERVATION_DIM
 from spaceforge_rl_env.env import SpacecraftRLEnv
@@ -20,7 +21,8 @@ def test_mock_transport_command_flow_and_timestamps():
     obs, reward, terminated, truncated, info = env.step(np.asarray([1, 0, 0, 0, 0, 0], dtype=np.float32))
     assert info["sim_time_ns"] > 0
     assert not info["stale_sensor"]
-    assert env.transport.published_commands[-1][1][0] == 1.0
+    # A unit action is the default force limit (0.1 N, the simulator's authority on 1 kg).
+    assert env.transport.published_commands[-1][1][0] == pytest.approx(0.1)
     assert obs.shape == (18,)
     assert not terminated and not truncated
 
@@ -35,3 +37,46 @@ def test_stage1_classical_controller_completes():
     assert result.success
     assert result.distance_m < 0.5
     assert result.speed_mps < 0.1
+
+
+def _backend(start=(10.0, 0.0, 0.0), accel=0.1, duration=60.0):
+    from spaceforge_mvp.config import ActuatorConfig, MissionConfig, PhysicsConfig, RunConfig
+    from spaceforge_mvp.env.spacecraft_env import SpacecraftEnv
+    mission = MissionConfig(start, (0, 0, 0), (0, 0, 0), (0, 0, 0), 1.0, duration, 1.0, 0.00113, "off")
+    return SpacecraftEnv(run_config=RunConfig(mission=mission, physics=PhysicsConfig(n=0.00113, dt=1.0),
+                                              actuator=ActuatorConfig(max_cmd_accel=accel)))
+
+
+@pytest.mark.parametrize("accel,force,expected_dv", [(1.0, 1.0, 1.0), (0.1, 0.05, 0.05), (0.1, 1.0, 0.1)])
+def test_wrench_units_are_physical(accel, force, expected_dv):
+    """F/m for one second changes the velocity by F/m, saturating at the backend authority."""
+    from spaceforge_rl_env.contract import ActionLimits
+    backend = _backend(accel=accel)
+    env = SpacecraftRLEnv(backend=backend, action_limits=ActionLimits(force_n=(force, 1.0, 1.0)))
+    env.reset(seed=0)
+    env.step(np.array([1.0, 0, 0, 0, 0, 0]))
+    assert backend.rel_vel[0] == pytest.approx(expected_dv, rel=1e-3)
+
+
+def test_flying_through_the_target_terminates_as_a_collision():
+    backend = _backend(start=(3.0, 0.0, 0.0))
+    env = SpacecraftRLEnv(backend=backend, max_steps=60)
+    env.reset(seed=0)
+    for step in range(60):
+        _, reward, terminated, truncated, info = env.step(np.array([-1.0, 0, 0, 0, 0, 0]))
+        if terminated or truncated:
+            break
+    assert terminated and info["termination_reason"] == "collision" and info["collision"]
+    assert reward < -10.0
+    assert float(np.linalg.norm(backend.rel_pos)) < 3.0  # stopped at the crossing, not flown on
+
+
+def test_leaving_the_work_volume_truncates():
+    backend = _backend(start=(95.0, 0.0, 0.0), duration=300.0)
+    env = SpacecraftRLEnv(backend=backend, max_steps=300)
+    env.reset(seed=0)
+    for _ in range(300):
+        _, _, terminated, truncated, info = env.step(np.array([1.0, 0, 0, 0, 0, 0]))
+        if terminated or truncated:
+            break
+    assert truncated and info["termination_reason"] == "out_of_bounds"

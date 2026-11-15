@@ -4,6 +4,8 @@ from pathlib import Path
 from typing import Any, Dict
 import json
 
+from spaceforge_mvp.config import DEFAULT_FORCE_LIMIT_N
+
 @dataclass
 class TrainerConfig:
     algorithm: str = "PPO"
@@ -29,7 +31,7 @@ class TrainerConfig:
     sac_batch_size: int = 256
     warmup_steps: int = 1000
     sensor_timeout_s: float = 0.25
-    force_limit_n: tuple[float, float, float] = (1.0, 1.0, 1.0)
+    force_limit_n: tuple[float, float, float] = (DEFAULT_FORCE_LIMIT_N,) * 3
     torque_limit_nm: tuple[float, float, float] = (1.0, 1.0, 1.0)
     acceptance_min_success: float = 0.85
     acceptance_max_fuel: float = 0.35
@@ -41,6 +43,9 @@ class TrainerConfig:
         if self.env_mode == "single": self.n_envs = 1
         if min(self.n_envs, self.total_timesteps, self.eval_episodes, self.max_steps, self.checkpoint_freq) < 1 or self.eval_freq < 0: raise ValueError("counts must be positive and eval_freq may be zero")
         if self.learning_rate <= 0 or not 0 < self.gamma <= 1: raise ValueError("learning_rate positive and gamma in (0,1]")
+        from .baselines import SCENARIOS
+        if self.scenario not in SCENARIOS:
+            raise ValueError(f"scenario {self.scenario!r} has no environment; implemented: {', '.join(SCENARIOS)}")
 
     def to_dict(self) -> Dict[str, Any]:
         return asdict(self)

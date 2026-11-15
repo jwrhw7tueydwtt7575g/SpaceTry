@@ -78,7 +78,9 @@ def test_transport_mass_scales_response():
         transport = MockTransport(backend(), mass_kg=mass)
         env = SpacecraftRLEnv(backend=transport.backend, transport=transport)
         env.reset(seed=1)
-        transport.publish_wrench(np.array([1.0, 0.0, 0.0]), np.zeros(3), 0)
+        transport.publish_wrench(np.array([0.08, 0.0, 0.0]), np.zeros(3), 0)
         transport.wait_for_sensor(0, 0.25)
         return float(np.linalg.norm(transport.backend.rel_vel))
-    assert drift(1.0) > drift(2.0) > 0.0
+    # Below saturation: 0.08 N gives 0.08 m/s^2 on 1 kg and 0.04 m/s^2 on 2 kg.
+    assert drift(1.0) == pytest.approx(0.08, rel=1e-3)
+    assert drift(2.0) == pytest.approx(0.04, rel=1e-3)

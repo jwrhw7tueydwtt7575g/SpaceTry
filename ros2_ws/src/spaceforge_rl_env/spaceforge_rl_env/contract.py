@@ -3,6 +3,8 @@ from dataclasses import dataclass
 from typing import Tuple
 import numpy as np
 
+from spaceforge_mvp.config import DEFAULT_FORCE_LIMIT_N, DEFAULT_MASS_KG
+
 OBSERVATION_FIELDS: Tuple[str, ...] = (
     "relative_position_m_normalized", "relative_velocity_mps_normalized",
     "target_orientation_xyzw", "vehicle_orientation_xyzw",
@@ -13,7 +15,9 @@ ACTION_DIM = 6
 POSITION_SCALE_M = 20.0
 VELOCITY_SCALE_MPS = 2.0
 ANGULAR_RATE_SCALE_RADPS = 1.0
-FORCE_LIMIT_N = np.asarray((1.0, 1.0, 1.0), dtype=np.float64)
+# One unit of normalized action is DEFAULT_FORCE_LIMIT_N newtons, which on the
+# default 1 kg vehicle is the simulator's 0.1 m/s^2 per unit command.
+FORCE_LIMIT_N = np.asarray((DEFAULT_FORCE_LIMIT_N,) * 3, dtype=np.float64)
 TORQUE_LIMIT_NM = np.asarray((1.0, 1.0, 1.0), dtype=np.float64)
 
 @dataclass(frozen=True)
@@ -39,9 +43,9 @@ class SensorState:
 
 @dataclass(frozen=True)
 class ActionLimits:
-    force_n: Tuple[float, float, float] = (1.0, 1.0, 1.0)
+    force_n: Tuple[float, float, float] = (DEFAULT_FORCE_LIMIT_N,) * 3
     torque_nm: Tuple[float, float, float] = (1.0, 1.0, 1.0)
-    mass_kg: float = 1.0
+    mass_kg: float = DEFAULT_MASS_KG
 
     def __post_init__(self):
         if self.mass_kg <= 0.0 or any(v <= 0.0 for v in self.force_n + self.torque_nm):
