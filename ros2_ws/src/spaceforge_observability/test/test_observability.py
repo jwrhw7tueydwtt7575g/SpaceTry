@@ -206,13 +206,43 @@ def test_subscriptions_filter_fanout():
     assert reply == {"type": "pong"}
 
 
-def test_stale_streams_flagged_in_status():
-    bridge = TelemetryBridge()
+def test_stale_streams_use_the_bridge_clock_not_source_stamps():
+    now = {"ns": 1_000_000_000_000}
+    bridge = TelemetryBridge(clock=lambda: now["ns"])
+    # Replay and simulation stamps start near zero; they are not wall time.
     bridge.ingest(envelope("odometry", stamp_ns=0))
-    snapshot = bridge.status_snapshot(now_ns=10_000_000_000)
-    assert snapshot["stale"]["odometry"] is True
+    snapshot = bridge.status_snapshot()
+    assert snapshot["stale"]["odometry"] is False and snapshot["stale"]["fuel"] is True
+    now["ns"] += 10_000_000_000  # nothing received for 10 s
+    assert bridge.status_snapshot()["stale"]["odometry"] is True
     assert snapshot["published"] == 1 and "dropped" in snapshot
     assert is_stale(None, 0, 1) and not is_stale(10, 11, 5)
+
+
+def test_redaction_matches_whole_key_words():
+    from spaceforge_observability.schema import is_secret_key
+    for key in ("api_key", "X-Api-Key", "access_token", "Authorization", "client_secret", "password", "bearer"):
+        assert is_secret_key(key), key
+    for key in ("token_count", "secretary", "keyboard", "trace_id", "cost_usd"):
+        assert not is_secret_key(key), key
+    payload = load_decision_trace({"trace_id": "t", "token_count": 42, "cost_usd": 0.01, "attempts": []})[0]["payload"]
+    assert payload["token_count"] == 42
+
+
+def test_replay_carries_newtons_not_normalized_commands():
+    events = load_trace_frames(SCENARIOS / "hot_open.json")
+    commanded = [e for e in events if e["stream"] == "commanded"]
+    peak = max(max(abs(v) for v in e["payload"]["force_n"]) for e in commanded)
+    assert 0.05 < peak <= 0.1 + 1e-9  # full thrust is 0.1 N on 1 kg, not 1.0
+
+
+def test_ros_event_mapping_is_strict():
+    from spaceforge_observability.ros_source import safety_event_envelope
+    event = safety_event_envelope(json.dumps({"event_id": "OVR-1", "goal_type": "DOCK", "reason_code": "CLOSING_SPEED_EXCEEDED",
+                                              "reason": "braking", "stamp_ns": 5}), 9)
+    assert event["stream"] == "safety_event" and event["stamp_ns"] == 5
+    with pytest.raises(ValueError):
+        safety_event_envelope("[1, 2]", 0)
 
 
 # ------------------------------------------------------- dashboard + standalone

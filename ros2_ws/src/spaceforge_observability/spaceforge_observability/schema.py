@@ -7,6 +7,7 @@ spatial streams. Payloads are validated per stream; secrets are redacted on
 egress. Malformed envelopes are rejected with a reason, never raised past the
 bridge edge.
 """
+import re
 from typing import Any, Dict, List, Optional, Tuple
 
 #: Wire schema version; bump on any envelope/payload change.
@@ -29,11 +30,19 @@ STREAMS: Tuple[str, ...] = (
 #: Streams that must carry a non-empty frame_id.
 SPATIAL_STREAMS = frozenset({"odometry", "target_pose", "commanded", "applied_command"})
 
-#: Case-insensitive key substrings treated as secrets and redacted on egress.
+#: Case-insensitive secret key names, matched as whole words of the key
+#: (``access_token`` and ``X-Api-Key`` are secrets; ``token_count`` is not).
 SECRET_SUBSTRINGS: Tuple[str, ...] = (
     "api_key", "apikey", "token", "secret", "password", "passwd",
-    "authorization", "bearer", "private_key", "client_secret",
+    "authorization", "bearer", "private_key", "client_secret", "credentials",
 )
+_SECRET_WORDS = tuple(tuple(name.split("_")) for name in SECRET_SUBSTRINGS)
+
+
+def is_secret_key(key: Any) -> bool:
+    """True when the key's last words name a secret (api_key, access_token, Authorization, ...)."""
+    words = tuple(w for w in re.split(r"[^a-z0-9]+", str(key).lower()) if w)
+    return any(len(words) >= len(name) and words[-len(name):] == name for name in _SECRET_WORDS)
 
 REDACTED = "***REDACTED***"
 
@@ -123,8 +132,7 @@ def validate_envelope(message: Any) -> Tuple[bool, str]:
 def redact(obj: Any) -> Any:
     """Deep-copy with secret values replaced; safe on any JSON-like structure."""
     if isinstance(obj, dict):
-        return {k: (REDACTED if any(s in str(k).lower() for s in SECRET_SUBSTRINGS) else redact(v))
-                for k, v in obj.items()}
+        return {k: (REDACTED if is_secret_key(k) else redact(v)) for k, v in obj.items()}
     if isinstance(obj, (list, tuple)):
         return [redact(v) for v in obj]
     return obj

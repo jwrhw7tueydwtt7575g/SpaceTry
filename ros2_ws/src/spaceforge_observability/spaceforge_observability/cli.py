@@ -24,6 +24,8 @@ def build_parser() -> argparse.ArgumentParser:
                              "training_report.json, hpo_report.json, decision trace, curriculum state")
     parser.add_argument("--replay-speed", type=float, default=4.0)
     parser.add_argument("--max-queue", type=int, default=256)
+    parser.add_argument("--allow-origin", action="append", default=[],
+                        help="extra allowed browser Origin (regular expression); localhost is always allowed")
     parser.add_argument("--ros", action="store_true",
                         help="Attach ROS topic sources in a background thread (needs ROS 2)")
     return parser
@@ -54,35 +56,21 @@ def _start_ros_source(bridge: TelemetryBridge):
     """Spin the ROS source node in a daemon thread; raises RuntimeError without ROS."""
     try:
         import rclpy
-        from rclpy.node import Node
     except ImportError as exc:
         raise RuntimeError("ROS 2 (rclpy) is required for --ros") from exc
     import threading
-    from . import ros_source
+    from .ros_source import make_source_node
 
     rclpy.init()
-    node_holder = {}
-
-    class SourceNode(Node):
-        def __init__(self):
-            super().__init__("observability_source")
-            from geometry_msgs.msg import WrenchStamped
-            from nav_msgs.msg import Odometry
-            self.create_subscription(Odometry, "odometry",
-                                     lambda msg: bridge.ingest(ros_source.odometry_from_msg(msg)), 10)
-            self.create_subscription(WrenchStamped, "commanded_wrench",
-                                     lambda msg: bridge.ingest(ros_source.wrench_envelope("commanded", msg)), 10)
-            self.create_subscription(WrenchStamped, "applied_wrench",
-                                     lambda msg: bridge.ingest(ros_source.wrench_envelope("applied_command", msg)), 10)
-
-    node_holder["node"] = SourceNode()
-    thread = threading.Thread(target=rclpy.spin, args=(node_holder["node"],), daemon=True)
-    thread.start()
-    return node_holder["node"]
+    node = make_source_node(bridge)
+    threading.Thread(target=rclpy.spin, args=(node,), daemon=True).start()
+    return node
 
 
 async def _amain(args) -> None:
-    config = BridgeConfig(host=args.host, port=args.port, max_queue=args.max_queue)
+    from .bridge import DEFAULT_ALLOWED_ORIGINS
+    config = BridgeConfig(host=args.host, port=args.port, max_queue=args.max_queue,
+                          allowed_origins=DEFAULT_ALLOWED_ORIGINS + tuple(args.allow_origin))
     bridge = TelemetryBridge(config)
     tasks = []
     if args.replay:

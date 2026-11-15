@@ -52,3 +52,32 @@ def test_live_round_trip_with_replay_history():
             await server.wait_closed()
 
     asyncio.run(run())
+
+
+def test_browser_origins_outside_localhost_are_refused():
+    from spaceforge_observability.bridge import serve_async
+    from websockets.asyncio.client import connect
+
+    async def run():
+        config = BridgeConfig(host="127.0.0.1", port=18766)
+        task = asyncio.ensure_future(serve_async(TelemetryBridge(config), config))
+        await asyncio.sleep(0.3)
+        if task.done():
+            pytest.skip("localhost sockets unavailable in this sandbox")
+        try:
+            async with connect(f"ws://127.0.0.1:{config.port}", origin="http://localhost:8000") as ws:
+                assert json.loads(await asyncio.wait_for(ws.recv(), timeout=5))["type"] == "hello"
+            async with connect(f"ws://127.0.0.1:{config.port}") as ws:  # scripts send no Origin
+                assert json.loads(await asyncio.wait_for(ws.recv(), timeout=5))["type"] == "hello"
+            with pytest.raises(Exception) as refused:
+                async with connect(f"ws://127.0.0.1:{config.port}", origin="https://attacker.example"):
+                    pass
+            assert "403" in str(refused.value)
+        finally:
+            task.cancel()
+            try:
+                await task
+            except (asyncio.CancelledError, Exception):
+                pass
+
+    asyncio.run(run())

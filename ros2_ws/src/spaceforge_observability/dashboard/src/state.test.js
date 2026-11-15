@@ -91,6 +91,18 @@ const S = require("./state.js");
   assert.strictEqual(metrics.success, true);
   assert.strictEqual(metrics.seed, 7);
   assert.strictEqual(envelopes[8].payload.reason_code, "rejected");
+  // Normalized command -1 at the default 0.1 m/s^2 authority on 1 kg is -0.1 N.
+  assert.deepStrictEqual(envelopes[5].payload.force_n, [-0.1, 0, 0]);
+}
+
+// recorded authority and executed acceleration are honoured
+{
+  const { envelopes } = S.traceToEnvelopes({
+    summary: { label: "a", max_accel: 0.5 },
+    frames: [{ t: 0, pos: [1, 0, 0], vel: [0, 0, 0], cmd: [1, 0, 0], applied: [1, 0, 0], executed: [0.4, 0, 0] }],
+  });
+  assert.deepStrictEqual(envelopes[1].payload.force_n, [0.5, 0, 0]);
+  assert.deepStrictEqual(envelopes[2].payload.force_n, [0.4, 0, 0]);
 }
 
 // deterministic player: seek, tick, step, speed

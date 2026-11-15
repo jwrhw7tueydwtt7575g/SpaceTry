@@ -11,6 +11,9 @@
   var BACKOFF_BASE_MS = 500;
   var BACKOFF_CAP_MS = 15000;
   var ZERO3 = [0, 0, 0];
+  // Authority (m/s^2 per unit command) and mass for traces that do not record them.
+  var DEFAULT_MAX_ACCEL = 0.1;
+  var MASS_KG = 1.0;
 
   function createStore() {
     return {
@@ -104,7 +107,9 @@
   }
 
   /* Convert a record_episode trace {summary, frames} into telemetry envelopes.
-   * Mirrors the bridge replay mapping so raw trace files play without a server.
+   * Mirrors the bridge replay mapping so raw trace files play without a server:
+   * normalized commands become newtons (summary.max_accel on a 1 kg vehicle) and
+   * the applied force uses the executed acceleration when present.
    * Returns {envelopes, skipped}. Never throws on ragged input. */
   function traceToEnvelopes(trace) {
     var envelopes = [];
@@ -120,13 +125,16 @@
     var frames = (trace && trace.frames) || [];
     var summary = (trace && trace.summary) || {};
     var label = String(summary.label || "replay");
+    var newtons = num(summary.max_accel, DEFAULT_MAX_ACCEL) * MASS_KG;
+    function scaled(v, k) { return [v[0] * k, v[1] * k, v[2] * k]; }
     frames.forEach(function (frame, i) {
       var pos = vec3(frame.pos);
       var vel = vec3(frame.vel);
       if (!pos || !vel) { skipped += 1; return; }
       var stamp = Math.round(num(frame.t, i) * 1e9);
-      var cmd = vec3(frame.cmd) || ZERO3.slice();
-      var applied = vec3(frame.applied) || ZERO3.slice();
+      var cmd = scaled(vec3(frame.cmd) || ZERO3, newtons);
+      var executed = vec3(frame.executed);
+      var applied = executed ? scaled(executed, MASS_KG) : scaled(vec3(frame.applied) || ZERO3, newtons);
       var override = (frame.override === undefined || frame.override === null)
         ? null : String(frame.override);
       envelopes.push({ stream: "odometry", stamp_ns: stamp, frame_id: "target_lvlh",
