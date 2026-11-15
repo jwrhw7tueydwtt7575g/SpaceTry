@@ -11,4 +11,5 @@ setup(
         ("share/" + package_name, ["package.xml", "README.md", "AUTO_TRAINER_CONTRACT.md"]),
     ],
     zip_safe=True, tests_require=["pytest"],
+    entry_points={"console_scripts": ["spaceforge-auto-train = spaceforge_auto_trainer.runner:main"]},
 )

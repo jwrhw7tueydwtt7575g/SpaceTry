@@ -1,6 +1,6 @@
 # SpaceForge auto_trainer contract
 
-Five curriculum stages are explicit and stable: 1 stage1_1d approach; 2 stage2_3d_static rendezvous; 3 stage3_tumbling_target; 4 stage4_debris_avoidance; 5 stage5_full_inspection.
+Five curriculum stages are explicit and stable: 1 stage1_1d approach; 2 stage2_3d_static rendezvous; 3 stage3_tumbling_target; 4 stage4_debris_avoidance; 5 stage5_full_inspection. Stages 1 and 2 have environments in spaceforge_rl_trainer; a curriculum run that reaches stage 3 stops and reports that the stage has no environment.
 
 Advancement policy: retain the most recent 50 episode outcomes for the current stage. Advance only when the window is full and success_rate >= 0.90, average fuel_used <= 0.35, average safety_overrides <= 1.0 per episode, and average collision_risk <= 0.05. Threshold equality passes.
 
