@@ -16,7 +16,7 @@ import uuid
 from dataclasses import dataclass
 from spaceforge_mission_ctrl.schema import ActuatorCommand, GoalType, Telemetry
 from spaceforge_mission_ctrl.controller import MissionController
-from .providers import ProviderError, TransientProviderError
+from .providers import TransientProviderError
 from .schema import PlannerProposal, GoalProposal, SCHEMA_VERSION
 from .tools import PlannerTools
 from .trace import DecisionTrace
