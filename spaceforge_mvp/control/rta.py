@@ -5,7 +5,7 @@ only *deny* a command, and a denied command is zeroed. A vehicle that is
 already fast inside the keep-out bubble therefore coasts straight through the
 target: denying thrust is not braking.
 
-v2 is a predictive, minimal-intervention filter:
+v2 is a predictive Simplex filter:
 
 1. It predicts one control step ahead under the commanded thrust and checks the
    whole step against a distance-dependent closing-speed envelope
@@ -51,7 +51,7 @@ EMERGENCY_BRAKE = "emergency_brake"
 _EPS = 1e-9
 
 
-def certified_brake_action(
+def speed_sized_brake(
     rel_vel: np.ndarray,
     max_accel: float = ACTUATOR_CONFIG.max_cmd_accel,
     dt: float = 1.0,
@@ -74,6 +74,10 @@ def certified_brake_action(
     return ((-vel / speed) * magnitude).astype(np.float64)
 
 
+# Former name, kept so existing callers keep working.
+certified_brake_action = speed_sized_brake
+
+
 def envelope_correction(
     rel_pos: np.ndarray,
     rel_vel: np.ndarray,
@@ -93,7 +97,7 @@ def envelope_correction(
     dist = float(np.linalg.norm(pos))
     if dist < _EPS:
         # Direction to the target is undefined at contact: stop outright.
-        return certified_brake_action(vel, max_accel=max_accel, dt=dt)
+        return speed_sized_brake(vel, max_accel=max_accel, dt=dt)
     away = pos / dist  # unit vector pointing from the target to the chaser
     closing = closing_speed(pos, vel)
     limit_now = closing_speed_limit(dist, safety_config, max_accel)

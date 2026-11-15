@@ -16,7 +16,7 @@ def test_all_goal_types_have_typed_validation():
     for kind in GoalType:
         result = ctrl.validate_goal(goal(kind), telemetry(), 1_000_000_000)
         assert result.accepted
-    assert [g.value for g in GoalType] == ["APPROACH", "INSPECT", "SAFE_HOLD", "RETREAT", "ABORT"]
+    assert [g.value for g in GoalType] == ["APPROACH", "DOCK", "INSPECT", "SAFE_HOLD", "RETREAT", "ABORT"]
 
 def test_invalid_goals_have_stable_reasons_and_safe_output():
     ctrl = MissionController()
@@ -39,7 +39,7 @@ def test_safe_hold_abort_and_clipping_are_authoritative():
     ctrl = MissionController()
     hold, _ = ctrl.step(goal("SAFE_HOLD"), telemetry(), command((1,0,0)), 1_000_000_000); assert hold.code is ReasonCode.SAFE_HOLD_ENFORCED and hold.applied == command()
     abort, _ = ctrl.step(goal("ABORT"), telemetry(velocity=(0.2,0,0)), command((1,0,0)), 1_000_000_000); assert abort.code is ReasonCode.ABORT_ENFORCED and abort.applied.force_n[0] < 0
-    clipped, _ = ctrl.step(goal("RETREAT"), telemetry(), command((4,0,0),(0,3,0)), 1_000_000_000); assert clipped.code is ReasonCode.COMMAND_CLIPPED and clipped.applied.force_n == (1.0,0.0,0.0)
+    clipped, _ = ctrl.step(goal("RETREAT"), telemetry(), command((4,0,0),(0,3,0)), 1_000_000_000); assert clipped.code is ReasonCode.COMMAND_CLIPPED and clipped.applied.force_n == (0.1,0.0,0.0)
 
 def test_safety_invariants_over_random_commands():
     rng = np.random.default_rng(4); ctrl = MissionController()

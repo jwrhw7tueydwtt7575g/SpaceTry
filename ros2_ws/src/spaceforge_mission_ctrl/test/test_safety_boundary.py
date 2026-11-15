@@ -32,7 +32,7 @@ def hostile_command():
 
 
 # ---------------------------------------------------------- reason-code reachability
-@pytest.mark.parametrize("kind", ["APPROACH", "INSPECT", "SAFE_HOLD", "RETREAT", "ABORT"])
+@pytest.mark.parametrize("kind", ["APPROACH", "DOCK", "INSPECT", "SAFE_HOLD", "RETREAT", "ABORT"])
 def test_every_goal_type_validates_clean(kind):
     result = validate_goal(fresh_goal(kind), ConstraintConfig(), fresh_telemetry(), NOW)
     assert result == result  # frozen dataclass equality
@@ -107,8 +107,8 @@ def test_coasting_or_lateral_thrust_inside_keep_out_is_braked(command):
 
 def test_retreating_vehicle_is_not_braked_toward_the_target():
     tele = fresh_telemetry(position_m=(3.0, 0.0, 0.0), velocity_mps=(0.6, 0.0, 0.0))
-    result, _ = MissionController().step(fresh_goal("RETREAT"), tele, ActuatorCommand((1.0, 0.0, 0.0), (0.0, 0.0, 0.0)), NOW)
-    assert not result.override and result.applied.force_n == (1.0, 0.0, 0.0)
+    result, _ = MissionController().step(fresh_goal("RETREAT"), tele, ActuatorCommand((0.1, 0.0, 0.0), (0.0, 0.0, 0.0)), NOW)
+    assert not result.override and result.applied.force_n == (0.1, 0.0, 0.0)
 
 
 def test_clipping_is_not_a_way_around_the_keep_out_rule():
@@ -147,13 +147,13 @@ def test_command_that_would_breach_the_limit_is_held():
 
 # ---------------------------------------------------------- RTA reuse + invariants
 def test_brake_matches_rta_law():
-    from spaceforge_mvp.control.rta import certified_brake_action
+    from spaceforge_mvp.control.rta import speed_sized_brake
     rng = np.random.default_rng(11)
     for _ in range(50):
         vel = rng.normal(0, 2, 3)
         got = _brake(vel, (1.0, 1.0, 1.0))
         # Default vehicle model: 1 N authority on 1 kg over a 1 s control period.
-        want = np.clip(certified_brake_action(vel, max_accel=1.0, dt=1.0), -1.0, 1.0)
+        want = np.clip(speed_sized_brake(vel, max_accel=1.0, dt=1.0), -1.0, 1.0)
         np.testing.assert_allclose(got, want, atol=1e-12)
         if float(np.linalg.norm(vel)) > 1e-9:
             assert float(np.dot(got, vel)) < 0.0
@@ -161,8 +161,8 @@ def test_brake_matches_rta_law():
 
 def test_safety_invariants_over_hostile_space():
     rng = np.random.default_rng(7)
-    kinds = ["APPROACH", "INSPECT", "SAFE_HOLD", "RETREAT", "ABORT"]
-    limits = np.asarray((1.0, 1.0, 1.0))
+    kinds = ["APPROACH", "DOCK", "INSPECT", "SAFE_HOLD", "RETREAT", "ABORT"]
+    limits = np.asarray(ConstraintConfig().max_force_n)
     for trial in range(500):
         pos = tuple(rng.normal(0, 8, 3))
         vel = tuple(rng.normal(0, 2, 3))
@@ -181,8 +181,8 @@ def test_safety_invariants_over_hostile_space():
         assert np.all(np.abs(applied_f) <= limits + 1e-12)
         assert (not result.override) or (event is not None)
         if fuel < 0.05 and 0.0 <= fuel <= 1.0 and stamp == NOW:
-            # Fresh telemetry below the floor: no discretionary thrust -- but a
-            # vehicle closing fast inside keep-out is still braked from reserve.
+            # Fresh telemetry below the floor: no discretionary thrust, but a
+            # vehicle whose coast would break the envelope is braked from reserve.
             if closing_unsafe(tele, ConstraintConfig()):
                 assert float(np.dot(applied_f, vel)) < 0.0
             else:
@@ -251,4 +251,78 @@ def test_malformed_wire_goals_rejected_before_validation(text):
 def test_wire_goal_defaults_are_explicit():
     goal = parse_goal_json('{"goal_type": "SAFE_HOLD"}')
     assert goal.goal_type is GoalType.SAFE_HOLD and goal.timeout_s == 60.0
-    assert goal.max_force_n == (1.0, 1.0, 1.0)
+    assert goal.max_force_n == (0.1, 0.1, 0.1)
+
+
+# ---------------------------------------------------------- envelope, DOCK, timeouts
+def test_outer_braking_curve_applies_outside_keep_out():
+    # 0.6 m/s at 7 m is above the braking curve (about 0.28 m/s at 0.1 m/s^2): braked.
+    tele = fresh_telemetry(position_m=(7.0, 0.0, 0.0), velocity_mps=(-0.6, 0.0, 0.0))
+    result, _ = MissionController().step(fresh_goal("DOCK"), tele, ActuatorCommand((0.0, 0.0, 0.0), (0.0, 0.0, 0.0)), NOW)
+    assert result.code is ReasonCode.CLOSING_SPEED_EXCEEDED and result.applied.force_n[0] > 0.0
+    legacy = ConstraintConfig(outer_braking_fraction=None)
+    result, _ = MissionController(legacy).step(fresh_goal("DOCK"), tele, ActuatorCommand((0.0, 0.0, 0.0), (0.0, 0.0, 0.0)), NOW)
+    assert not result.override
+
+
+def test_only_dock_may_target_inside_keep_out():
+    for kind, ok in (("APPROACH", False), ("INSPECT", False), ("DOCK", True)):
+        result = validate_goal(fresh_goal(kind, desired_distance_m=0.0), ConstraintConfig(), fresh_telemetry(), NOW)
+        assert result.accepted is ok, kind
+
+
+def test_goal_force_limit_clips_the_command():
+    goal = fresh_goal("RETREAT", max_force_n=(0.02, 0.1, 0.1))
+    result, _ = MissionController().step(goal, fresh_telemetry(), ActuatorCommand((0.1, 0.0, 0.0), (0.0, 0.0, 0.0)), NOW)
+    assert result.code is ReasonCode.COMMAND_CLIPPED and result.applied.force_n == (0.02, 0.0, 0.0)
+
+
+def test_stale_command_becomes_zero_thrust():
+    from spaceforge_mission_ctrl import effective_command
+    command = ActuatorCommand((0.1, 0.0, 0.0), (0.0, 0.0, 0.0))
+    zero = ActuatorCommand((0.0, 0.0, 0.0), (0.0, 0.0, 0.0))
+    assert effective_command(command, NOW, NOW + 400_000_000, 0.5) == command
+    assert effective_command(command, NOW, NOW + 600_000_000, 0.5) == zero
+    assert effective_command(None, None, NOW, 0.5) == zero
+
+
+def test_unknown_fuel_is_treated_as_empty():
+    from spaceforge_mission_ctrl.node import fuel_fraction
+    assert fuel_fraction(None) == 0.0 and fuel_fraction(float("nan")) == 0.0 and fuel_fraction(1.5) == 0.0
+    assert fuel_fraction(0.42) == 0.42
+    result, _ = MissionController().step(fresh_goal("DOCK"), fresh_telemetry(fuel_fraction=fuel_fraction(None)),
+                                         ActuatorCommand((0.1, 0.0, 0.0), (0.0, 0.0, 0.0)), NOW)
+    assert result.code is ReasonCode.FUEL_BELOW_FLOOR
+
+
+def _fly(controller_fn, start, steps=400):
+    """Closed loop: command -> mission_ctrl -> exact CW step, in newtons on 1 kg."""
+    from spaceforge_mvp.core.cw_dynamics import cw_step
+    ctrl = MissionController()
+    pos, vel = np.asarray(start, dtype=float), np.zeros(3)
+    for k in range(steps):
+        tele = Telemetry(tuple(pos), tuple(vel), 1.0, NOW)
+        result, _ = ctrl.step(fresh_goal("DOCK"), tele, ActuatorCommand(tuple(controller_fn(pos, vel)), (0.0, 0.0, 0.0)), NOW)
+        accel = np.asarray(result.applied.force_n) / ctrl.constraints.vehicle_mass_kg
+        from spaceforge_mvp.env.spacecraft_env import swept_collision
+        if swept_collision(pos, vel, accel, 1.0, 0.5, 0.1):
+            return "collision", k
+        pos, vel = cw_step(pos, vel, accel, dt=1.0)
+        if np.linalg.norm(pos) < 0.5 and np.linalg.norm(vel) < 0.1:
+            return "docked", k
+    return "timeout", steps
+
+
+def test_glideslope_docks_through_mission_ctrl():
+    from spaceforge_mvp.control.glideslope import glideslope_action
+    limit = ConstraintConfig().max_force_n[0]
+    outcome, _ = _fly(lambda p, v: glideslope_action(p, v) * limit, (12.0, -7.0, 3.5))
+    assert outcome == "docked"
+
+
+def test_full_thrust_at_the_target_never_collides_through_mission_ctrl():
+    from spaceforge_mvp.control.glideslope import hot_approach_action
+    limit = ConstraintConfig().max_force_n[0]
+    for start in ((6.0, 0.0, 0.0), (20.0, -10.0, 5.0)):
+        outcome, _ = _fly(lambda p, v: hot_approach_action(p) * limit, start)
+        assert outcome != "collision", start

@@ -1,26 +1,31 @@
 """Deterministic action filtering, separate from goal validation.
 
-Rules, in one sentence each:
+The filter is the same closing-speed envelope as the v2 runtime-assurance
+filter in ``spaceforge_mvp.control.rta``, applied in newtons:
 
-* A vehicle inside the keep-out radius and *closing* (range shrinking) faster
-  than the limit is braked -- whatever the goal, whatever the command, and
-  whether or not the goal was valid. Rejecting a goal never means coasting
-  into the target.
-* "Closing" is measured along the line of sight (position-aware), so a vehicle
-  opening range is never braked back toward the target.
-* Braking reuses the Python RTA law
-  ``spaceforge_mvp.control.rta.certified_brake_action``: anti-parallel to the
-  velocity and sized so it cancels at most the current velocity within one
-  control period -- it cannot over-brake into a reversal.
-* Commands are clipped to authority first and the clipped command is then
-  checked like any other; clipping is never a way around the keep-out rule.
-* A command that would push a currently-safe vehicle above the limit inside
-  the keep-out radius within the next period is replaced by a hold.
+* The envelope limits closing speed (the rate range shrinks) as a function of
+  range: a braking curve outside the keep-out radius that ends at
+  ``max_closing_speed_mps`` on its edge, tapering inside it to half the docking
+  speed at contact, plus a capture-sphere fly-through test. It is sized from the
+  configured authority (``min(max_force_n) / vehicle_mass_kg``).
+* Each command is clipped to the configured and goal force limits, then its
+  next control period is predicted (8 samples). A command that stays inside the
+  envelope passes.
+* A command that would leave it is replaced by zero thrust if coasting is safe,
+  and otherwise by a brake on the closing component of velocity
+  (``spaceforge_mvp.control.rta.envelope_correction``). A vehicle opening range
+  is never pushed back toward the target.
+* Rejected goals, SAFE_HOLD, an empty tank and stale telemetry hold, but they
+  still brake when coasting would break the envelope. ABORT always brakes.
+
+mission_ctrl has no guidance law of its own: it never steers toward a goal,
+it only decides what of a requested command may reach the thrusters.
 """
 import numpy as np
 
-from spaceforge_mvp.control.rta import certified_brake_action
-from spaceforge_mvp.safety.mission_safety import closing_speed
+from spaceforge_mvp.config import SafetyConfig
+from spaceforge_mvp.control.rta import envelope_correction, speed_sized_brake
+from spaceforge_mvp.safety.mission_safety import predict_unsafe
 
 from .schema import ActuatorCommand, ConstraintConfig, FilterResult, GoalSpec, GoalType, ReasonCode, Telemetry
 from .validation import validate_goal
@@ -32,16 +37,29 @@ _HOLD_CODES = (
 )
 
 
-def _brake(velocity, limits, mass_kg: float = 1.0, period_s: float = 1.0):
-    """Speed-sized braking force, clipped to authority.
+def safety_config(constraints: ConstraintConfig) -> SafetyConfig:
+    """The simulator's SafetyConfig equivalent of these constraints."""
+    return SafetyConfig(
+        safe_approach_dist=constraints.keep_out_radius_m,
+        fuel_floor=constraints.fuel_floor,
+        max_safe_closing_speed=constraints.max_closing_speed_mps,
+        max_docking_speed=constraints.max_docking_speed_mps,
+        capture_radius=constraints.capture_radius_m,
+        capture_speed_fraction=constraints.capture_speed_fraction,
+        outer_braking_fraction=constraints.outer_braking_fraction,
+    )
 
-    A single scalar authority (the smallest axis limit) keeps the force exactly
-    anti-parallel to the velocity; its magnitude never exceeds what cancels the
-    velocity within one control period.
+
+def _brake(velocity, limits, mass_kg: float = 1.0, period_s: float = 1.0):
+    """Speed-sized braking force anti-parallel to the velocity, clipped to authority.
+
+    Used by ABORT, which stops all relative motion. A single scalar authority
+    (the smallest axis limit) keeps the force exactly anti-parallel; its size
+    never exceeds what cancels the velocity within one control period.
     """
     limits_arr = np.asarray(limits, dtype=np.float64)
     authority = float(np.min(limits_arr))
-    direction = certified_brake_action(
+    direction = speed_sized_brake(
         np.asarray(velocity, dtype=np.float64), max_accel=authority / float(mass_kg), dt=float(period_s),
     )
     return np.clip(direction * authority, -limits_arr, limits_arr)
@@ -51,36 +69,49 @@ def _zero():
     return ActuatorCommand((0.0, 0.0, 0.0), (0.0, 0.0, 0.0))
 
 
-def _brake_command(telemetry, constraints):
-    force = _brake(telemetry.velocity_mps, constraints.max_force_n,
-                   constraints.vehicle_mass_kg, constraints.control_period_s)
+def _command(force):
     return ActuatorCommand(tuple(float(v) for v in force), (0.0, 0.0, 0.0))
+
+
+def _state(telemetry):
+    return (np.asarray(telemetry.position_m, dtype=np.float64),
+            np.asarray(telemetry.velocity_mps, dtype=np.float64))
 
 
 def _telemetry_usable(telemetry) -> bool:
     try:
-        pos = np.asarray(telemetry.position_m, dtype=np.float64)
-        vel = np.asarray(telemetry.velocity_mps, dtype=np.float64)
+        pos, vel = _state(telemetry)
     except (TypeError, ValueError):
         return False
     return pos.shape == (3,) and vel.shape == (3,) and bool(np.all(np.isfinite(pos)) and np.all(np.isfinite(vel)))
 
 
+def _unsafe(telemetry, accel_mps2, constraints: ConstraintConfig) -> bool:
+    pos, vel = _state(telemetry)
+    return predict_unsafe(pos, vel, np.asarray(accel_mps2, dtype=np.float64), constraints.control_period_s,
+                          safety_config(constraints), max_accel=constraints.authority_mps2)
+
+
 def closing_unsafe(telemetry, constraints: ConstraintConfig) -> bool:
-    """Inside the keep-out radius and closing faster than the limit?"""
+    """Would coasting for one control period break the closing-speed envelope?"""
     if not _telemetry_usable(telemetry):
         return False
-    distance = float(np.linalg.norm(telemetry.position_m))
-    return bool(
-        distance < constraints.keep_out_radius_m
-        and closing_speed(telemetry.position_m, telemetry.velocity_mps) > constraints.max_closing_speed_mps
-    )
+    return _unsafe(telemetry, np.zeros(3), constraints)
+
+
+def _envelope_brake(telemetry, constraints: ConstraintConfig) -> ActuatorCommand:
+    pos, vel = _state(telemetry)
+    authority = constraints.authority_mps2
+    normalized = envelope_correction(pos, vel, safety_config(constraints), authority, constraints.control_period_s)
+    force = normalized * authority * float(constraints.vehicle_mass_kg)
+    limits = np.asarray(constraints.max_force_n, dtype=np.float64)
+    return _command(np.clip(force, -limits, limits))
 
 
 def _hold_or_brake(telemetry, constraints, code, reason, event_id) -> FilterResult:
     """Safe output when the command or goal cannot be trusted."""
     if closing_unsafe(telemetry, constraints):
-        return FilterResult(_brake_command(telemetry, constraints), True, code, reason + "; braking enforced", event_id)
+        return FilterResult(_envelope_brake(telemetry, constraints), True, code, reason + "; braking enforced", event_id)
     return FilterResult(_zero(), True, code, reason + "; safe hold enforced", event_id)
 
 
@@ -89,7 +120,9 @@ def filter_action(goal: GoalSpec, telemetry: Telemetry, commanded: ActuatorComma
     if validation.code in _HOLD_CODES:
         return _hold_or_brake(telemetry, constraints, validation.code, validation.reason, event_id)
     if goal.goal_type is GoalType.ABORT:
-        return FilterResult(_brake_command(telemetry, constraints), True, ReasonCode.ABORT_ENFORCED, "ABORT goal enforces braking", event_id)
+        force = _brake(telemetry.velocity_mps, constraints.max_force_n,
+                       constraints.vehicle_mass_kg, constraints.control_period_s)
+        return FilterResult(_command(force), True, ReasonCode.ABORT_ENFORCED, "ABORT goal enforces braking", event_id)
     if goal.goal_type is GoalType.SAFE_HOLD:
         return _hold_or_brake(telemetry, constraints, ReasonCode.SAFE_HOLD_ENFORCED, "SAFE_HOLD goal enforces zero discretionary thrust", event_id)
 
@@ -100,34 +133,29 @@ def filter_action(goal: GoalSpec, telemetry: Telemetry, commanded: ActuatorComma
     if force.shape != (3,) or torque.shape != (3,) or not np.all(np.isfinite(force)) or not np.all(np.isfinite(torque)):
         return _hold_or_brake(telemetry, constraints, ReasonCode.INVALID_VECTOR, "non-finite command rejected", event_id)
 
-    max_force = np.asarray(constraints.max_force_n); max_torque = np.asarray(constraints.max_torque_nm)
+    # The goal may lower the authority for this phase of flight, never raise it.
+    max_force = np.minimum(np.asarray(constraints.max_force_n), np.abs(np.asarray(goal.max_force_n, dtype=np.float64)))
+    max_torque = np.minimum(np.asarray(constraints.max_torque_nm), np.abs(np.asarray(goal.max_torque_nm, dtype=np.float64)))
     clipped_force = np.clip(force, -max_force, max_force)
     clipped_torque = np.clip(torque, -max_torque, max_torque)
     was_clipped = not np.allclose(force, clipped_force) or not np.allclose(torque, clipped_torque)
 
-    pos = np.asarray(telemetry.position_m, dtype=np.float64); vel = np.asarray(telemetry.velocity_mps, dtype=np.float64)
-    period = float(constraints.control_period_s)
-    next_vel = vel + clipped_force / float(constraints.vehicle_mass_kg) * period
-    next_pos = pos + 0.5 * (vel + next_vel) * period
-    closing_next = closing_speed(next_pos, next_vel)
-
-    if closing_unsafe(telemetry, constraints):
-        # Already too fast inside the keep-out: only a command that pushes away
-        # from the target (never toward it) and does not raise the speed keeps
-        # authority. Judged at the current line of sight -- a predicted state
-        # that has already flown past the target would look "opening" and
-        # wrongly excuse thrust toward it.
-        line_of_sight = pos / max(float(np.linalg.norm(pos)), 1e-12)
-        improving = (float(np.dot(clipped_force, line_of_sight)) > 0.0
-                     and float(np.linalg.norm(next_vel)) <= float(np.linalg.norm(vel)))
-        if not improving:
-            return FilterResult(_brake_command(telemetry, constraints), True, ReasonCode.CLOSING_SPEED_EXCEEDED,
-                                "command does not reduce closing speed inside keep-out; braking enforced", event_id)
-    elif float(np.linalg.norm(next_pos)) < constraints.keep_out_radius_m and closing_next > constraints.max_closing_speed_mps:
+    accel = clipped_force / float(constraints.vehicle_mass_kg)
+    if _unsafe(telemetry, accel, constraints):
+        if closing_unsafe(telemetry, constraints):
+            return FilterResult(_envelope_brake(telemetry, constraints), True, ReasonCode.CLOSING_SPEED_EXCEEDED,
+                                "closing speed above the envelope; braking enforced", event_id)
         return FilterResult(_zero(), True, ReasonCode.CLOSING_SPEED_EXCEEDED,
-                            "command would exceed the closing-speed limit inside keep-out; safe hold enforced", event_id)
+                            "command would exceed the closing-speed envelope; safe hold enforced", event_id)
 
     if was_clipped:
         return FilterResult(ActuatorCommand(tuple(float(v) for v in clipped_force), tuple(float(v) for v in clipped_torque)),
                             True, ReasonCode.COMMAND_CLIPPED, "command exceeded actuator authority and was clipped", event_id)
     return FilterResult(commanded, False, ReasonCode.ACCEPTED, "command accepted", "")
+
+
+def effective_command(command: ActuatorCommand, received_ns, now_ns: int, timeout_s: float) -> ActuatorCommand:
+    """The command to filter now: zero if none was received or it is older than the timeout."""
+    if command is None or received_ns is None or (now_ns - int(received_ns)) > timeout_s * 1e9:
+        return _zero()
+    return command

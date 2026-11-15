@@ -16,7 +16,7 @@ from spaceforge_mvp.control.rta import (
     BRAKING_SUBSTITUTED,
     EMERGENCY_BRAKE,
     apply_safety_filter,
-    certified_brake_action,
+    speed_sized_brake,
 )
 from spaceforge_mvp.core.cw_dynamics import cw_step
 from spaceforge_mvp.safety.mission_safety import closing_speed, closing_speed_limit, evaluate_goal
@@ -157,7 +157,7 @@ def test_braking_action_never_increases_speed():
             np.array([0.2, 0.1, -1.0]),
         ):
             vel = direction / np.linalg.norm(direction) * speed
-            brake = certified_brake_action(vel, max_accel=A1)
+            brake = speed_sized_brake(vel, max_accel=A1)
             assert float(np.dot(brake, vel)) < 0.0
             assert np.linalg.norm(brake) <= 1.0 + 1e-12
             np.testing.assert_allclose(np.linalg.norm(brake), min(1.0, speed), atol=1e-9)
