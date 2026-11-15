@@ -1,9 +1,11 @@
 """Strategic planner facade; all operational authority remains in mission_ctrl.
 
-Retry contract (explicit, no hidden behavior):
-  retried: transient provider errors (timeouts, transport failures) up to
+Retry contract:
+  retried: transient provider errors (TransientProviderError, TimeoutError,
+    ConnectionError: timeouts, transport failures, HTTP 429 and 5xx) up to
     max_retries. Each attempt is recorded in the trace.
-  never retried: deterministic outcomes (token/cost overruns, malformed or
+  never retried: any other provider error (HTTP 4xx such as a bad key or
+    request), and deterministic outcomes (token/cost overruns, malformed or
     versioned-out proposals, forbidden actuator fields, prompt-injection-like
     text, contradictory goals, and mission_ctrl rejections). These fail fast to
     SAFE_HOLD without burning further provider calls.
@@ -14,6 +16,7 @@ import uuid
 from dataclasses import dataclass
 from spaceforge_mission_ctrl.schema import ActuatorCommand, GoalType, Telemetry
 from spaceforge_mission_ctrl.controller import MissionController
+from .providers import ProviderError, TransientProviderError
 from .schema import PlannerProposal, GoalProposal, SCHEMA_VERSION
 from .tools import PlannerTools
 from .trace import DecisionTrace
@@ -63,11 +66,16 @@ class LLMPlanner:
             try:
                 response = self.provider.complete(
                     prompt, self.tools.definitions(), self.timeout_s, self.token_limit, self.cost_limit_usd)
-            except Exception as exc:  # transient provider failure: retryable
+            except (TransientProviderError, TimeoutError, ConnectionError) as exc:
                 trace.attempts.append({"attempt": attempt + 1, "error": f"{type(exc).__name__}: {exc}",
                                        "elapsed_s": time.monotonic() - started})
                 last_error = exc
                 continue
+            except Exception as exc:  # permanent: retrying cannot help
+                trace.attempts.append({"attempt": attempt + 1, "error": f"{type(exc).__name__}: {exc}",
+                                       "elapsed_s": time.monotonic() - started, "retryable": False})
+                last_error = exc
+                break
             total_tokens += response.input_tokens + response.output_tokens
             total_cost += response.cost_usd
             trace.attempts.append({"attempt": attempt + 1, "elapsed_s": time.monotonic() - started,

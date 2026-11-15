@@ -20,7 +20,7 @@ from spaceforge_mission_ctrl.schema import Telemetry
 def _fake_urlopen(payload, calls=None):
     def opener(request, timeout=None):
         if calls is not None:
-            calls.append({"url": request.full_url, "timeout": timeout,
+            calls.append({"url": request.full_url, "timeout": timeout, "headers": dict(request.header_items()),
                           "body": json.loads(request.data.decode())})
         response = mock.MagicMock()
         response.read.return_value = json.dumps(payload).encode()
@@ -50,6 +50,8 @@ def test_gemini_parses_text_usage_and_tools():
     sent = calls[0]
     assert sent["timeout"] == 9
     assert "gemini-3.8-flash" in sent["url"]
+    assert "SECRET-KEY" not in sent["url"]  # the key travels in a header, never the URL
+    assert sent["headers"].get("X-goog-api-key") == "SECRET-KEY"
     assert sent["body"]["generationConfig"]["maxOutputTokens"] == 64
     assert sent["body"]["tools"][0]["functionDeclarations"][0]["name"] == "abort"
 
@@ -65,11 +67,29 @@ def test_gemini_http_error_becomes_retryable_runtime_error():
             provider.complete("p", [], 5, 64, 0.5)
 
 
-def test_gemini_transport_failure_becomes_timeout():
+def test_gemini_transport_failure_is_transient():
+    from spaceforge_llm_planner import TransientProviderError
     provider = GeminiProvider(api_key="k")
     with mock.patch("urllib.request.urlopen", side_effect=TimeoutError("stalled")):
-        with pytest.raises(TimeoutError):
+        with pytest.raises(TransientProviderError):
             provider.complete("p", [], 5, 64, 0.5)
+
+
+def test_client_errors_are_not_retried():
+    from spaceforge_llm_planner import ProviderError, TransientProviderError
+
+    def bad_key(request, timeout=None):
+        raise urllib.error.HTTPError(request.full_url, 403, "Forbidden", {},
+                                     io.BytesIO(b'{"error": {"message": "API key not valid"}}'))
+    provider = GeminiProvider(api_key="wrong")
+    with mock.patch("urllib.request.urlopen", bad_key):
+        with pytest.raises(ProviderError) as info:
+            provider.complete("p", [], 5, 64, 0.5)
+        assert not isinstance(info.value, TransientProviderError)
+        planner = LLMPlanner(provider, MissionController(), lambda: {}, max_retries=3)
+        decision = planner.plan(Telemetry((10, 0, 0), (0, 0, 0), 1.0, 1_000_000_000), 1_000_000_000)
+    assert provider.calls == 2  # one direct call + one planner attempt, no retries
+    assert not decision.accepted and decision.goal_type == "SAFE_HOLD"
 
 
 def test_key_never_enters_traces_or_errors():
@@ -107,8 +127,8 @@ def test_live_gemini_only_with_explicit_key():
     import urllib.request
     body = json.dumps({"contents": [{"parts": [{"text": "Reply with exactly: KEY-OK"}]}]}).encode()
     request = urllib.request.Request(
-        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=" + key,
-        data=body, headers={"Content-Type": "application/json"})
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+        data=body, headers={"Content-Type": "application/json", "x-goog-api-key": key})
     try:
         with urllib.request.urlopen(request, timeout=30) as response:
             payload = json.loads(response.read().decode())

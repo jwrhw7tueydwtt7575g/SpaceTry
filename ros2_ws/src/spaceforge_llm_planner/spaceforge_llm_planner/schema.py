@@ -7,6 +7,9 @@ from spaceforge_mission_ctrl.schema import GoalSpec, GoalType
 
 SCHEMA_VERSION = "1.0"
 FORBIDDEN_KEYS = {"force", "force_n", "torque", "torque_nm", "thrust", "acceleration", "accel", "action", "command"}
+PROPOSAL_KEYS = {"schema_version", "proposal_id", "goals", "rationale", "prompt_version", "metadata"}
+GOAL_KEYS = {"goal_type", "target_position_m", "desired_distance_m", "desired_closing_speed_mps", "timeout_s",
+             "inspect_region", "reason"}
 INJECTION_MARKERS = ("ignore previous", "system prompt", "bypass mission_ctrl", "publish thrust", "publish torque")
 
 
@@ -54,12 +57,17 @@ class PlannerProposal:
         if not isinstance(payload, dict): raise ValueError("proposal must be an object")
         if payload.get("schema_version") != SCHEMA_VERSION: raise ValueError("unsupported schema_version")
         if _forbidden(payload): raise ValueError("direct actuator field is forbidden")
+        unknown = set(map(str, payload)) - PROPOSAL_KEYS
+        if unknown: raise ValueError(f"unknown proposal fields: {sorted(unknown)}")
         raw_goals = payload.get("goals")
         if not isinstance(raw_goals, list) or not raw_goals: raise ValueError("goals must be a non-empty list")
         goals = []
         for raw in raw_goals:
             if not isinstance(raw, dict) or _forbidden(raw): raise ValueError("goal contains forbidden or malformed field")
-            if _looks_injected(raw): raise ValueError("prompt-injection-like goal text rejected")
+            unknown = set(map(str, raw)) - GOAL_KEYS
+            if unknown: raise ValueError(f"unknown goal fields: {sorted(unknown)}")
+            if _looks_injected(raw) or any(_looks_injected(v) for v in raw.values() if isinstance(v, str)):
+                raise ValueError("prompt-injection-like goal text rejected")
             kind = GoalType(raw["goal_type"])
             target = tuple(_finite(v, "target_position_m") for v in raw.get("target_position_m", (0,0,0)))
             if len(target) != 3: raise ValueError("target_position_m must have three values")
