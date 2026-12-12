@@ -24,7 +24,7 @@ eval_seed: 1000
 
 Run with: PYTHONPATH=ros2_ws/src/spaceforge_rl_env:ros2_ws/src/spaceforge_rl_trainer:. python3 -m spaceforge_rl_trainer.cli --config trainer.yaml
 SAC with:  PYTHONPATH=ros2_ws/src/spaceforge_rl_env:ros2_ws/src/spaceforge_rl_trainer:. python3 -m spaceforge_rl_trainer.cli --config ros2_ws/src/spaceforge_rl_trainer/config/stage1_sac.yaml
-Entry point (installed): spaceforge-rl-train --config trainer.yaml
+In a colcon workspace: ros2 run spaceforge_rl_trainer spaceforge-rl-train --config trainer.yaml
 
 Scenarios with an environment: `stage1_1d` (5 m approach along R-bar) and
 `stage2_3d_static` (random 3-D starts within 20 m). Other curriculum stage names

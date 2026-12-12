@@ -17,8 +17,10 @@ Curriculum and hyperparameter search for the PPO/SAC trainer in `spaceforge_rl_t
     stage that has no environment.
 
 ```bash
-spaceforge-auto-train hpo --trials 10 --timesteps 20000 --output-dir runs/hpo
-spaceforge-auto-train curriculum --rounds 5 --timesteps 50000 --output-dir runs/curriculum
+ros2 run spaceforge_auto_trainer spaceforge-auto-train hpo --trials 10 --timesteps 20000 --output-dir runs/hpo
+ros2 run spaceforge_auto_trainer spaceforge-auto-train curriculum --rounds 5 --timesteps 50000 --output-dir runs/curriculum
 ```
+
+Without ROS: `python3 -m spaceforge_auto_trainer.runner ...` with the packages on `PYTHONPATH`.
 
 Tests run tiny real trainings (64 steps), so they check the wiring, not the learning.

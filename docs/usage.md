@@ -1,6 +1,7 @@
 # Usage
 
-All commands run from the repository root.
+All commands run from the repository root. [guide.md](guide.md) explains what each part does and
+walks through operating it.
 
 ## Install
 
@@ -12,7 +13,7 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install -r requirements.txt
 pip install -e .
-pytest -q                   # 91 passed
+pytest -q                   # 94 passed
 ```
 
 On Python 3.13 the pinned numpy 1.26.4 has no wheel. Use
@@ -56,8 +57,18 @@ python3 -m spaceforge_mvp.training.train --total_timesteps 300000 --save_freq 50
 python3 -m spaceforge_mvp.eval.run_eval --checkpoint checkpoints/ppo_spacecraft_final.zip --episodes 50
 ```
 
-Checkpoints go to `runs/ppo/`. Training is unstable from snapshot to snapshot, so evaluate every
-saved snapshot on held-out seeds and keep the best, rather than taking the last one.
+Checkpoints go to `runs/ppo/`. A second run into the same directory stops rather than overwrite it;
+pass `--save_dir runs/<new>` or `--allow-overwrite`. Training is unstable from snapshot to snapshot,
+so evaluate every saved snapshot on held-out seeds and keep the best, rather than taking the last
+one.
+
+The validation matrix runs either controller on the observed state under nominal, randomized and
+fault conditions:
+
+```bash
+python3 -m spaceforge_mvp.eval.validation_matrix --episodes 120 --seed 0                     # glideslope
+python3 -m spaceforge_mvp.eval.validation_matrix --episodes 120 --seed 0 --controller ppo    # shipped PPO
+```
 
 ## Browser simulator
 
@@ -110,17 +121,44 @@ start and finish lines; that is normal.
 
 ## ROS 2
 
-Needs ROS 2 Humble and Gazebo Harmonic. The `ros` job in `.github/workflows/ros.yml` is the
-reference setup.
+With Docker, nothing else is needed:
 
 ```bash
+docker build -f docker/ros.Dockerfile -t spaceforge-ros .
+docker/ros.sh test        # build and run every colcon test, live Gazebo included
+docker/ros.sh dock        # closed-loop docking in Gazebo; the console can watch it on :8765
+docker/ros.sh shell       # a shell with the workspace built and sourced
+```
+
+On a host instead, you need ROS 2 Humble and Gazebo Harmonic. The `ros` job in
+`.github/workflows/ros.yml` is the reference setup.
+
+```bash
+sudo apt install ros-humble-vision-msgs libegl1 libgl1-mesa-dri   # perception; off-screen camera rendering
 pip install -r requirements.txt pyyaml optuna opencv-python-headless==4.10.0.84 && pip install -e .
 pip install setuptools==58.2.0          # newer setuptools breaks ament_python builds on Humble
 source /opt/ros/humble/setup.bash
 colcon build --cmake-args -DBUILD_TESTING=ON
 source install/setup.bash
 colcon test && colcon test-result --verbose
-ros2 launch spaceforge_gazebo leo_orbit.launch.py headless:=true
+```
+
+Run the closed-loop docking (Gazebo, bridge, glideslope guidance, mission_ctrl with a DOCK goal,
+perception on the camera). `rate:=50` runs five times faster than real time; drop `headless:=true`
+for the Gazebo GUI:
+
+```bash
+ros2 launch spaceforge_gazebo docking.launch.py headless:=true rate:=50
+ros2 topic echo /spaceforge/mission/override_events      # what mission_ctrl changed, and why
+ros2 topic echo /spaceforge/perception/target_pose       # pose from the camera
+```
+
+Training on the ROS-side environment, and curriculum or hyperparameter search driving it:
+
+```bash
+ros2 run spaceforge_rl_trainer spaceforge-rl-train --config ros2_ws/src/spaceforge_rl_trainer/config/stage1_ppo.yaml
+ros2 run spaceforge_auto_trainer spaceforge-auto-train hpo --trials 10 --timesteps 20000 --output-dir runs/hpo
+ros2 run spaceforge_auto_trainer spaceforge-auto-train curriculum --rounds 5 --timesteps 50000 --output-dir runs/curriculum
 ```
 
 Each package's README covers its own interface.
@@ -135,3 +173,5 @@ Each package's README covers its own interface.
 | `ffmpeg not found on PATH` | `sudo apt install ffmpeg` |
 | the page changed nothing after an edit to `lab/` | rebuild `dashboard.html` |
 | `<frozen runpy>` RuntimeWarning from `train` or `run_eval` | harmless |
+| `FileExistsError` from `train` | the save directory already holds a run; use a new `--save_dir` or `--allow-overwrite` |
+| no camera image in Gazebo headless | install Mesa EGL (`libegl1 libgl1-mesa-dri`); headless runs render off-screen |
