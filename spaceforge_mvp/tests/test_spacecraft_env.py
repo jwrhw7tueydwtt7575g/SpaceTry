@@ -19,8 +19,8 @@ def test_observation_and_action_space_shapes():
     np.testing.assert_allclose(env.action_space.high, 1.0)
 
 
-def test_potential_based_reward_shaping_two_steps():
-    """Test 2: potential-based reward shaping calculated over two sequential steps using CW STM."""
+def test_reward_terms_match_a_hand_calculation():
+    """Each reward term follows docs/design.md, and the reward is their sum."""
     env = SpacecraftEnv()
     env.reset(seed=42)
     env.rel_pos = np.array([10.0, 0.0, 0.0], dtype=np.float64)
@@ -31,13 +31,15 @@ def test_potential_based_reward_shaping_two_steps():
     # Step 1
     _, reward_1, _, _, info_1 = env.step(action)
 
-    # Hand calculation for CW STM step 1 from (10, 0, 0) with a=[-0.1, 0, 0]:
-    # dist_prev = 10.0
-    # progress_reward = 5.0 * (10.0 - dist_1)
-    # velocity_penalty = -0.5 * speed_1
-    # action_penalty = -0.01 * 0.1 = -0.001
-    expected_reward_1 = sum(info_1["reward_breakdown"].values())
-    assert reward_1 == pytest.approx(expected_reward_1, abs=1e-7)
+    dist_1, speed_1 = info_1["distance"], info_1["speed"]
+    terms = info_1["reward_breakdown"]
+    assert terms["progress"] == pytest.approx(5.0 * (10.0 - dist_1))
+    assert terms["divergence"] == 0.0
+    assert terms["velocity"] == pytest.approx(-0.5 * speed_1)
+    assert terms["action_effort"] == pytest.approx(-0.01 * 0.1)
+    assert terms["fuel"] == pytest.approx(-0.1 * 0.001 * 0.1)
+    assert terms["collision_risk"] == 0.0 and terms["docking_success"] == 0.0
+    assert reward_1 == pytest.approx(sum(terms.values()), abs=1e-7)
 
     # Step 2
     _, reward_2, _, _, info_2 = env.step(action)

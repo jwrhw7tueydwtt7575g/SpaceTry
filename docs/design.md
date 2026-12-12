@@ -161,13 +161,33 @@ works offline.
 
 ## ROS 2 stack
 
-The packages in `ros2_ws/src` mirror the Python pieces on ROS 2 Humble and Gazebo Harmonic:
+The packages in `ros2_ws/src` put the same pieces on ROS 2 Humble and Gazebo Harmonic, in
+physical units: one unit of normalized command is 0.1 N on the 1 kg chaser, the simulator's
+0.1 m/s² authority. Every package uses that default.
 
-- The Gazebo plugin propagates with the same state transition matrix, and the bridge maps ROS
-  wrench commands to it.
-- `mission_ctrl` validates goals and filters thrust independently of who proposes them. The LLM
-  planner and the learned policy can only send it requests.
-- `perception` estimates target pose from keypoints with OpenCV solvePnP: 3.7 cm mean error at
-  0.5 px keypoint noise.
-
-`mission_ctrl` has its own safety rules and does not yet include the outer braking curve.
+- **Gazebo** (`spaceforge_gazebo`). A system plugin propagates the chaser with the same state
+  transition matrix, models fuel like the Python environment, and drops any command older than
+  0.5 s of simulation time, so thrust stops when a controller stops publishing. The bridge
+  publishes `/clock`, odometry, fuel and the chaser camera, and turns wrench commands into
+  accelerations. The target carries four lit markers for perception.
+- **mission_ctrl** is the safety boundary on the ROS side. It filters every commanded wrench with
+  the v2 closing-speed envelope (braking curve outside 5 m, taper inside, capture-sphere test),
+  sized from its own force limit. A command that would leave the envelope becomes zero thrust, or
+  envelope braking if coasting would also leave it. Unlike the v2 filter it has no backup
+  controller: it never steers toward a goal. Goals are validated first; only DOCK may target a
+  distance inside the keep-out radius. Fuel comes from the fuel topic and is treated as empty until
+  it arrives; commands older than 0.5 s count as zero.
+- **Guidance and goals.** `spaceforge-glideslope` turns odometry into a glideslope wrench request,
+  and `spaceforge-goal` publishes the mission goal. `docking.launch.py` wires Gazebo, the bridge,
+  guidance, mission_ctrl and perception into a closed loop.
+- **perception** finds the lit markers with a blob detector and solves the pose with OpenCV
+  (IPPE for coplanar keypoints, SQPnP otherwise), reporting AMBIGUOUS_PNP when two solutions fit
+  equally well but disagree on position.
+- **llm_planner** may only propose goals; mission_ctrl judges each one. Unknown fields and
+  actuator fields are rejected, and only transient provider errors are retried.
+- **rl_env / rl_trainer / auto_trainer.** A Gymnasium environment over the same transport (mock or
+  ROS), with the same episode ends as the Python environment, PPO/SAC training against it, and a
+  runner that drives the curriculum and Optuna search with real training. Only the first two
+  curriculum stages have environments.
+- **observability** streams ROS topics or recorded traces to a browser console over a localhost
+  WebSocket bridge.

@@ -10,9 +10,15 @@
 //   <topic_prefix>/model/<model_name>/command/accel   (gz.msgs.Vector3d, in)
 //   <topic_prefix>/model/<model_name>/pose            (gz.msgs.Pose, out)
 //   <topic_prefix>/model/<model_name>/velocity        (gz.msgs.Vector3d, out)
+//   <topic_prefix>/model/<model_name>/fuel            (gz.msgs.Double, out)
 //
-// The command arrives on a gz-transport thread; it is guarded by a mutex.
+// A command older than command_timeout (simulation seconds) is dropped, so a
+// controller that stops publishing cannot leave the thrusters firing. Fuel
+// follows the Python model: fuel_rate per unit of normalized thrust (|a|/max_accel,
+// summed over axes) per second; an empty tank produces no thrust. The command
+// arrives on a gz-transport thread; it is guarded by a mutex.
 
+#include <algorithm>
 #include <chrono>
 #include <cmath>
 #include <memory>
@@ -22,6 +28,7 @@
 #include <gz/math/Pose3.hh>
 #include <gz/math/Quaternion.hh>
 #include <gz/math/Vector3.hh>
+#include <gz/msgs/double.pb.h>
 #include <gz/msgs/pose.pb.h>
 #include <gz/msgs/vector3d.pb.h>
 #include <gz/msgs/Utility.hh>
@@ -84,11 +91,15 @@ class CwDynamicsSystem final : public gz::sim::System,
       this->modelName = sdf->Get<std::string>("model_name", this->modelName).first;
       this->topicPrefix = sdf->Get<std::string>("topic_prefix", this->topicPrefix).first;
       this->initialVelocity = sdf->Get<gz::math::Vector3d>("initial_velocity", this->initialVelocity).first;
+      this->commandTimeout = sdf->Get<double>("command_timeout", this->commandTimeout).first;
+      this->fuelRate = sdf->Get<double>("fuel_rate", this->fuelRate).first;
+      this->initialFuel = sdf->Get<double>("initial_fuel", this->initialFuel).first;
     }
     const std::string base = this->topicPrefix + "/model/" + this->modelName;
     this->node.Subscribe(base + "/command/accel", &CwDynamicsSystem::OnCommand, this);
     this->posePub = this->node.Advertise<gz::msgs::Pose>(base + "/pose");
     this->velocityPub = this->node.Advertise<gz::msgs::Vector3d>(base + "/velocity");
+    this->fuelPub = this->node.Advertise<gz::msgs::Double>(base + "/fuel");
   }
 
   void PreUpdate(const gz::sim::UpdateInfo &info, gz::sim::EntityComponentManager &ecm) override {
@@ -104,9 +115,18 @@ class CwDynamicsSystem final : public gz::sim::System,
       this->position = pose.Pos();
       this->rotation = pose.Rot();
       this->velocity = this->initialVelocity;
+      this->fuel = this->initialFuel;
+      {
+        std::lock_guard<std::mutex> lock(this->commandMutex);
+        this->command.Set(0, 0, 0);
+        this->hasCommand = false;
+      }
       this->initialized = true;
     }
-    this->lastSimTime = info.simTime;
+    {
+      std::lock_guard<std::mutex> lock(this->commandMutex);
+      this->lastSimTime = info.simTime;
+    }
     if (info.paused) {
       this->Publish(info.simTime);
       return;
@@ -114,11 +134,15 @@ class CwDynamicsSystem final : public gz::sim::System,
     const double dt = std::chrono::duration<double>(info.dt).count();
     if (dt <= 0.0) return;
 
-    gz::math::Vector3d accel;
+    gz::math::Vector3d accel{0, 0, 0};
     {
       std::lock_guard<std::mutex> lock(this->commandMutex);
-      accel = this->command;
+      const double age = std::chrono::duration<double>(info.simTime - this->commandSimTime).count();
+      if (this->hasCommand && age <= this->commandTimeout) accel = this->command;
     }
+    if (this->fuel <= 0.0) accel.Set(0, 0, 0);
+    const double throttle = (std::abs(accel.X()) + std::abs(accel.Y()) + std::abs(accel.Z())) / this->maxAccel;
+    this->fuel = std::max(0.0, this->fuel - this->fuelRate * throttle * dt);
     CwStep(this->position, this->velocity, accel, dt, this->n);
     this->model.SetWorldPoseCmd(ecm, gz::math::Pose3d(this->position, this->rotation));
     this->Publish(info.simTime + info.dt);
@@ -132,6 +156,8 @@ class CwDynamicsSystem final : public gz::sim::System,
     };
     std::lock_guard<std::mutex> lock(this->commandMutex);
     this->command.Set(clamp(msg.x()), clamp(msg.y()), clamp(msg.z()));
+    this->commandSimTime = this->lastSimTime;
+    this->hasCommand = true;
   }
 
   void Publish(const std::chrono::steady_clock::duration &stamp) {
@@ -146,16 +172,31 @@ class CwDynamicsSystem final : public gz::sim::System,
     this->posePub.Publish(pose);
 
     gz::msgs::Vector3d velocityMsg;
+    velocityMsg.mutable_header()->mutable_stamp()->set_sec(secs.count());
+    velocityMsg.mutable_header()->mutable_stamp()->set_nsec(static_cast<int32_t>(nsecs.count()));
     gz::msgs::Set(&velocityMsg, this->velocity);
     this->velocityPub.Publish(velocityMsg);
+
+    gz::msgs::Double fuelMsg;
+    fuelMsg.mutable_header()->mutable_stamp()->set_sec(secs.count());
+    fuelMsg.mutable_header()->mutable_stamp()->set_nsec(static_cast<int32_t>(nsecs.count()));
+    fuelMsg.set_data(this->fuel);
+    this->fuelPub.Publish(fuelMsg);
   }
 
   gz::sim::Model model{gz::sim::kNullEntity};
   gz::transport::Node node;
   gz::transport::Node::Publisher posePub;
   gz::transport::Node::Publisher velocityPub;
+  gz::transport::Node::Publisher fuelPub;
   std::mutex commandMutex;
   gz::math::Vector3d command{0, 0, 0};
+  std::chrono::steady_clock::duration commandSimTime{0};
+  bool hasCommand{false};
+  double commandTimeout{0.5};
+  double fuelRate{0.001};
+  double initialFuel{1.0};
+  double fuel{1.0};
   gz::math::Vector3d position{0, 0, 0};
   gz::math::Vector3d velocity{0, 0, 0};
   gz::math::Vector3d initialVelocity{0, 0, 0};

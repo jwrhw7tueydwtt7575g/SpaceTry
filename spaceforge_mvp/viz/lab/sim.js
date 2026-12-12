@@ -4,7 +4,7 @@
  *   core/cw_dynamics.py       -> cwStep, cwAccel
  *   safety/mission_safety.py  -> closingSpeed, closingLimit, predictUnsafe, evaluateV1
  *   control/glideslope.py     -> glideslope, hotApproach
- *   control/rta.py            -> certifiedBrake, envelopeCorrection, applySafetyFilter
+ *   control/rta.py            -> speedSizedBrake, envelopeCorrection, applySafetyFilter
  *   env/spacecraft_env.py     -> Env (step order, faults, fuel, termination)
  * plus a forward pass for the shipped SB3 PPO policy (policy.js).
  *
@@ -169,7 +169,7 @@
   // ---------------------------------------------------------- guidance
   const GLIDE = { glideTime: 30.0, closingCap: 0.5, velGain: 0.7, brakingMargin: 0.5 };
 
-  /** Certified glideslope (normalized command, 1.0 == maxAccel). */
+  /** Glideslope guidance (normalized command, 1.0 == maxAccel). */
   function glideslope(pos, vel, n, dt, maxAccel, o = GLIDE) {
     const d = norm(pos);
     let vDes = ZERO();
@@ -185,7 +185,7 @@
     return clipVec(accel.map((a) => a / maxAccel));
   }
 
-  /** The deliberately reckless law: full thrust at the target, never brakes. */
+  /** Direct law: full thrust at the target, never brakes. The worst case for the filters. */
   function hotApproach(pos) {
     const d = norm(pos);
     if (d < EPS) return ZERO();
@@ -193,7 +193,7 @@
   }
 
   // ------------------------------------------------- runtime assurance
-  function certifiedBrake(vel, maxAccel, dt) {
+  function speedSizedBrake(vel, maxAccel, dt) {
     const speed = norm(vel);
     if (speed <= EPS) return ZERO();
     const mag = Math.min(1.0, speed / (maxAccel * dt));
@@ -202,7 +202,7 @@
 
   function envelopeCorrection(pos, vel, c, maxAccel, dt, margin = 0.9) {
     const d = norm(pos);
-    if (d < EPS) return certifiedBrake(vel, maxAccel, dt);
+    if (d < EPS) return speedSizedBrake(vel, maxAccel, dt);
     const away = [pos[0] / d, pos[1] / d, pos[2] / d];
     const closing = closingSpeed(pos, vel);
     const limitNow = closingLimit(d, c, maxAccel);
@@ -222,7 +222,7 @@
     if (fuel < c.fuelFloor) {
       if (predictUnsafe(pos, vel, ZERO(), dt, c, 8, maxAccel)) {
         return { applied: envelopeCorrection(pos, vel, c, maxAccel, dt), override: 'emergency_brake',
-          reason: 'Fuel below floor on a collision course: reserve spent on certified braking.', source: 'brake' };
+          reason: 'Fuel below the floor on a collision course: the reserve is spent on braking.', source: 'brake' };
       }
       return { applied: ZERO(), override: 'emergency_hold', reason: 'Fuel below floor: discretionary thrust stopped.', source: 'hold' };
     }
@@ -232,7 +232,7 @@
     const backup = glideslope(pos, vel, n, dt, maxAccel);
     if (!predictUnsafe(pos, vel, scale(backup, maxAccel), dt, c, 8, maxAccel)) {
       return { applied: backup, override: 'braking_substituted',
-        reason: 'Command would breach the envelope: certified glideslope backup is flying.', source: 'backup' };
+        reason: 'Command would break the closing-speed limit: the glideslope backup flies this step.', source: 'backup' };
     }
     return { applied: envelopeCorrection(pos, vel, c, maxAccel, dt), override: 'braking_substituted',
       reason: 'Far above the envelope: envelope-tracking brake substituted.', source: 'brake' };
@@ -474,7 +474,7 @@
 
   return {
     DEFAULTS, cwAccel, cwStm, cwStep, closingSpeed, closingLimit, envelopeApplies, predictUnsafe, isBrakingCommand,
-    evaluateV1, glideslope, hotApproach, certifiedBrake, envelopeCorrection, applySafetyFilter,
+    evaluateV1, glideslope, hotApproach, speedSizedBrake, envelopeCorrection, applySafetyFilter,
     mulberry32, Env, Policy, runEpisode, norm, dot,
   };
 });

@@ -1,9 +1,22 @@
 # SpaceForge llm_planner
 
-This package is a strategic semantic-goal planner only. It has no thrust, torque, acceleration, actuator, policy, or safety-filter API. Every proposal is converted to a versioned GoalSpec and sent through mission_ctrl.
+A planner that may only propose semantic goals. It has no thrust, torque, acceleration or actuator
+API. Every proposal becomes a `mission_ctrl` GoalSpec and is judged by `MissionController`.
 
-The default backend is OfflineMockProvider. OpenAICompatibleProvider is lazy and uses a standard HTTP-compatible endpoint only when explicitly selected. GeminiProvider (stdlib urllib, no extra dependencies, default model gemini-3.8-flash) calls the Generative Language REST API only when explicitly selected; the key travels in the request URL per Google's convention and never enters traces, logs, or exceptions. Read it from `GEMINI_API_KEY`; never commit it. Provider calls have timeout, retry, token, and cost bounds.
+- **Schema** (`LLM_PLANNER_CONTRACT.md`): versioned proposals with goals APPROACH, DOCK, INSPECT,
+  SAFE_HOLD, RETREAT, ABORT. Unknown fields, actuator fields (force, thrust, command, ...), prompt
+  injection markers, contradictory goals and wrong schema versions are rejected, and the planner
+  falls back to SAFE_HOLD. The injection check is a keyword list; mission_ctrl, not that list, is
+  the actual safety boundary.
+- **Providers:** `OfflineMockProvider` (default, no network), `OpenAICompatibleProvider` and
+  `GeminiProvider` (stdlib HTTP, constructed lazily). Set the model and per-1k-token prices so the
+  cost limit applies to real spend. The Gemini key is read by the caller (for example from
+  `GEMINI_API_KEY`) and sent in the `x-goog-api-key` header, never in a URL or trace.
+- **Retries:** timeouts, transport failures, HTTP 429 and 5xx (`TransientProviderError`) retry up
+  to `max_retries`. Other HTTP errors such as a bad key, and every deterministic failure, go
+  straight to SAFE_HOLD.
+- **Emergencies:** low fuel or stale telemetry skip the provider entirely.
+- **Traces:** every decision records prompt and schema versions, each provider attempt, the raw and
+  parsed output, token and cost totals, and mission_ctrl's verdict.
 
-Every decision produces a complete DecisionTrace containing prompt/schema versions, provider attempts, raw/parsed output, failures, token/cost accounting, and mission_ctrl status.
-
-Retry contract: transient provider errors retry up to max_retries; deterministic failures (bad schema, forbidden fields, injection-like text, contradictory goals, token/cost overruns, mission_ctrl rejections) fail fast to SAFE_HOLD on the first attempt. Emergency fuel/stale-telemetry pre-empts the provider entirely. Tests (all offline): valid routing, malformed/actuator outputs, contradictions, stale/fuel priority, provider failure with retry counting, injection rejection, ABORT flow, NaN-target mission_ctrl veto, schema-version mismatch, token/cost limits, and trace completeness.
+All tests run offline; the live Gemini probe runs only with `SPACEFORGE_GEMINI_API_KEY` set.

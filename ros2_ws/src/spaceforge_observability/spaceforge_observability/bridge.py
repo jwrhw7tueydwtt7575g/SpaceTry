@@ -14,16 +14,20 @@ Robustness contract:
     oldest envelope and count it, so a slow client never blocks others.
   connection loss: disconnects unregister the client and free its buffer; the
     bridge and all other clients continue. Clients reconnect with backoff.
-  stale data: per-stream last-seen source stamps; status snapshots flag any
-    stream older than its bound.
+  stale data: per-stream time of the last envelope the bridge received (its own
+    clock, so replay and simulation timestamps are never compared with wall time);
+    status snapshots flag any stream older than its bound.
+  origins: browsers may connect only from localhost pages by default
+    (``allowed_origins``); clients without an Origin header (scripts) are allowed.
   privacy: payloads are secret-redacted before history, fan-out, or logging.
   malformed input: validated with a reason, counted, replied as error; the
     connection stays up and nothing raises past the edge.
 """
 from collections import deque
 from dataclasses import dataclass, field
-from typing import Any, Dict, List, Optional, Set, Tuple
+from typing import Any, Callable, Dict, List, Optional, Set, Tuple
 import json
+import re
 import time
 import uuid
 
@@ -54,6 +58,11 @@ DEFAULT_HISTORY = 200
 #: Heartbeat ping interval in seconds.
 DEFAULT_HEARTBEAT_S = 20.0
 
+#: Browser origins allowed by default: pages served from this machine.
+DEFAULT_ALLOWED_ORIGINS: Tuple[str, ...] = (
+    r"https?://localhost(:\d+)?", r"https?://127\.0\.0\.1(:\d+)?", r"https?://\[::1\](:\d+)?", "null",
+)
+
 #: Push cadence for buffered envelopes to idle subscribers.
 PUSH_INTERVAL_S = 0.05
 
@@ -69,6 +78,8 @@ class BridgeConfig:
     history_size: int = DEFAULT_HISTORY
     heartbeat_s: float = DEFAULT_HEARTBEAT_S
     max_age_ns: Dict[str, int] = field(default_factory=lambda: dict(DEFAULT_MAX_AGE_NS))
+    # Regular expressions for allowed browser Origin headers ("null" covers file:// pages).
+    allowed_origins: Tuple[str, ...] = DEFAULT_ALLOWED_ORIGINS
 
 
 @dataclass
@@ -86,10 +97,12 @@ class ClientState:
 class TelemetryBridge:
     """Transport-independent fan-out core; unit-testable without sockets."""
 
-    def __init__(self, config: BridgeConfig = BridgeConfig()) -> None:
+    def __init__(self, config: BridgeConfig = BridgeConfig(), clock: Callable[[], int] = time.time_ns) -> None:
         if config.max_queue < 1 or config.history_size < 0:
             raise ValueError("max_queue >= 1 and history_size >= 0 required")
         self.config = config
+        self.clock = clock
+        self.last_received_ns: Dict[str, Optional[int]] = {s: None for s in STREAMS}
         self.clients: Dict[str, ClientState] = {}
         self.history: Dict[str, deque] = {s: deque(maxlen=config.history_size) for s in STREAMS}
         self.last_seen_ns: Dict[str, Optional[int]] = {s: None for s in STREAMS}
@@ -138,6 +151,7 @@ class TelemetryBridge:
         self._seq += 1
         stream = envelope["stream"]
         self.last_seen_ns[stream] = envelope["stamp_ns"]
+        self.last_received_ns[stream] = int(self.clock())
         if self.config.history_size:
             self.history[stream].append(envelope)
         self.published += 1
@@ -161,17 +175,19 @@ class TelemetryBridge:
 
     # ------------------------------------------------------------ status
     def stale_streams(self, now_ns: int) -> Dict[str, bool]:
-        return {s: is_stale(self.last_seen_ns[s], now_ns, self.config.max_age_ns.get(s, 0))
+        """Streams not received within their bound (bridge clock, not source stamps)."""
+        return {s: is_stale(self.last_received_ns[s], now_ns, self.config.max_age_ns.get(s, 0))
                 for s in STREAMS}
 
     def status_snapshot(self, now_ns: Optional[int] = None) -> Dict[str, Any]:
-        now_ns = time.time_ns() if now_ns is None else now_ns
+        now_ns = int(self.clock()) if now_ns is None else now_ns
         return {"type": "status", "schema_version": SCHEMA_VERSION, "now_ns": now_ns,
                 "published": self.published, "malformed": self.malformed,
                 "connections": self.connections, "clients": len(self.clients),
                 "dropped": {cid: c.dropped for cid, c in self.clients.items()},
                 "stale": self.stale_streams(now_ns),
-                "last_seen_ns": dict(self.last_seen_ns)}
+                "last_seen_ns": dict(self.last_seen_ns),
+                "last_received_ns": dict(self.last_received_ns)}
 
     def hello(self, client: ClientState) -> Dict[str, Any]:
         return {"type": "hello", "schema_version": SCHEMA_VERSION, "client_id": client.client_id,
@@ -225,7 +241,9 @@ def require_websockets():
     try:
         import websockets
     except ImportError as exc:
-        raise RuntimeError("websockets is required to serve the bridge (pip install websockets)") from exc
+        raise RuntimeError("websockets>=14 is required to serve the bridge (pip install 'websockets>=14')") from exc
+    if int(websockets.__version__.split(".")[0]) < 14:
+        raise RuntimeError("websockets>=14 is required (origin patterns)")
     return websockets
 
 
@@ -269,7 +287,8 @@ async def serve_async(bridge: TelemetryBridge, config: BridgeConfig):
             bridge.unregister(client.client_id)
             await push_task
 
-    async with websockets.serve(handler, config.host, config.port,
+    origins = [None] + [re.compile(pattern) for pattern in config.allowed_origins]
+    async with websockets.serve(handler, config.host, config.port, origins=origins,
                                 ping_interval=config.heartbeat_s, ping_timeout=config.heartbeat_s):
         await asyncio.Future()  # run until cancelled
 

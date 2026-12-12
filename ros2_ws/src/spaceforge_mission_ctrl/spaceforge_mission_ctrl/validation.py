@@ -43,7 +43,8 @@ def validate_goal(goal, constraints: ConstraintConfig, telemetry: Telemetry, now
     if goal.timeout_s <= 0 or goal.timeout_s > constraints.max_goal_timeout_s: return ValidationResult(False, ReasonCode.INVALID_TIMEOUT, "goal timeout exceeds configured mission bound")
     if goal.desired_distance_m < 0 or goal.desired_closing_speed_mps < 0: return ValidationResult(False, ReasonCode.INVALID_VECTOR, "goal distance and closing speed must be non-negative")
     if telemetry.fuel_fraction < constraints.fuel_floor: return ValidationResult(False, ReasonCode.FUEL_BELOW_FLOOR, "fuel is below the configured safety floor")
-    if goal.goal_type in (GoalType.APPROACH, GoalType.INSPECT) and goal.desired_distance_m < constraints.keep_out_radius_m: return ValidationResult(False, ReasonCode.KEEP_OUT_VIOLATION, "goal requests a distance inside the keep-out radius")
+    # Only DOCK may ask to end inside the keep-out radius; every other goal is a standoff.
+    if goal.goal_type in (GoalType.APPROACH, GoalType.INSPECT) and goal.desired_distance_m < constraints.keep_out_radius_m: return ValidationResult(False, ReasonCode.KEEP_OUT_VIOLATION, "goal requests a distance inside the keep-out radius; use DOCK to close in")
     if goal.desired_closing_speed_mps > constraints.max_closing_speed_mps: return ValidationResult(False, ReasonCode.CLOSING_SPEED_EXCEEDED, "goal closing speed exceeds configured limit")
     if any(abs(v) > limit for v, limit in zip(goal.max_force_n, constraints.max_force_n)) or any(abs(v) > limit for v, limit in zip(goal.max_torque_nm, constraints.max_torque_nm)): return ValidationResult(False, ReasonCode.ACTUATOR_LIMIT_EXCEEDED, "goal actuator limit exceeds configured authority")
     return ValidationResult(True, ReasonCode.ACCEPTED, "goal satisfies deterministic mission constraints")

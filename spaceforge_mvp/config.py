@@ -219,7 +219,7 @@ class ControllerConfig:
 
 @dataclass(frozen=True)
 class DomainConfig:
-    """Domain randomization for sim-to-real robustness studies (Phase 6).
+    """Domain randomization for sim-to-real robustness studies.
 
     Every default is the identity: mass fixed at nominal, no noise, fuel fixed.
     With defaults the environment behaves bit-for-bit as without randomization.
@@ -273,7 +273,7 @@ class DomainConfig:
 
 @dataclass(frozen=True)
 class FaultConfig:
-    """Deterministic fault injection for robustness scenarios (Phase 6).
+    """Deterministic fault injection for robustness scenarios.
 
     Applied post-interlock in fixed order: stuck axis -> bias -> dropout ->
     thrust noise (domain) -> clip. Sensor freeze replays the previous
@@ -393,3 +393,10 @@ PHYSICS_CONFIG = PhysicsConfig()
 ACTUATOR_CONFIG = ActuatorConfig()
 SAFETY_CONFIG = SafetyConfig()
 ENV_CONFIG = EnvConfig()
+
+# Physical units shared with the ROS packages and the Gazebo plugin. The
+# simulator works in normalized commands (1.0 == max_cmd_accel m/s^2); the ROS
+# side works in newtons on a vehicle of DEFAULT_MASS_KG. One unit command is
+# therefore DEFAULT_FORCE_LIMIT_N newtons, everywhere.
+DEFAULT_MASS_KG: float = 1.0
+DEFAULT_FORCE_LIMIT_N: float = ACTUATOR_CONFIG.max_cmd_accel * DEFAULT_MASS_KG

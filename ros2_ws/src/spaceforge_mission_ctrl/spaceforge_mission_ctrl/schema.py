@@ -3,8 +3,14 @@ from dataclasses import dataclass
 from enum import Enum
 from typing import Tuple
 
+from spaceforge_mvp.config import DEFAULT_FORCE_LIMIT_N, DEFAULT_MASS_KG
+
+_FORCE = (DEFAULT_FORCE_LIMIT_N,) * 3
+
+
 class GoalType(str, Enum):
     APPROACH = "APPROACH"
+    DOCK = "DOCK"
     INSPECT = "INSPECT"
     SAFE_HOLD = "SAFE_HOLD"
     RETREAT = "RETREAT"
@@ -26,23 +32,43 @@ class ReasonCode(str, Enum):
 
 @dataclass(frozen=True)
 class ConstraintConfig:
+    """Safety constraints; defaults match spaceforge_mvp.config.SafetyConfig.
+
+    The default force limit (0.1 N per axis on 1 kg) is the simulator's
+    0.1 m/s^2 authority, and the Gazebo plugin clamps to the same value.
+    """
     fuel_floor: float = 0.05
     keep_out_radius_m: float = 5.0
     max_closing_speed_mps: float = 0.2
-    max_force_n: Tuple[float, float, float] = (1.0, 1.0, 1.0)
+    max_docking_speed_mps: float = 0.1
+    capture_radius_m: float = 0.5
+    # Closing-speed limit tapers to this fraction of the docking speed at contact.
+    capture_speed_fraction: float = 0.5
+    # Outer braking curve: fraction of the authority reserved to slow to
+    # max_closing_speed_mps by the keep-out edge. None limits speed only inside.
+    outer_braking_fraction: float | None = 0.5
+    max_force_n: Tuple[float, float, float] = _FORCE
     max_torque_nm: Tuple[float, float, float] = (1.0, 1.0, 1.0)
     max_goal_timeout_s: float = 300.0
     stale_telemetry_timeout_s: float = 0.25
-    # Vehicle model used to size braking and predict one control period ahead:
-    # a braking force is never larger than what cancels the velocity within
-    # one period, so the boundary cannot over-brake a vehicle into reverse.
-    vehicle_mass_kg: float = 1.0
+    # A commanded wrench older than this is treated as zero thrust, so a
+    # controller that stops publishing cannot leave the thrusters firing.
+    command_timeout_s: float = 0.5
+    # Vehicle model used to size braking and predict one control period ahead.
+    vehicle_mass_kg: float = DEFAULT_MASS_KG
     control_period_s: float = 1.0
 
     def __post_init__(self):
-        if not 0 <= self.fuel_floor <= 1 or min(self.keep_out_radius_m, self.max_closing_speed_mps, self.max_goal_timeout_s, self.stale_telemetry_timeout_s) <= 0: raise ValueError("invalid safety constraints")
+        if not 0 <= self.fuel_floor <= 1 or min(self.keep_out_radius_m, self.max_closing_speed_mps, self.max_goal_timeout_s, self.stale_telemetry_timeout_s, self.command_timeout_s) <= 0: raise ValueError("invalid safety constraints")
+        if min(self.max_docking_speed_mps, self.capture_radius_m) <= 0 or not 0 < self.capture_speed_fraction <= 1: raise ValueError("invalid docking constraints")
+        if self.outer_braking_fraction is not None and not 0 < self.outer_braking_fraction <= 1: raise ValueError("outer_braking_fraction must be in (0, 1] or None")
         if any(v <= 0 for v in self.max_force_n + self.max_torque_nm): raise ValueError("actuator limits must be positive")
         if self.vehicle_mass_kg <= 0 or self.control_period_s <= 0: raise ValueError("vehicle mass and control period must be positive")
+
+    @property
+    def authority_mps2(self) -> float:
+        """Smallest per-axis acceleration the thrusters can deliver."""
+        return float(min(self.max_force_n)) / float(self.vehicle_mass_kg)
 
 @dataclass(frozen=True)
 class GoalSpec:
@@ -51,7 +77,7 @@ class GoalSpec:
     desired_distance_m: float = 5.0
     desired_closing_speed_mps: float = 0.0
     timeout_s: float = 60.0
-    max_force_n: Tuple[float, float, float] = (1.0, 1.0, 1.0)
+    max_force_n: Tuple[float, float, float] = _FORCE
     max_torque_nm: Tuple[float, float, float] = (1.0, 1.0, 1.0)
     goal_id: str = ""
 
@@ -96,7 +122,7 @@ class GoalSpec:
             desired_distance_m=_number("desired_distance_m", 5.0),
             desired_closing_speed_mps=_number("desired_closing_speed_mps", 0.0),
             timeout_s=_number("timeout_s", 60.0),
-            max_force_n=_vec("max_force_n", 3) if "max_force_n" in data else (1.0, 1.0, 1.0),
+            max_force_n=_vec("max_force_n", 3) if "max_force_n" in data else _FORCE,
             max_torque_nm=_vec("max_torque_nm", 3) if "max_torque_nm" in data else (1.0, 1.0, 1.0),
             goal_id=str(data.get("goal_id", "")),
         )

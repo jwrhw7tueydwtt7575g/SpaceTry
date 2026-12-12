@@ -10,6 +10,9 @@ that would leave a closing-speed envelope.
 Relative motion uses the Clohessy-Wiltshire equations, propagated with their exact state transition
 matrix. Everything runs on a CPU.
 
+New here? [docs/guide.md](docs/guide.md) explains what it does, the concepts, the architecture and
+how to operate every part.
+
 ![Docking simulator](docs/images/lab-fly.png)
 
 ## Quick start
@@ -33,7 +36,7 @@ To run the Python side:
 python3 -m venv .venv && source .venv/bin/activate
 pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install -r requirements.txt && pip install -e .
-pytest -q                                   # 91 tests
+pytest -q                                   # 94 tests
 
 python3 -m spaceforge_mvp.simulate --controller glideslope --safety v2 \
   --start-pos 12 -7 3.5 --target-pos 0 0 0 --start-vel 0 0 0 --target-vel 0 0 0 \
@@ -97,7 +100,8 @@ spaceforge_mvp/
   viz/render.py             MP4 renderer
 checkpoints/                shipped PPO policy and how it was selected
 ros2_ws/                    ROS 2 Humble / Gazebo Harmonic packages
-docs/                       design, results, usage, project report
+docker/                     ROS 2 + Gazebo image and a run script (test, dock, shell)
+docs/                       guide, design, results, usage, project report
 ```
 
 ## ROS 2 and Gazebo
@@ -115,14 +119,22 @@ docs/                       design, results, usage, project report
 | `spaceforge_auto_trainer` | Optuna search and a training curriculum |
 | `spaceforge_observability` | telemetry bridge, replay and a browser console |
 
-They build, and their 170 tests pass in a Humble + Harmonic container that matches the `ros` CI job,
-including one test that drives the chaser in a live headless Gazebo. A full docking run inside
-Gazebo has not been done.
+They build, and their 227 tests pass in a Humble + Harmonic container that matches the `ros` CI
+job. Two of them run live Gazebo: one checks the bridge (clock, fuel, command timeout), and one
+flies the whole loop: the chaser starts 20 m out and docks through `mission_ctrl`, with
+perception reporting the target pose from the rendered camera.
+
+`docker build -f docker/ros.Dockerfile -t spaceforge-ros .` then `docker/ros.sh test` runs that
+suite, and `docker/ros.sh dock` flies the docking with the mission console attached
+([guide, section 4.5](docs/guide.md#45-ros-2-and-gazebo)).
 
 ## Known gaps
 
-- The ROS mission controller does not yet enforce the outer braking curve that v2 uses.
-- The PPO policy was trained and tested only without randomization or faults.
+- The ROS mission controller has no backup controller: it prevents collisions but cannot fly a bad
+  pilot in to dock, as the Python v2 filter can.
+- The PPO policy was trained only without randomization or faults (it still docks under both; see
+  results), and has not been flown in Gazebo.
+- Perception reports the target pose but does not feed the guidance yet.
 - The browser simulator matches Python exactly only for noise-free runs; random draws use a
   different generator.
 

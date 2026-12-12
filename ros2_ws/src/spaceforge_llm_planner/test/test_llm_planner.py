@@ -43,7 +43,7 @@ def test_prompt_injection_like_text_is_not_executed():
 def test_tools_are_semantic_only_and_trace_is_complete():
     tools = PlannerTools(state)
     assert set(tools.definitions()[0]) == {"name", "description"}
-    assert set(TOOL_NAMES) == {"get_spacecraft_state", "approach_target", "inspect_surface", "return_to_safe_hold", "abort"}
+    assert set(TOOL_NAMES) == {"get_spacecraft_state", "approach_target", "dock_with_target", "inspect_surface", "return_to_safe_hold", "abort"}
     trace = planner(OfflineMockProvider([proposal()])).plan(telemetry(), 1_000_000_000).trace
     encoded = json.loads(trace.to_json())
     assert {"prompt_version", "schema_version", "request", "attempts", "mission_status"} <= set(encoded)

@@ -28,7 +28,7 @@ import numpy as np
 
 from spaceforge_mvp.config import ACTUATOR_CONFIG, ENV_CONFIG, PHYSICS_CONFIG, SAFETY_CONFIG, FaultConfig, MissionConfig
 from spaceforge_mvp.control.glideslope import glideslope_action, hot_approach_action
-from spaceforge_mvp.control.rta import apply_safety_filter, certified_brake_action, envelope_correction
+from spaceforge_mvp.control.rta import apply_safety_filter, speed_sized_brake, envelope_correction
 from spaceforge_mvp.core.cw_dynamics import cw_step
 from spaceforge_mvp.env.spacecraft_env import SpacecraftEnv
 from spaceforge_mvp.safety.mission_safety import closing_speed_limit, evaluate_goal, predict_unsafe
@@ -108,7 +108,7 @@ def _unit_cases(rng: np.random.Generator, count: int = 160) -> Dict[str, List[Di
         cases["predict"].append({"pos": _f(pos), "vel": _f(vel), "acc": _f(cmd * accel), "dt": dt, "max_accel": accel,
                                  "unsafe": bool(predict_unsafe(pos, vel, cmd * accel, dt, SAFETY_CONFIG, max_accel=accel))})
         cases["brake"].append({"pos": _f(pos), "vel": _f(vel), "dt": dt, "max_accel": accel,
-                               "brake": _f(certified_brake_action(vel, max_accel=accel, dt=dt)),
+                               "brake": _f(speed_sized_brake(vel, max_accel=accel, dt=dt)),
                                "envelope": _f(envelope_correction(pos, vel, SAFETY_CONFIG, accel, dt))})
     for d in np.concatenate([np.linspace(0.0, 7.0, 29), np.linspace(8.0, 60.0, 14)]):
         for accel in (A, 1.0):

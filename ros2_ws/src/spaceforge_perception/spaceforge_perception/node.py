@@ -6,7 +6,7 @@ planner code. It converts images to poses and publishes them.
 import json
 import numpy as np
 from .contracts import CameraCalibration, DetectionStatus, TargetKeypoints
-from .detectors import DeterministicMockDetector, YOLOv8Detector
+from .detectors import BlobKeypointDetector, DeterministicMockDetector, YOLOv8Detector
 from .pipeline import PerceptionPipeline
 from .pnp import OpenCVPnPSolver
 
@@ -33,6 +33,7 @@ def main():
     try:
         import rclpy
         from rclpy.node import Node
+        from rclpy.qos import qos_profile_sensor_data
         from sensor_msgs.msg import CameraInfo, Image
         from geometry_msgs.msg import PoseStamped
         from std_msgs.msg import String
@@ -49,7 +50,8 @@ def main():
             self.declare_parameter("static_translation", [0.0, 0.0, 0.0])
             self.declare_parameter("static_quaternion_xyzw", [0.0, 0.0, 0.0, 1.0])
             self.declare_parameter("max_image_age_ms", 200.0)
-            self.declare_parameter("detector", "mock")
+            self.declare_parameter("detector", "blob")
+            self.declare_parameter("blob_threshold", 200)
             self.declare_parameter("yolo_model", "")
             self.declare_parameter("keypoints_json", "")
             self.calibration = None
@@ -57,16 +59,21 @@ def main():
             detector_name = self.get_parameter("detector").value
             if detector_name == "yolov8":
                 detector = YOLOv8Detector(self.get_parameter("yolo_model").value, len(self.keypoints.points_m))
-            else:
+            elif detector_name == "blob":
+                detector = BlobKeypointDetector(self.keypoints, threshold=int(self.get_parameter("blob_threshold").value))
+            elif detector_name == "mock":
                 detector = DeterministicMockDetector()
+            else:
+                raise ValueError(f"unknown detector {detector_name!r}: use blob, yolov8 or mock")
             self.detector = detector
             self.pipeline = None
             self.pose_pub = self.create_publisher(PoseStamped, TOPIC_TARGET_POSE, 10)
             self.detection_pub = self.create_publisher(Detection2DArray, TOPIC_DETECTIONS, 10)
             self.debris_pub = self.create_publisher(Detection2DArray, TOPIC_DEBRIS, 10)
             self.status_pub = self.create_publisher(String, TOPIC_STATUS, 10)
-            self.create_subscription(CameraInfo, TOPIC_CAMERA_INFO, self.on_camera_info, 10)
-            self.create_subscription(Image, TOPIC_IMAGE, self.on_image, 10)
+            # Cameras publish best-effort (sensor data QoS); a reliable subscription would never match.
+            self.create_subscription(CameraInfo, TOPIC_CAMERA_INFO, self.on_camera_info, qos_profile_sensor_data)
+            self.create_subscription(Image, TOPIC_IMAGE, self.on_image, qos_profile_sensor_data)
 
         def _load_keypoints(self):
             raw = self.get_parameter("keypoints_json").value
@@ -93,15 +100,21 @@ def main():
             )
 
         def on_camera_info(self, msg):
-            self.calibration = CameraCalibration(msg.width, msg.height, tuple(msg.k), tuple(msg.d), msg.header.frame_id or self.get_parameter("camera_frame").value)
-            self.pipeline = self._build_pipeline()
+            calibration = CameraCalibration(msg.width, msg.height, tuple(msg.k), tuple(msg.d), msg.header.frame_id or self.get_parameter("camera_frame").value)
+            if calibration != self.calibration:  # camera_info repeats every frame; rebuild only on change
+                self.calibration = calibration
+                self.pipeline = self._build_pipeline()
 
         def on_image(self, msg):
             if self.pipeline is None:
                 self.publish_status(DetectionStatus.BAD_CALIBRATION.value, 0, 0.0, False)
                 return
             stamp_ns = int(msg.header.stamp.sec) * 1_000_000_000 + int(msg.header.stamp.nanosec)
-            channels = 1 if msg.encoding in ("mono8", "8UC1") else 3
+            channels = {"mono8": 1, "8UC1": 1, "rgb8": 3, "bgr8": 3, "rgba8": 4, "bgra8": 4}.get(msg.encoding)
+            if channels is None:
+                self.publish_status(DetectionStatus.INVALID_DETECTION.value, 0, 0.0, False)
+                self.get_logger().warn(f"perception: unsupported image encoding {msg.encoding!r}")
+                return
             image = np.frombuffer(msg.data, dtype=np.uint8).reshape(msg.height, msg.step)[:, :msg.width * channels]
             image = image.reshape(msg.height, msg.width, channels) if channels > 1 else image.reshape(msg.height, msg.width)
             pose = self.pipeline.process(image, stamp_ns, msg.header.frame_id, self.get_clock().now().nanoseconds)

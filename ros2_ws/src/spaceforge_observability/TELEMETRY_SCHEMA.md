@@ -33,7 +33,12 @@ status (counters, per-stream staleness, drop counts), pong, ok, error{reason}.
 
 Backpressure: per-client bounded buffers drop the oldest envelope and count it;
 slow clients never block others. Connection loss unregisters the client and
-frees its buffer. Stale streams are flagged in status snapshots against
-per-stream age bounds. Secrets (api_key/token/secret/password/authorization/
-bearer/private_key, case-insensitive) are redacted before history, fan-out, or
-logging. Malformed input yields an error reply and a counter increment.
+frees its buffer. Streams the bridge has not received within their age bound
+(bridge clock) are flagged stale in status snapshots. Keys whose final words name
+a secret (api_key, token, secret, password, authorization, bearer, private_key,
+client_secret, credentials; case-insensitive) are redacted before history,
+fan-out, or logging. Malformed input yields an error reply and a counter
+increment. Browser connections are accepted only from allowed origins.
+
+Forces are newtons and torques newton metres. Replayed simulator traces convert
+normalized commands with the trace's max_accel (m/s^2 per unit) on 1 kg.

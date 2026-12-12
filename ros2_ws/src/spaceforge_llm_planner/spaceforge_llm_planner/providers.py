@@ -4,6 +4,35 @@ import json
 import urllib.error
 import urllib.request
 
+class ProviderError(RuntimeError):
+    """A provider failure that retrying cannot fix (bad request, auth, unknown model)."""
+
+
+class TransientProviderError(ProviderError):
+    """A provider failure worth retrying (timeout, transport, rate limit, server error)."""
+
+
+def _http_error(name, exc):
+    try:
+        detail = json.loads(exc.read().decode()).get("error", {}).get("message", "")
+    except Exception:
+        detail = ""
+    cls = TransientProviderError if exc.code == 429 or exc.code >= 500 else ProviderError
+    return cls(f"{name} HTTP {exc.code}: {str(detail)[:200]}")
+
+
+def _urlopen_json(name, request, timeout_s):
+    try:
+        with urllib.request.urlopen(request, timeout=timeout_s) as response:
+            return json.loads(response.read().decode())
+    except urllib.error.HTTPError as exc:
+        raise _http_error(name, exc) from None
+    except (urllib.error.URLError, TimeoutError, ConnectionError) as exc:
+        raise TransientProviderError(f"{name} transport failure: {type(exc).__name__}") from None
+    except json.JSONDecodeError as exc:
+        raise ProviderError(f"{name} returned non-JSON: {exc}") from None
+
+
 @dataclass(frozen=True)
 class ProviderResponse:
     raw: object
@@ -83,9 +112,11 @@ class OpenAICompatibleProvider:
     def complete(self, prompt, tools, timeout_s, token_limit, cost_limit_usd):
         body = json.dumps({"model": self.model, "messages": [{"role": "user", "content": prompt}], "tools": tools, "max_tokens": token_limit}).encode()
         request = urllib.request.Request(self.endpoint, data=body, headers={"Content-Type": "application/json", **({"Authorization": "Bearer " + self.api_key} if self.api_key else {})})
-        with urllib.request.urlopen(request, timeout=timeout_s) as response:
-            payload = json.loads(response.read().decode())
-        message = payload["choices"][0]["message"]
+        payload = _urlopen_json("openai_compatible", request, timeout_s)
+        try:
+            message = payload["choices"][0]["message"]
+        except (KeyError, IndexError, TypeError) as exc:
+            raise ProviderError(f"openai_compatible reply has no message: {exc}") from None
         choice = message.get("content")
         if choice is None:
             choice = _tool_call_payload(message)
@@ -98,10 +129,10 @@ class OpenAICompatibleProvider:
 class GeminiProvider:
     """Google Gemini REST adapter (stdlib only, no extra dependencies).
 
-    Construction performs no network I/O. The API key travels only in the
-    request URL and is never placed in traces, logs, or exceptions; planner
-    traces record token counts and the provider name, never credentials.
-    Read the key from the environment (GEMINI_API_KEY), never commit it.
+    Construction performs no network I/O. The API key is sent in the
+    ``x-goog-api-key`` header, so it never appears in a URL, trace, log or
+    exception. Read it from the environment (GEMINI_API_KEY); never commit it.
+    The model name is a constructor argument.
     """
 
     ENDPOINT = "https://generativelanguage.googleapis.com/v1beta/models"
@@ -114,8 +145,7 @@ class GeminiProvider:
         self.output_usd_per_1k = float(output_usd_per_1k)
 
     def _url(self):
-        # Key stays in the URL (Google's convention); never logged or traced.
-        return f"{self.ENDPOINT}/{self.model}:generateContent?key={self.api_key}"
+        return f"{self.ENDPOINT}/{self.model}:generateContent"
 
     def complete(self, prompt, tools, timeout_s, token_limit, cost_limit_usd):
         declarations = [{"name": t.get("name", ""), "description": t.get("description", "")}
@@ -126,19 +156,9 @@ class GeminiProvider:
             "generationConfig": {"maxOutputTokens": int(token_limit)},
         }).encode()
         request = urllib.request.Request(
-            self._url(), data=body, headers={"Content-Type": "application/json"})
+            self._url(), data=body, headers={"Content-Type": "application/json", "x-goog-api-key": self.api_key})
         self.calls += 1
-        try:
-            with urllib.request.urlopen(request, timeout=timeout_s) as response:
-                payload = json.loads(response.read().decode())
-        except urllib.error.HTTPError as exc:
-            try:
-                detail = json.loads(exc.read().decode()).get("error", {}).get("message", "")
-            except Exception:
-                detail = ""
-            raise RuntimeError(f"gemini HTTP {exc.code}: {detail[:200]}") from exc
-        except (urllib.error.URLError, TimeoutError) as exc:
-            raise TimeoutError(f"gemini transport failure: {exc}") from exc
+        payload = _urlopen_json("gemini", request, timeout_s)
         candidates = payload.get("candidates", [])
         parts = ((candidates[0].get("content", {}) if candidates else {}).get("parts", []))
         text = "".join(str(part.get("text", "")) for part in parts if isinstance(part, dict))

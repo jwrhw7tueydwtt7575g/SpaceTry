@@ -19,6 +19,10 @@ from .schema import make_envelope
 
 ZERO3 = (0.0, 0.0, 0.0)
 
+#: Authority (m/s^2 per unit command) and mass assumed for traces that do not record them.
+DEFAULT_MAX_ACCEL = 0.1
+DEFAULT_MASS_KG = 1.0
+
 
 def _read_json(path) -> Any:
     """Read JSON or raise ValueError (missing files are unknown files, not crashes)."""
@@ -36,20 +40,27 @@ def load_trace_frames(path, label: str = "", frame_id: str = "target_lvlh") -> L
     """Scenario/telemetry trace -> odometry/command/fuel/safety envelopes + summary.
 
     Works for both viz/scenarios/*.json and runs/*/telemetry.json: identical
-    {summary, frames} shape from record_episode.
+    {summary, frames} shape from record_episode. Traces store normalized
+    commands; the envelopes carry newtons, using the trace's ``max_accel``
+    (m/s^2 per unit command) on a 1 kg vehicle. The applied force uses the
+    executed acceleration when the frame has it (after faults and noise).
     """
     data = _read_json(path)
     if not isinstance(data, dict) or "frames" not in data or "summary" not in data:
         raise ValueError(f"not a trace file: {path}")
     summary = data["summary"]
     label = label or str(summary.get("label", Path(path).stem))
+    newtons = float(summary.get("max_accel", DEFAULT_MAX_ACCEL)) * DEFAULT_MASS_KG
     events: List[Dict[str, Any]] = []
     for frame in data["frames"]:
         stamp = _frame_stamp_ns(frame)
         pos = tuple(float(v) for v in frame["pos"])
         vel = tuple(float(v) for v in frame["vel"])
-        cmd = tuple(float(v) for v in frame.get("cmd", ZERO3))
-        applied = tuple(float(v) for v in frame.get("applied", ZERO3))
+        cmd = tuple(float(v) * newtons for v in frame.get("cmd", ZERO3))
+        if "executed" in frame:
+            applied = tuple(float(v) * DEFAULT_MASS_KG for v in frame["executed"])
+        else:
+            applied = tuple(float(v) * newtons for v in frame.get("applied", ZERO3))
         override = frame.get("override")
         fuel = float(frame.get("fuel", 1.0))
         events.append(make_envelope("odometry", {"position_m": pos, "velocity_mps": vel},

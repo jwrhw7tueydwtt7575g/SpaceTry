@@ -1,7 +1,9 @@
-"""Phase 6 validation matrix: measured results only, no simulated claims.
+"""Validation matrix: docking under randomization and faults, plus offline probes.
 
-Runs over 100 evaluation episodes plus offline probes and reports:
-  1. docking success rate per domain level vs the agreed 0.85 threshold
+Reports:
+  1. docking success rate per domain level vs the agreed 0.85 threshold, for the
+     glideslope or the shipped PPO policy; both fly on the observed state, so
+     sensor noise and sensor freezes reach the controller
   2. fuel benchmark (mean/max fuel_used and delta-v)
   3. perception pose error vs ground truth (OpenCV solvePnP, offline), under
      pixel noise; the noise-free solve is reported only as a solver sanity check
@@ -28,7 +30,7 @@ from typing import Any, Dict, List, Optional
 
 import numpy as np
 
-from spaceforge_mvp.config import DomainConfig, FaultConfig
+from spaceforge_mvp.config import ENV_CONFIG, DomainConfig, FaultConfig
 from spaceforge_mvp.control.glideslope import glideslope_action
 from spaceforge_mvp.env.spacecraft_env import SpacecraftEnv
 
@@ -70,16 +72,40 @@ def _level_configs() -> Dict[str, Dict[str, Any]]:
     }
 
 
-def run_episodes(level: str, episodes: int, seed: int) -> Dict[str, Any]:
-    """Glideslope over randomized ICs under one domain level.
+CHECKPOINT = "checkpoints/ppo_spacecraft_final.zip"
 
-    Initial conditions are drawn from the documented reset bounds with a seeded
-    RNG, so the matrix replays identically. Invariants are asserted on every
-    step; any violation is counted, never hidden.
+
+def _observed_state(obs: np.ndarray):
+    """Position and velocity as the sensors report them (noise and freezes included)."""
+    pos = np.asarray(obs[0:3], dtype=np.float64) * ENV_CONFIG.pos_norm_scale
+    vel = np.asarray(obs[3:6], dtype=np.float64) * ENV_CONFIG.vel_norm_scale
+    return pos, vel
+
+
+def _make_controller(controller: str):
+    if controller == "glideslope":
+        return lambda obs: glideslope_action(*_observed_state(obs))
+    if controller == "ppo":
+        from stable_baselines3 import PPO
+        model = PPO.load(CHECKPOINT, device="cpu")
+        return lambda obs: np.asarray(model.predict(obs, deterministic=True)[0], dtype=np.float64)
+    raise ValueError(f"unknown controller {controller!r}: glideslope or ppo")
+
+
+def run_episodes(level: str, episodes: int, seed: int, controller: str = "glideslope") -> Dict[str, Any]:
+    """One controller over randomized ICs under one domain level.
+
+    The controller acts on the observation, never the true state, so the
+    level's sensor noise and freezes are part of the test. Initial conditions
+    are drawn from the documented reset bounds with a seeded RNG, so the matrix
+    replays identically. Invariants are asserted on every step; any violation
+    is counted, never hidden.
     """
     cfg = _level_configs()[level]
+    act = _make_controller(controller)
     rng = np.random.default_rng(seed)
     successes = 0
+    collisions = 0
     fuels: List[float] = []
     dvs: List[float] = []
     overrides: List[int] = []
@@ -91,13 +117,14 @@ def run_episodes(level: str, episodes: int, seed: int) -> Dict[str, Any]:
         # Randomized initial conditions inside the documented reset bounds.
         env.rel_pos = rng.uniform(-20.0, 20.0, size=3).astype(np.float64)
         env.rel_vel = rng.uniform(-0.005, 0.005, size=3).astype(np.float64)
+        obs = env._get_obs()
         done = False
         last_info: Dict[str, Any] = {}
         ep_dv = 0.0
         ep_overrides = 0
         while not done:
-            action = np.asarray(glideslope_action(env.rel_pos, env.rel_vel), dtype=np.float64)
-            _, _, terminated, truncated, last_info = env.step(action)
+            action = np.asarray(act(obs), dtype=np.float64)
+            obs, _, terminated, truncated, last_info = env.step(action)
             applied = np.asarray(last_info["applied_action"], dtype=float)
             # Physical delta-v (m/s, L1 over axes), not the normalized command sum.
             ep_dv += float(np.sum(np.abs(np.asarray(last_info["executed_action"], dtype=float)))) * env.physics_config.dt
@@ -110,13 +137,16 @@ def run_episodes(level: str, episodes: int, seed: int) -> Dict[str, Any]:
                 violations += 1
             done = bool(terminated or truncated)
         successes += int(bool(last_info.get("is_success", False)))
+        collisions += int(bool(last_info.get("collision", False)))
         fuels.append(max(0.0, 1.0 - float(env.fuel)))
         dvs.append(ep_dv)
         overrides.append(ep_overrides)
         steps.append(int(last_info.get("step_count", 0)))
     return {
+        "controller": controller,
         "episodes": episodes,
         "successes": successes,
+        "collisions": collisions,
         "success_rate": successes / max(1, episodes),
         "avg_fuel_used": float(np.mean(fuels)) if fuels else 0.0,
         "max_fuel_used": float(np.max(fuels)) if fuels else 0.0,
@@ -341,7 +371,7 @@ def measure_transport_consistency(pairs: int, seed: int) -> Dict[str, Any]:
     try:
         from spaceforge_rl_env.env import SpacecraftRLEnv
         from spaceforge_rl_env.transport import MockTransport
-        from spaceforge_mvp.config import MissionConfig
+        from spaceforge_mvp.config import DEFAULT_FORCE_LIMIT_N, MissionConfig
     except ImportError as exc:
         return {"status": "unavailable", "reason": f"missing dependency: {exc}"}
     divergences: List[float] = []
@@ -374,7 +404,8 @@ def measure_transport_consistency(pairs: int, seed: int) -> Dict[str, Any]:
                 done_a = bool(term_a or trunc_a)
             if not done_b:
                 action_b = np.asarray(glideslope_action(mirror.rel_pos, mirror.rel_vel))
-                transport.publish_wrench(action_b, np.zeros(3),
+                # Normalized command x 0.1 N per unit on the 1 kg vehicle = the same acceleration.
+                transport.publish_wrench(action_b * DEFAULT_FORCE_LIMIT_N, np.zeros(3),
                                          int(mirror.step_count * 1e9))
                 transport.wait_for_sensor(-1, 0.25)
                 # Mirror outcome comes from the backend step inside the transport.
@@ -396,10 +427,10 @@ def measure_transport_consistency(pairs: int, seed: int) -> Dict[str, Any]:
 
 
 def run_matrix(episodes: int = 120, seed: int = 0,
-               levels: Optional[List[str]] = None) -> Dict[str, Any]:
+               levels: Optional[List[str]] = None, controller: str = "glideslope") -> Dict[str, Any]:
     """Run the full matrix and return the report dict."""
     levels = levels or ["nominal", "randomized", "faults"]
-    level_reports = {level: run_episodes(level, episodes, seed) for level in levels}
+    level_reports = {level: run_episodes(level, episodes, seed, controller) for level in levels}
     pose = measure_pose_error(min(episodes, 120), seed)
     llm = measure_llm_validity(20, 25, seed)
     curriculum = measure_curriculum()
@@ -415,6 +446,7 @@ def run_matrix(episodes: int = 120, seed: int = 0,
     return {
         "schema_version": SCHEMA_VERSION,
         "created_utc": datetime.now(timezone.utc).isoformat(),
+        "controller": controller,
         "episodes_per_level": episodes,
         "seed": seed,
         "levels": level_reports,
@@ -430,8 +462,8 @@ def run_matrix(episodes: int = 120, seed: int = 0,
         },
         "verdicts": verdicts,
         "unverified": [
-            "Gazebo Harmonic closed-loop docking (the plugin/bridge/ROS round trip is exercised "
-            "by the ROS CI job; a full docking run inside Gazebo is not)",
+            "Gazebo Harmonic closed-loop docking (not run by this matrix; the ROS CI job runs it "
+            "as test_gazebo_docking)",
             "ROS 2 hardware-in-the-loop runs (no hardware-in-the-loop rig)",
             "physical spacecraft hardware (no hardware)",
         ],
@@ -440,9 +472,9 @@ def run_matrix(episodes: int = 120, seed: int = 0,
 
 def print_report(report: Dict[str, Any]) -> None:
     print("\n=== SpaceForge validation matrix ===")
-    print(f"episodes/level: {report['episodes_per_level']}  seed: {report['seed']}")
+    print(f"controller: {report['controller']}  episodes/level: {report['episodes_per_level']}  seed: {report['seed']}")
     for level, metrics in report["levels"].items():
-        print(f"[{level:>10}] success {metrics['success_rate'] * 100:6.2f}%  "
+        print(f"[{level:>10}] success {metrics['success_rate'] * 100:6.2f}%  collisions {metrics['collisions']}  "
               f"fuel {metrics['avg_fuel_used']:.4f} (max {metrics['max_fuel_used']:.4f})  "
               f"dv {metrics['avg_dv_mps']:.3f}  overrides {metrics['avg_overrides']:.3f}  "
               f"violations {metrics['invariant_violations']}")
@@ -468,11 +500,12 @@ def print_report(report: Dict[str, Any]) -> None:
 
 
 def parse_args() -> argparse.Namespace:
-    parser = argparse.ArgumentParser(description="Phase 6 validation matrix (measured results only)")
+    parser = argparse.ArgumentParser(description="Validation matrix: docking under randomization and faults")
     parser.add_argument("--episodes", type=int, default=120)
     parser.add_argument("--seed", type=int, default=0)
     parser.add_argument("--levels", nargs="+", default=["nominal", "randomized", "faults"],
                         choices=["nominal", "randomized", "faults"])
+    parser.add_argument("--controller", choices=["glideslope", "ppo"], default="glideslope")
     parser.add_argument("--output", type=Path, default=None)
     return parser.parse_args()
 
@@ -481,7 +514,7 @@ def main() -> None:
     args = parse_args()
     if args.episodes < 1:
         raise SystemExit("--episodes must be at least one")
-    report = run_matrix(episodes=args.episodes, seed=args.seed, levels=args.levels)
+    report = run_matrix(episodes=args.episodes, seed=args.seed, levels=args.levels, controller=args.controller)
     print_report(report)
     if args.output is not None:
         args.output.parent.mkdir(parents=True, exist_ok=True)

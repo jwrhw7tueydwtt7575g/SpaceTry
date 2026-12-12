@@ -1,8 +1,7 @@
 name: ros
-# ROS 2 Humble + Gazebo Harmonic gate. NOT verifiable on a plain Python host:
-# it needs the OSRF apt repositories and ~GBs of simulator binaries. Locally,
-# every ROS-dependent test skips cleanly; this workflow is the only place the
-# live ROS/Gazebo/C++ paths are claimed, and only when this workflow is green.
+# ROS 2 Humble + Gazebo Harmonic: builds the workspace and runs every package's
+# tests, including live Gazebo runs (bridge timing, command timeout, and a full
+# closed-loop docking with perception on the rendered camera).
 on:
   push:
   pull_request:
@@ -24,8 +23,9 @@ jobs:
           echo "deb [arch=$(dpkg --print-architecture) signed-by=/usr/share/keyrings/pkgs-osrf-archive-keyring.gpg] http://packages.osrfoundation.org/gazebo/ubuntu-stable $(lsb_release -cs) main" \
             | sudo tee /etc/apt/sources.list.d/gazebo-stable.list
           sudo apt update
-          sudo apt install -y ros-humble-ros-base ros-humble-ament-cmake-python \
-            python3-colcon-common-extensions gz-harmonic python3-pip
+          # vision_msgs: perception node; Mesa EGL: off-screen camera rendering on a GPU-less runner.
+          sudo apt install -y ros-humble-ros-base ros-humble-ament-cmake-python ros-humble-vision-msgs \
+            python3-colcon-common-extensions gz-harmonic python3-pip libegl1 libgl1-mesa-dri
       - name: Install Python dependencies of the ROS packages
         # The ROS Python packages import spaceforge_mvp, gymnasium and SB3;
         # without them their tests fail at import and never report results.

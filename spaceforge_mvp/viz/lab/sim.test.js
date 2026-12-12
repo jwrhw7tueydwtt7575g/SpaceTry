@@ -51,7 +51,7 @@ U.glideslope.forEach((k, i) => test(`glideslope#${i}`, () => {
   close(S.glideslope(k.pos, k.vel, C.n, k.dt, k.max_accel), k.out, 1e-12, 'cmd');
 }));
 U.brake.forEach((k, i) => test(`brake#${i}`, () => {
-  close(S.certifiedBrake(k.vel, k.max_accel, k.dt), k.brake, 1e-12, 'brake');
+  close(S.speedSizedBrake(k.vel, k.max_accel, k.dt), k.brake, 1e-12, 'brake');
   close(S.envelopeCorrection(k.pos, k.vel, C, k.max_accel, k.dt), k.envelope, 1e-12, 'envelope');
 }));
 U.filter.forEach((k, i) => test(`filter#${i}`, () => {

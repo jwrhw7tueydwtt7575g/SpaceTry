@@ -24,8 +24,10 @@ def prove_stage1_approach(seed: int = 7) -> Stage1Result:
     initial_fuel = backend.fuel
     info = {}
     for step in range(1, env.max_steps + 1):
-        acceleration = glideslope_action(backend.rel_pos, backend.rel_vel)
-        action = np.concatenate((acceleration, np.zeros(3, dtype=np.float64)))
+        # The glideslope returns a normalized command (1.0 == the authority),
+        # which is exactly the normalized force action this environment takes.
+        command = glideslope_action(backend.rel_pos, backend.rel_vel)
+        action = np.concatenate((command, np.zeros(3, dtype=np.float64)))
         _, _, terminated, truncated, info = env.step(action)
         if terminated or truncated:
             break

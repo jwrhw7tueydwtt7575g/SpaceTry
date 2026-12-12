@@ -1,7 +1,26 @@
 # SpaceForge auto_trainer
 
-This package manages the five-stage curriculum and optional PPO/SAC Optuna search. Curriculum decisions are deterministic and persisted. Advancement requires a full 50-episode window and the thresholds in AUTO_TRAINER_CONTRACT.md.
+Curriculum and hyperparameter search for the PPO/SAC trainer in `spaceforge_rl_trainer`.
 
-CurriculumManager keeps the most recent 50 episode outcomes per stage, advances on the documented band (equality passes), holds incomplete or in-between windows, and rolls back one stage on the documented failure band (clearing the window; stage 1 holds instead). Episode seeds are base_seed + episode_index and state (schema version, seeds, outcomes, transitions) persists to JSON, so resume and replay are reproducible.
+- **Curriculum** (`curriculum.py`): five named stages, a 50-episode rolling window per stage,
+  advance/hold/rollback thresholds from `AUTO_TRAINER_CONTRACT.md`, seeds `base_seed + episode_index`,
+  state persisted to JSON. Only stage 1 (`stage1_1d`) and stage 2 (`stage2_3d_static`) have
+  environments; stages 3-5 (tumbling target, debris, inspection) are names only.
+- **HPO** (`hpo.py`, needs `optuna`): SQLite-backed Optuna study with a bounded trial budget across
+  resumes, failed trials recorded instead of aborting, and an objective combining success, fuel,
+  filter interventions and collision rate.
+- **Runner** (`runner.py`) connects both to real training:
+  - `trainer_train_fn(base_config, out)` turns suggested hyperparameters into a run of
+    `spaceforge_rl_trainer` and returns the policy's evaluation metrics.
+  - `run_curriculum(...)` alternates training and 50 evaluation episodes, lets the manager move
+    stages, resumes from the previous round's policy, and stops with a reason when it reaches a
+    stage that has no environment.
 
-HPO (`hpo.py`) needs `pip install optuna` (or the `hpo` extra); without it, curriculum and all default tests still work and study tests skip. Studies use SQLite storage with load_if_exists: `n_trials` bounds the whole study across resumes, failed trials are recorded (not aborting), and every trial stores algorithm/stage/params/metrics/objective metadata. The scalarized objective trades success against fuel, safety overrides, and collision risk with explicit weights. Default tests use stub training with n_trials <= 3 and need no SB3, Gazebo or network; expensive studies require explicit opt-in (see test_live_optuna.py).
+```bash
+ros2 run spaceforge_auto_trainer spaceforge-auto-train hpo --trials 10 --timesteps 20000 --output-dir runs/hpo
+ros2 run spaceforge_auto_trainer spaceforge-auto-train curriculum --rounds 5 --timesteps 50000 --output-dir runs/curriculum
+```
+
+Without ROS: `python3 -m spaceforge_auto_trainer.runner ...` with the packages on `PYTHONPATH`.
+
+Tests run tiny real trainings (64 steps), so they check the wiring, not the learning.

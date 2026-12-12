@@ -10,7 +10,7 @@ installed (`pip install -e .`).
 For the direct-thrust runs, closest approach and speed come from replaying the commands at 10 ms, because
 a 1 s step can jump over the 0.5 m capture sphere.
 
-| Trace | Controller | Filter | Seed | Steps | Start range | Δv (m/s) | Filter actions | Outcome |
+| Trace | Pilot | Filter | Seed | Steps | Start range | Δv (m/s) | Filter actions | Outcome |
 |---|---|---|---|---|---|---|---|---|
 | `docking` | glideslope | v1 | 42 | 98 | 14.33 m | 1.381 | 0 | docked |
 | `rl_policy` | PPO | v1 | 42 | 208 | 18.22 m | 2.148 | 0 | docked |
@@ -63,33 +63,62 @@ From the Monte Carlo tab of the browser simulator, 250 starts uniformly within �
 
 ```bash
 PYTHONPATH=.:ros2_ws/src/spaceforge_rl_env:ros2_ws/src/spaceforge_mission_ctrl:ros2_ws/src/spaceforge_llm_planner:ros2_ws/src/spaceforge_auto_trainer:ros2_ws/src/spaceforge_perception \
-  python3 -m spaceforge_mvp.eval.validation_matrix --episodes 120 --seed 0
+  python3 -m spaceforge_mvp.eval.validation_matrix --episodes 120 --seed 0 [--controller ppo]
 ```
 
 Without the ROS packages on the path, the perception, LLM and curriculum probes report
-`unavailable`.
+`unavailable`. Both controllers fly on the observed state, so sensor noise and sensor freezes reach
+them. Filter v1 throughout.
 
-**Glideslope docking, 120 random starts per level:**
+Levels: *randomized* is mass 0.8-1.2 kg, thruster effectiveness ±10%, thrust noise and position and
+velocity sensor noise; *faults* is a thrust bias, 2% command dropout, 2% sensor freeze and a fuel
+leak.
 
-| Level | Docked | Fuel mean (max) | Δv mean | Filter actions |
+**Glideslope, 120 random starts per level:**
+
+| Level | Docked | Collisions | Fuel mean (max) | Δv mean | Filter actions |
+|---|---|---|---|---|---|
+| nominal | 120/120 | 0 | 0.0141 (0.0174) | 1.411 m/s | 0 |
+| randomized | 120/120 | 0 | 0.0314 (0.0402) | 3.162 m/s | 0 |
+| faults | 120/120 | 0 | 0.0365 (0.0463) | 1.530 m/s | 0 |
+
+Sensor noise more than doubles the glideslope's Δv: it chases the noise in the velocity estimate.
+
+**Shipped PPO policy, same starts:**
+
+| Level | Docked | Collisions | Fuel mean (max) | Δv mean | Filter actions per flight |
+|---|---|---|---|---|---|
+| nominal | 120/120 | 0 | 0.0246 (0.0457) | 2.459 m/s | 0.025 |
+| randomized | 120/120 | 0 | 0.0345 (0.0640) | 3.643 m/s | 0.025 |
+| faults | 120/120 | 0 | 0.0662 (0.0903) | 2.773 m/s | 0.017 |
+
+The policy was trained without randomization or faults and still docks every start at every level,
+at about twice the glideslope's fuel under faults.
+
+**Pose from keypoints, 120 random poses, targets 2-10 m away** (four coplanar keypoints, IPPE):
+
+| Keypoint noise | Mean error | p95 | Max | Failed solves |
 |---|---|---|---|---|
-| nominal | 120/120 | 0.0141 (0.0174) | 1.411 m/s | 0 |
-| randomized: mass 0.8-1.2, thrust ±10%, thrust and sensor noise | 120/120 | 0.0159 (0.0237) | 1.709 m/s | 0 |
-| faults: bias, 2% dropout and sensor freeze, fuel leak | 120/120 | 0.0363 (0.0456) | 1.514 m/s | 0 |
-
-**Pose from keypoints (solvePnP), 120 random poses, targets 2-10 m away:**
-
-| Keypoint noise | Mean error | p95 | Max |
-|---|---|---|---|
-| 0 px | 7.5e-08 m | 2.5e-07 m | 5.8e-07 m |
-| 0.5 px | 0.037 m | 0.139 m | 0.194 m |
-| 1.0 px | 0.076 m | 0.279 m | 0.382 m |
+| 0 px | 1.1e-14 m | 3.9e-14 m | 6.0e-14 m | 0 |
+| 0.5 px | 0.038 m | 0.135 m | 0.183 m | 0 |
+| 1.0 px | 0.078 m | 0.273 m | 0.398 m | 0 |
 
 Missed or swapped keypoints are not modelled.
 
 **LLM planner through mission_ctrl** (mock provider): 20/20 valid proposals accepted; 25/25 hostile
 ones rejected. The hostile set includes actuator fields, contradictions, injection text, bad schema
 versions and NaN targets.
+
+**mission_ctrl in closed loop** on the exact CW dynamics, 200 random starts within 20 m, DOCK goal,
+commands in newtons (0.1 N per unit on 1 kg):
+
+| Pilot | Docked | Collisions | Timeouts | mission_ctrl actions per flight |
+|---|---|---|---|---|
+| glideslope | 200/200 (107 steps mean) | 0 | 0 | 0 |
+| direct (full thrust at the target) | 0 | 0 | 200 | 104 |
+
+mission_ctrl has no backup controller: it stops the direct law from ever colliding, but it does not
+fly it in to dock. That is the v2 filter's job in the Python stack.
 
 **Curriculum:** a perfect outcome stream advances stage 1 to 2 in exactly 50 episodes; a poor one
 rolls stage 2 back to 1.
@@ -112,17 +141,30 @@ lists what they cover.
 
 | Suite | Command | Result |
 |---|---|---|
-| Python | `pytest -q` | 91 passed |
-| ROS packages without ROS | see the `python` job in `.github/workflows/ci.yml` | 155 passed, 9 skipped |
-| ROS workspace | `colcon build && colcon test` in Ubuntu 22.04 + Humble + Harmonic | 170 tests, 0 failures, 10 skipped |
+| Python | `pytest -q` | 94 passed |
+| ROS packages without ROS | see the `python` job in `.github/workflows/ci.yml` | 217 passed, 1 skipped (live Gemini call, needs a key) |
+| ROS workspace | `docker/ros.sh test` (Ubuntu 22.04 + Humble + Harmonic, same as the `ros` CI job) | 227 tests, 0 failures, 3 skipped |
 
-The ROS run includes a live test that starts Gazebo headless with the bridge, sends a wrench
-command over ROS, and checks that the chaser's velocity responds.
+The ROS run includes two live Gazebo tests. `test_sim_bridge_integration` checks `/clock`, fuel,
+the command response and the 0.5 s command timeout. `test_gazebo_docking` flies the closed loop
+(Gazebo, bridge, glideslope guidance, `mission_ctrl` with a DOCK goal, perception on the camera):
+the chaser starts 20 m out and must dock with no fast pass through the capture sphere, and
+perception must report a pose from the rendered image.
+
+## Gazebo docking
+
+`docker/ros.sh dock`, watched through the bridge (`--ros`):
+
+| Measure | Value |
+|---|---|
+| Start | 20 m out on R-bar, at rest |
+| Closing speed crossing 5 m | about 0.18 m/s (limit 0.2) |
+| Docked | after 111 s of simulation time, at 0.499 m and 0.017 m/s |
 
 ## Not tested
 
-- A full docking run inside Gazebo
-- The PPO policy under domain randomization or faults
+- The PPO policy in Gazebo
+- Perception feeding the guidance (it reports, nothing steers on it)
 - Hardware of any kind
 
 ## Regenerating artifacts

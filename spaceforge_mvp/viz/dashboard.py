@@ -5,9 +5,8 @@
 Reads the sources in ``spaceforge_mvp/viz/lab/`` (``index.html``,
 ``styles.css``, ``policy.js``, ``sim.js``, ``app.js``) and writes
 ``spaceforge_mvp/viz/dashboard.html`` with every stylesheet and script inlined:
-no server, no build tooling, no CDN required. Open it from disk and it runs.
-The only external reference is an optional web-font stylesheet; offline, the
-page falls back to system fonts.
+no server, no build tooling and no external requests. Open it from disk and it
+runs.
 
 During development, serve the repository root and open
 ``spaceforge_mvp/viz/lab/index.html`` directly instead.

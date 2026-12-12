@@ -119,10 +119,13 @@ outward as a braking curve fixed it without changing the glideslope's behaviour.
 Limitations:
 
 - The PPO policy is slower and uses more fuel than the glideslope, and its training is unstable.
-- It was trained and tested only without randomization and faults. The glideslope was tested with
-  both (120/120 at each level).
-- The ROS mission controller does not yet use the outer braking curve.
-- Closed-loop docking in Gazebo has not been run.
+- It was trained only without randomization and faults. It still docked 120/120 at every
+  validation level, including both, at about twice the glideslope's fuel under faults.
+- Closed-loop docking in Gazebo has been run (glideslope guidance through the ROS mission
+  controller, with perception on the rendered camera), but not with the PPO policy, and perception
+  does not yet feed the guidance.
+- The ROS mission controller has no backup controller. It stops the direct law from colliding but
+  cannot fly it in to dock, which the Python v2 filter can.
 
 ## 6. Conclusion
 

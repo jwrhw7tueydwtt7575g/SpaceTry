@@ -1,13 +1,29 @@
 # mission_ctrl safety contract
 
-mission_ctrl is a deterministic safety-critical boundary. It validates typed goals before filtering actions and owns the final actuator command. No LLM, learned policy, planner, or perception implementation is imported or trusted here.
+mission_ctrl owns the final actuator command. Nothing that proposes goals or commands is trusted.
 
-Supported goal types are APPROACH, INSPECT, SAFE_HOLD, RETREAT, and ABORT. Every goal has a finite target position in target_lvlh metres, timeout seconds, desired closing speed in m/s, force limits in N, torque limits in N m, and a stale telemetry bound.
+**Goals.** Types: APPROACH, DOCK, INSPECT, SAFE_HOLD, RETREAT, ABORT. Each has a finite target
+position (target_lvlh, m), desired distance (m), desired closing speed (m/s), timeout (s), and force
+and torque limits (N, N m). APPROACH and INSPECT may not request a distance inside the keep-out
+radius; DOCK may. Goals arrive as JSON through `GoalSpec.from_dict`, which raises ValueError on
+unknown types or non-finite values; the node keeps the last valid goal and never crashes on bad input.
 
-Telemetry uses target_lvlh relative position/velocity, fuel fraction, actuator limits, and a monotonic source timestamp. A sample older than stale_telemetry_timeout_s is unsafe.
+**Telemetry.** Relative position and velocity in target_lvlh, fuel fraction, and a source timestamp.
+A sample older than `stale_telemetry_timeout_s` (or from the future beyond it) is unsafe. Unknown fuel
+is empty.
 
-Validation failures use stable reason codes. The action filter then emits zero force for fuel-floor and SAFE_HOLD/ABORT cases, or braking force opposite relative velocity for stale, keep-out, or excessive-closing-speed cases. Braking reuses the Python brake (spaceforge_mvp.control.rta.certified_brake_action: deceleration anti-parallel to velocity, sized so it never reverses the vehicle or adds speed), clipped to this boundary's per-axis force authority. Commands are always clipped to configured actuator limits. Every substituted or clipped action emits one OverrideEvent.
+**Filter.** In order:
+1. Validation failures, SAFE_HOLD, fuel below the floor and stale telemetry hold (zero thrust), or
+   brake if coasting for one control period would leave the envelope.
+2. ABORT brakes: deceleration anti-parallel to the velocity, sized so it cannot reverse the vehicle
+   (`spaceforge_mvp.control.rta.speed_sized_brake`).
+3. Commands are clipped to the smaller of the configured and goal force limits.
+4. The clipped command's next period is predicted (8 samples). Leaving the closing-speed envelope
+   (`spaceforge_mvp.safety.mission_safety.closing_speed_limit`, braking curve outside the keep-out
+   radius) or crossing the capture sphere at docking speed or faster replaces it with zero thrust,
+   or with `envelope_correction` braking when coasting is also unsafe.
 
-Goals arrive as JSON via GoalSpec.from_dict (strict: unknown types, non-finite vectors, and bad timeouts raise ValueError before validation). The ROS node never lets a malformed goal replace the last valid one and never crashes on hostile input, so no producer can bypass the boundary with a bad message.
+**Commands** older than `command_timeout_s` (0.5 s) are zero thrust.
 
-The boundary output is a physical force/torque command in SI units. Policy and goal producers may request commands but cannot bypass validation or filtering.
+Every substituted or clipped command emits one OverrideEvent with a stable reason code. The output
+is a force/torque command in SI units.

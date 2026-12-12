@@ -8,7 +8,12 @@
 
   var store = ObsState.createStore();
   var ws = null;
-  var wsUrl = "ws://127.0.0.1:8765";
+  // Local page: the bridge on this machine. Page served from another host (for example a
+  // tailnet name): the bridge on that host, over wss when the page itself came over https.
+  var pageHost = window.location.hostname;
+  var wsUrl = (!pageHost || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(pageHost))
+    ? "ws://127.0.0.1:8765"
+    : (window.location.protocol === "https:" ? "wss://" : "ws://") + pageHost + ":8765";
   var reconnectTimer = null;
   var unsubscribed = {};
   var player = null; // ObsState player when a replay is loaded, else live mode
@@ -81,12 +86,13 @@
   }
 
   /* ---------------- replay ---------------- */
+  // Setups only: outcomes come from the loaded trace's own summary (Telemetry view).
   var SCENARIOS = [
-    { key: "docking", name: "Certified glideslope", hint: "Clean docking, no interlock fires" },
-    { key: "rl_policy", name: "Shipped PPO policy", hint: "Flies away, 0% success" },
-    { key: "hot_open", name: "Reckless slam, no interlock", hint: "Collision at 6.5 m/s" },
-    { key: "hot_v1", name: "Reckless slam, veto interlock", hint: "Still collides at 2.0 m/s" },
-    { key: "hot_v2", name: "Reckless slam, braking filter", hint: "Soft capture in 8 s" },
+    { key: "docking", name: "Glideslope approach", hint: "Glideslope pilot from (12, -7, 3.5) m, v1 filter." },
+    { key: "rl_policy", name: "PPO approach", hint: "Shipped PPO checkpoint, seed 42, v1 filter." },
+    { key: "hot_open", name: "Direct thrust, no filter", hint: "Full thrust at the target from 6 m." },
+    { key: "hot_v1", name: "Direct thrust, v1 veto", hint: "Same start; unsafe thrust is zeroed." },
+    { key: "hot_v2", name: "Direct thrust, v2 filter", hint: "Same start; the glideslope or a brake takes over." },
   ];
 
   function loadEnvelopes(envelopes, sourceName) {
@@ -265,6 +271,7 @@
     scene.add(trail);
 
     three = {
+      dirty: true,
       renderer: renderer, scene: scene, camera: camera, canvas: canvas,
       chaser: chaser, trailGeo: trailGeo, trailMax: TRAIL,
       orbit: { theta: -0.7, phi: 1.05, radius: 34, target: new THREE.Vector3() },
@@ -288,6 +295,7 @@
       three.lastX = event.clientX; three.lastY = event.clientY;
       three.orbit.theta -= dx * 0.005;
       three.orbit.phi = Math.min(1.55, Math.max(0.05, three.orbit.phi - dy * 0.005));
+      three.dirty = true;
     });
     function endDrag() { three.dragging = false; }
     canvas.addEventListener("pointerup", endDrag);
@@ -295,8 +303,9 @@
     canvas.addEventListener("wheel", function (event) {
       event.preventDefault();
       three.orbit.radius = Math.min(400, Math.max(3, three.orbit.radius * (1 + event.deltaY * 0.001)));
+      three.dirty = true;
     }, { passive: false });
-    canvas.addEventListener("dblclick", function () { applyPreset(); });
+    canvas.addEventListener("dblclick", function () { applyPreset(); three.dirty = true; });
   }
 
   function applyPreset() {
@@ -320,6 +329,7 @@
 
   function updateThree() {
     if (!three || three.broken) return;
+    three.dirty = false;
     var history = store.history.odometry || [];
     var positions = three.trailGeo.attributes.position.array;
     var colors = three.trailGeo.attributes.color.array;
@@ -622,7 +632,7 @@
       var mag = Math.sqrt(f[0] * f[0] + f[1] * f[1] + f[2] * f[2]);
       thrust = React.createElement("div", { className: "thrust" },
         ["Radial", "In-track", "Cross"].map(function (axis, i) {
-          var v = Math.min(1, Math.abs(f[i]));
+          var v = Math.min(1, Math.abs(f[i]) / 0.1); // full bar = 0.1 N, the default authority
           return React.createElement("div", { className: "axis", key: axis },
             React.createElement("span", { className: "axis-label" }, axis),
             React.createElement("div", { className: "axis-bar" },
@@ -630,11 +640,11 @@
                 className: "axis-fill" + (f[i] < 0 ? " neg" : ""),
                 style: { width: (v * 100).toFixed(1) + "%" },
               })),
-            React.createElement("span", { className: "axis-val" }, f[i].toFixed(2)));
+            React.createElement("span", { className: "axis-val" }, f[i].toFixed(3) + " N"));
         }),
         React.createElement("div", { className: "inst-row" },
           React.createElement("span", null, "Thrust magnitude"),
-          React.createElement("strong", null, mag.toFixed(3) + " m/s²")));
+          React.createElement("strong", null, mag.toFixed(3) + " N")));
     }
     return React.createElement("aside", { className: "rail", "aria-label": "Instruments" },
       React.createElement("h2", null, "Instruments"), rows, thrust,
@@ -793,7 +803,10 @@
             : React.createElement("p", { className: "muted" }, "No curriculum state yet.")),
         tensorboard ? React.createElement("section", { className: "panel" },
           React.createElement("h2", null, "Training"),
-          React.createElement("a", { href: tensorboard.payload.url }, "Open TensorBoard"),
+          // Telemetry is untrusted input: only plain http(s) links are rendered as links.
+          /^https?:\/\//i.test(String(tensorboard.payload.url))
+            ? React.createElement("a", { href: tensorboard.payload.url, rel: "noopener noreferrer" }, "Open TensorBoard")
+            : React.createElement("p", { className: "muted" }, "TensorBoard link ignored (not http/https)."),
           React.createElement("p", { className: "muted" }, tensorboard.payload.run_dir)) : null));
   }
 
@@ -878,7 +891,7 @@
         var note = document.getElementById("cdn-note");
         if (note) note.style.display = glFailed ? "block" : "none";
       }
-      if (three && !three.broken) updateThree();
+      if (three && !three.broken) { three.dirty = true; updateThree(); }
       else {
         var flat = document.getElementById("scene2d");
         if (flat) drawFallback2D(flat);
@@ -901,7 +914,7 @@
     } else {
       lastFrameAt = nowMs;
     }
-    if (view === "mission" && three) updateThree();
+    if (view === "mission" && three && three.dirty) updateThree();
   }
 
   /* ---------------- keyboard + deep links ---------------- */

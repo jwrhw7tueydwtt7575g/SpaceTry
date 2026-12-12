@@ -38,8 +38,8 @@ def test_package_has_no_actuator_publish_api():
     import dataclasses
     from spaceforge_llm_planner.schema import GoalProposal
     # Tool surface is exactly the five semantic tools; nothing publishes.
-    assert set(TOOL_NAMES) == {"get_spacecraft_state", "approach_target", "inspect_surface",
-                               "return_to_safe_hold", "abort"}
+    assert set(TOOL_NAMES) == {"get_spacecraft_state", "approach_target", "dock_with_target",
+                               "inspect_surface", "return_to_safe_hold", "abort"}
     assert [m for m in dir(PlannerTools) if "publish" in m.lower() or "thrust" in m.lower()] == []
     # Proposal fields carry no actuator authority, by construction.
     field_names = {f.name for f in dataclasses.fields(GoalProposal)}
@@ -149,3 +149,18 @@ def test_prompt_version_and_schema_metadata_propagate():
 def test_openai_adapter_construction_never_touches_network():
     adapter = OpenAICompatibleProvider("http://127.0.0.1:9/unreachable", "mock-model")
     assert adapter.endpoint.startswith("http://") and adapter.model == "mock-model"
+
+
+def test_unknown_fields_are_rejected_as_the_contract_says():
+    for raw in ({**proposal(), "priority": "high"}, proposal(speed_hint=0.3)):
+        with pytest.raises(ValueError, match="unknown"):
+            PlannerProposal.parse(raw)
+        decision = planner(OfflineMockProvider([raw])).plan(telemetry(), 1_000_000_000)
+        assert not decision.accepted and decision.trace.parse_status == "safe_hold"
+
+
+def test_dock_goal_flows_through_mission_ctrl():
+    raw = proposal("DOCK", desired_distance_m=0.0, desired_closing_speed_mps=0.05)
+    decision = planner(OfflineMockProvider([raw])).plan(telemetry(), 1_000_000_000)
+    assert decision.accepted and decision.goal_type == "DOCK"
+    assert PlannerTools(state).dock_with_target().goal_type.value == "DOCK"

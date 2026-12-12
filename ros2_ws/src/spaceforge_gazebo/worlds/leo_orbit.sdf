@@ -2,17 +2,23 @@
 <sdf version="1.9">
   <world name="leo_orbit">
     <gravity>0 0 0</gravity>
+    <!-- 0.1 s physics step; the launch file's update rate (-z) sets how fast that runs in wall time. -->
     <physics name="fixed_step" type="ode"><max_step_size>0.1</max_step_size><real_time_factor>1</real_time_factor></physics>
-    <!-- Declaring any plugin disables Gazebo's default systems, so load the
-         ones this world needs: physics applies the CW plugin's pose commands,
-         scene broadcaster/user commands serve the GUI and CLI. -->
+    <!-- Declaring any plugin disables Gazebo's default systems, so load the ones this world needs:
+         physics applies the CW plugin's pose commands, sensors renders the chaser camera,
+         scene broadcaster and user commands serve the GUI and CLI. -->
     <plugin filename="gz-sim-physics-system" name="gz::sim::systems::Physics"/>
+    <plugin filename="gz-sim-sensors-system" name="gz::sim::systems::Sensors"><render_engine>ogre2</render_engine></plugin>
     <plugin filename="gz-sim-user-commands-system" name="gz::sim::systems::UserCommands"/>
     <plugin filename="gz-sim-scene-broadcaster-system" name="gz::sim::systems::SceneBroadcaster"/>
     <plugin filename="libspaceforge_cw_system.so" name="spaceforge_gazebo::CwDynamicsSystem">
-      <model_name>chaser</model_name><topic_prefix>/world/leo_orbit</topic_prefix><n>0.00113</n><max_accel>0.1</max_accel><initial_velocity>0 0 0</initial_velocity>
+      <model_name>chaser</model_name><topic_prefix>/world/leo_orbit</topic_prefix>
+      <n>0.00113</n><max_accel>0.1</max_accel><initial_velocity>0 0 0</initial_velocity>
+      <command_timeout>0.5</command_timeout><fuel_rate>0.001</fuel_rate><initial_fuel>1.0</initial_fuel>
     </plugin>
-    <model name="target"><static>true</static><pose>0 0 0 0 0 0</pose><link name="body"><visual name="visual"><geometry><box><size>1 1 1</size></box></geometry><material><ambient>0.1 0.5 1 1</ambient></material></visual><collision name="collision"><geometry><box><size>1 1 1</size></box></geometry></collision></link></model>
-    <include><uri>model://chaser</uri><name>chaser</name><pose>20 0 0 0 0 0</pose></include>
+    <scene><ambient>0 0 0 1</ambient><background>0 0 0 1</background><grid>false</grid></scene>
+    <include><uri>model://target</uri><name>target</name><pose>0 0 0 0 0 0</pose></include>
+    <!-- Spawned 20 m out on R-bar, yawed to face the target so its camera looks at the marker face. -->
+    <include><uri>model://chaser</uri><name>chaser</name><pose>20 0 0 0 0 3.14159265</pose></include>
   </world>
 </sdf>

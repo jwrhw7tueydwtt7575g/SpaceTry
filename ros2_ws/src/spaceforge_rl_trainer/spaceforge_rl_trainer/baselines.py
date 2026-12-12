@@ -24,6 +24,11 @@ STAGE1_DURATION_S = 300.0
 STAGE1_DT_S = 1.0
 STAGE1_MEAN_MOTION = 0.00113
 
+#: Scenarios that have an environment. The curriculum names three more stages
+#: (tumbling target, debris, inspection) that are not implemented yet; asking
+#: for them is an error rather than a silent fallback to another environment.
+SCENARIOS = ("stage1_1d", "stage2_3d_static")
+
 #: Safety mode used for the classical baseline (glideslope never trips the gate).
 CLASSICAL_SAFETY_MODE = "v1"
 #: Safety mode used for the safety-filtered baseline (hot approach + active braking).
@@ -45,7 +50,10 @@ def make_backend(scenario: str, safety_mode: str = "v1", seed: int = 42):
         )
         run = RunConfig(mission=mission, physics=PhysicsConfig(n=mission.mean_motion, dt=mission.dt), seed=seed)
         return SpacecraftEnv(run_config=run)
-    return SpacecraftEnv(safety_mode=safety_mode)
+    if scenario == "stage2_3d_static":
+        # Random 3-D starts within 20 m at near rest, drawn from the episode seed.
+        return SpacecraftEnv(safety_mode=safety_mode)
+    raise ValueError(f"scenario {scenario!r} has no environment; implemented: {', '.join(SCENARIOS)}")
 
 
 def _backend_override(transport) -> Optional[str]:
@@ -69,7 +77,7 @@ def evaluate_controller(
     the v2 braking filter), or an SB3 model with .predict().
     """
     limits = action_limits or ActionLimits()
-    successes = 0; fuel_total = 0.0; steps_total = 0; overrides = 0
+    successes = 0; fuel_total = 0.0; steps_total = 0; overrides = 0; collisions = 0
     for episode in range(episodes):
         safety_mode = SAFETY_FILTERED_SAFETY_MODE if controller == "safety_filtered" else CLASSICAL_SAFETY_MODE
         backend = make_backend(scenario, safety_mode, seed=seed + episode)
@@ -91,9 +99,12 @@ def evaluate_controller(
             if last_info.get("safety_override") is not None or _backend_override(env.transport) is not None:
                 overrides += 1
         successes += int(last_info.get("is_success", False))
+        collisions += int(bool(last_info.get("collision", False)))
         fuel_total += max(0.0, initial_fuel - backend.fuel); steps_total += steps
     count = max(1, episodes)
-    return {"success_rate": successes / count, "avg_fuel_used": fuel_total / count, "avg_episode_length": steps_total / count, "safety_overrides": overrides, "episodes": episodes, "seed": seed}
+    return {"success_rate": successes / count, "avg_fuel_used": fuel_total / count, "avg_episode_length": steps_total / count,
+            "safety_overrides": overrides, "avg_overrides_per_episode": overrides / count,
+            "collisions": collisions, "avg_collision_risk": collisions / count, "episodes": episodes, "seed": seed}
 
 
 def compare_policy(
