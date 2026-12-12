@@ -27,8 +27,11 @@
   --red: #e5534b;
   --scene: #121418;
   --grid: 150, 160, 175;
+  --seg-on: #2b2f37;
+  --shadow-sm: 0 1px 2px rgba(0, 0, 0, 0.35);
   --radius: 8px;
   --radius-sm: 6px;
+  --ctl-h: 30px;
   --sans: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   color-scheme: dark;
 }
@@ -51,6 +54,8 @@
     --red: #c9372f;
     --scene: #fbfbfc;
     --grid: 90, 100, 115;
+    --seg-on: #ffffff;
+    --shadow-sm: 0 1px 2px rgba(16, 24, 40, 0.10), 0 0 0 1px rgba(16, 24, 40, 0.06);
     color-scheme: light;
   }
 }
@@ -77,25 +82,35 @@ kbd {
 /* app shell */
 .app { display: grid; grid-template-rows: auto minmax(0, 1fr); height: 100vh; min-height: 640px; }
 .topbar {
-  display: flex; align-items: center; gap: 20px;
-  padding: 8px 16px; border-bottom: 1px solid var(--border); background: var(--surface);
+  display: flex; align-items: stretch; gap: 28px; height: 52px;
+  padding: 0 16px; border-bottom: 1px solid var(--border); background: var(--surface);
 }
+.topbar > * { align-self: center; }
 .brand { display: flex; align-items: baseline; gap: 8px; min-width: 0; }
-.brand b { font-size: 14px; font-weight: 600; }
+.brand b { font-size: 15px; font-weight: 650; letter-spacing: -0.01em; }
 .brand span { color: var(--muted); font-size: 13px; }
-.tabs { display: flex; gap: 2px; }
+.tabs { display: flex; gap: 4px; align-self: stretch; }
 .tab {
   border: 0; background: transparent; color: var(--muted);
-  padding: 6px 12px; border-radius: var(--radius-sm); font-weight: 500;
+  padding: 0 12px; font-weight: 500; font-size: 13px;
+  border-bottom: 2px solid transparent; margin-bottom: -1px;
 }
-.tab:hover { color: var(--text); background: var(--surface-2); }
-.tab[aria-selected="true"] { color: var(--text); background: var(--surface-2); box-shadow: inset 0 -2px 0 var(--accent); border-radius: var(--radius-sm) var(--radius-sm) 0 0; }
+.tab:hover { color: var(--text); }
+.tab[aria-selected="true"] { color: var(--text); border-bottom-color: var(--accent); }
+.tab:focus-visible { outline-offset: -4px; }
 .topbar .spacer { flex: 1; }
-.btn {
+
+/* buttons: one height, one look */
+.btn, .iconbtn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+  height: var(--ctl-h); padding: 0 12px;
   border: 1px solid var(--border-strong); background: var(--surface); color: var(--text);
-  padding: 5px 11px; border-radius: var(--radius-sm); font-weight: 500;
+  border-radius: var(--radius-sm); font-weight: 500; font-size: 13px; white-space: nowrap;
+  transition: background-color .12s, border-color .12s, color .12s;
 }
-.btn:hover { background: var(--surface-2); }
+.btn:hover, .iconbtn:hover { background: var(--surface-2); border-color: var(--faint); }
+.btn:active, .iconbtn:active { transform: translateY(1px); }
+.btn svg, .iconbtn svg { flex: none; }
 
 .main {
   display: grid;
@@ -106,53 +121,92 @@ kbd {
 .panel { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
 .rail { display: flex; flex-direction: column; gap: 12px; min-width: 0; min-height: 0; overflow-y: auto; scrollbar-width: thin; }
 .rail > .panel { flex: none; }
-.section { padding: 12px 14px; }
+.section { padding: 11px 14px; }
 .section + .section { border-top: 1px solid var(--border); }
 .label {
   font-size: 12px; font-weight: 600; color: var(--text);
   margin: 0 0 8px; display: flex; align-items: baseline; justify-content: space-between; gap: 8px;
 }
 .label small { font-weight: 400; color: var(--faint); font-size: 12px; }
+.label small.on { color: var(--amber); font-weight: 500; }
 .hint { color: var(--faint); font-size: 12px; margin: 8px 0 0; }
-.desc { color: var(--muted); font-size: 12px; margin: 8px 0 0; }
+.desc { color: var(--muted); font-size: 12px; line-height: 1.45; margin: 8px 0 0; }
 .desc:empty { display: none; }
 
 /* scenario list */
 .scenarios { display: grid; gap: 1px; margin: 0 -6px; }
 .scenario {
-  text-align: left; border: 0; background: transparent; color: var(--text);
-  border-radius: var(--radius-sm); padding: 5px 8px; font-size: 13px;
+  display: flex; align-items: center; gap: 9px; height: 28px;
+  text-align: left; border: 0; background: transparent; color: var(--muted);
+  border-radius: var(--radius-sm); padding: 0 8px; font-size: 13px; font-weight: 500;
+  transition: background-color .12s, color .12s;
 }
-.scenario:hover { background: var(--surface-2); }
-.scenario[aria-pressed="true"] { background: var(--surface-2); box-shadow: inset 2px 0 0 var(--accent); font-weight: 500; }
-
-/* segmented control */
-.seg { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); overflow: hidden; }
-.seg button {
-  border: 0; background: transparent; color: var(--muted);
-  padding: 5px 4px; font-size: 12px; font-weight: 500; white-space: nowrap;
+.scenario::before {
+  content: ""; flex: none; width: 6px; height: 6px; border-radius: 50%;
+  background: var(--border-strong); transition: background-color .12s;
 }
-.seg button + button { border-left: 1px solid var(--border-strong); }
-.seg button:hover { color: var(--text); background: var(--surface-2); }
-.seg button[aria-pressed="true"] { background: var(--surface-2); color: var(--text); box-shadow: inset 0 -2px 0 var(--accent); }
+.scenario:hover { background: var(--surface-2); color: var(--text); }
+.scenario[aria-pressed="true"] { background: color-mix(in srgb, var(--accent) 13%, transparent); color: var(--text); font-weight: 600; }
+.scenario[aria-pressed="true"]::before { background: var(--accent); }
 
-/* switches */
-.switches { display: grid; }
-.switch { display: grid; grid-template-columns: 1fr auto; align-items: center; gap: 10px; padding: 5px 0; cursor: pointer; }
+/* segmented controls: pilot, safety filter, views, playback speed */
+.seg, .views, .speeds {
+  display: flex; gap: 2px; padding: 2px; height: var(--ctl-h);
+  background: var(--surface-2); border: 1px solid var(--border); border-radius: var(--radius-sm);
+}
+.seg button, .views button, .speeds button {
+  flex: 1 1 auto; min-width: 0; border: 0; border-radius: 4px; background: transparent; color: var(--muted);
+  padding: 0 8px; font-size: 12px; font-weight: 500; white-space: nowrap; font-variant-numeric: tabular-nums;
+  transition: background-color .12s, color .12s, box-shadow .12s;
+}
+.seg button:hover, .views button:hover, .speeds button:hover { color: var(--text); }
+.seg button[aria-pressed="true"], .views button[aria-pressed="true"], .speeds button[aria-pressed="true"] {
+  background: var(--seg-on); color: var(--text); box-shadow: var(--shadow-sm); font-weight: 600;
+}
+.seg button { padding: 0 4px; }
+
+/* fault switches: one line each, the detail shows while the fault is on */
+.switches { display: grid; gap: 1px; margin: 0 -6px; }
+.switch {
+  display: grid; grid-template-columns: 1fr auto; align-items: center; column-gap: 10px;
+  min-height: 28px; padding: 3px 6px; border-radius: var(--radius-sm); cursor: pointer;
+}
+.switch:hover { background: var(--surface-2); }
 .switch b { font-weight: 500; font-size: 13px; display: block; }
-.switch span { color: var(--faint); font-size: 12px; }
-.switch input { appearance: none; width: 28px; height: 16px; border-radius: 999px; background: var(--surface-2); border: 1px solid var(--border-strong); position: relative; margin: 0; cursor: pointer; }
-.switch input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; border-radius: 50%; background: var(--faint); transition: transform .12s; }
-.switch input:checked { background: var(--red); border-color: var(--red); }
-.switch input:checked::after { transform: translateX(12px); background: #fff; }
+.switch span { display: none; color: var(--amber); font-size: 12px; }
+.switch:has(input:checked) span { display: block; }
+.switch input {
+  appearance: none; flex: none; width: 30px; height: 18px; border-radius: 999px; margin: 0; cursor: pointer;
+  background: var(--border-strong); border: 0; position: relative; transition: background-color .15s;
+}
+.switch input::after {
+  content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%;
+  background: #fff; box-shadow: 0 1px 2px rgba(0, 0, 0, 0.3); transition: transform .15s;
+}
+.switch input:checked { background: var(--amber); }
+.switch input:checked::after { transform: translateX(12px); }
+
+/* start position: folded by default */
+.fold > summary { list-style: none; cursor: pointer; margin: 0; user-select: none; }
+.fold > summary::-webkit-details-marker { display: none; }
+.fold > summary::after {
+  content: ""; flex: none; width: 7px; height: 7px; margin: 0 2px 0 6px; align-self: center;
+  border-right: 1.5px solid var(--muted); border-bottom: 1.5px solid var(--muted);
+  transform: rotate(-45deg); transition: transform .15s;
+}
+.fold[open] > summary::after { transform: rotate(45deg) translate(-2px, -2px); }
+.fold > summary small { margin-left: auto; }
+.fold:not([open]) > summary { margin-bottom: 0; }
+.fold[open] > summary { margin-bottom: 10px; }
 
 .startgrid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
-.startgrid label { display: grid; gap: 3px; font-size: 12px; color: var(--muted); }
+.startgrid label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
 input[type="number"], select {
-  width: 100%; background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
-  padding: 4px 7px; font-size: 13px; color: var(--text); font-variant-numeric: tabular-nums;
+  width: 100%; height: var(--ctl-h); background: var(--surface); border: 1px solid var(--border-strong); border-radius: var(--radius-sm);
+  padding: 0 8px; font-size: 13px; color: var(--text); font-variant-numeric: tabular-nums;
 }
-.row-btns { display: flex; gap: 6px; margin-top: 8px; }
+input[type="number"]:hover, select:hover { border-color: var(--faint); }
+.row-btns { display: flex; gap: 6px; margin-top: 10px; }
 .row-btns .btn { flex: 1; }
 
 /* center */
@@ -163,12 +217,10 @@ input[type="number"], select {
 .overlay.tl { top: 10px; left: 10px; right: 290px; display: flex; }
 .overlay.tr { top: 10px; right: 10px; pointer-events: auto; display: flex; gap: 6px; }
 .overlay.bl { bottom: 10px; left: 84px; }
-.views { display: flex; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); overflow: hidden; background: var(--surface); }
-.views button { border: 0; background: transparent; color: var(--muted); padding: 4px 10px; font-size: 12px; font-weight: 500; }
-.views button + button { border-left: 1px solid var(--border-strong); }
-.views button[aria-pressed="true"] { background: var(--surface-2); color: var(--text); }
-.iconbtn { border: 1px solid var(--border-strong); background: var(--surface); color: var(--muted); border-radius: var(--radius-sm); padding: 4px 9px; font-size: 12px; }
-.iconbtn:hover { color: var(--text); }
+.views { background: var(--surface); box-shadow: var(--shadow-sm); }
+.views button { padding: 0 10px; }
+.views button[aria-pressed="true"] { background: var(--surface-2); box-shadow: none; }
+.iconbtn { padding: 0 11px; font-size: 12px; box-shadow: var(--shadow-sm); }
 
 .authority {
   display: inline-flex; align-items: center; gap: 8px; min-width: 0; max-width: 100%;
@@ -213,19 +265,19 @@ input[type="number"], select {
 /* transport */
 .transport { display: flex; align-items: center; gap: 8px; padding: 8px 10px; }
 .play {
-  width: 32px; height: 32px; border-radius: var(--radius-sm); border: 0; flex: none;
+  width: 40px; height: var(--ctl-h); border-radius: var(--radius-sm); border: 0; flex: none;
   background: var(--accent); color: var(--accent-ink); display: grid; place-items: center;
+  box-shadow: var(--shadow-sm); transition: filter .12s;
 }
-.play:hover { filter: brightness(1.08); }
-.transport .btn { height: 32px; }
-.timeline { flex: 1; position: relative; height: 32px; min-width: 120px; cursor: pointer; }
+.play:hover { filter: brightness(1.1); }
+.play:active { transform: translateY(1px); }
+.transport .btn { padding: 0 10px; color: var(--muted); }
+.transport .btn:hover { color: var(--text); }
+.timeline { flex: 1; position: relative; height: 32px; min-width: 120px; margin: 0 6px; cursor: pointer; }
 .timeline canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
-.clock { font-size: 13px; min-width: 84px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.clock { font-size: 13px; font-weight: 500; min-width: 72px; text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
 .clock small { color: var(--faint); font-size: 12px; }
-.speeds { display: flex; border: 1px solid var(--border-strong); border-radius: var(--radius-sm); overflow: hidden; }
-.speeds button { border: 0; background: transparent; color: var(--muted); font-size: 12px; padding: 5px 8px; font-variant-numeric: tabular-nums; }
-.speeds button + button { border-left: 1px solid var(--border-strong); }
-.speeds button[aria-pressed="true"] { background: var(--surface-2); color: var(--text); }
+.speeds button { padding: 0 9px; }
 
 /* telemetry */
 .status .phase { display: flex; align-items: baseline; justify-content: space-between; font-size: 13px; font-weight: 600; }
@@ -313,9 +365,10 @@ input[type="number"], select {
 .progress { height: 3px; border-radius: 2px; background: var(--surface-2); overflow: hidden; }
 .progress i { display: block; height: 100%; width: 0; background: var(--accent); }
 .primary {
-  width: 100%; border: 0; border-radius: var(--radius-sm); padding: 7px 12px; font-weight: 600;
-  background: var(--accent); color: var(--accent-ink);
+  width: 100%; height: 34px; border: 0; border-radius: var(--radius-sm); padding: 0 12px; font-weight: 600;
+  background: var(--accent); color: var(--accent-ink); box-shadow: var(--shadow-sm); transition: filter .12s;
 }
+.primary:hover:not(:disabled) { filter: brightness(1.1); }
 .primary:disabled { opacity: .5; cursor: default; }
 .legend { display: flex; flex-wrap: wrap; gap: 12px; color: var(--muted); font-size: 12px; }
 .legend i { display: inline-block; width: 8px; height: 8px; border-radius: 50%; margin-right: 5px; }
@@ -368,8 +421,8 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
   .center { grid-template-rows: 420px auto auto; }
   .scenarios { grid-template-columns: 1fr 1fr; }
   .charts, .campaign { grid-template-columns: minmax(0, 1fr); }
-  .topbar { flex-wrap: wrap; gap: 8px 12px; padding: 8px 12px; }
-  .tabs { order: 3; width: 100%; }
+  .topbar { flex-wrap: wrap; gap: 8px 12px; padding: 8px 12px 0; height: auto; }
+  .tabs { order: 3; width: 100%; height: 38px; }
   .tab { flex: 1; }
   .about .cols { grid-template-columns: 1fr; }
   .authority span { display: none; }
@@ -422,21 +475,23 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
           <p class="desc" id="safetyDesc"></p>
         </section>
         <section class="section">
-          <h2 class="label">Faults <small>take effect immediately</small></h2>
+          <h2 class="label">Faults <small id="faultCount">none on</small></h2>
           <div class="switches" id="faults"></div>
         </section>
         <section class="section" id="startSection">
-          <h2 class="label">Start position <small>m, LVLH</small></h2>
-          <div class="startgrid">
-            <label>R-bar<input id="sx" type="number" step="0.5"></label>
-            <label>V-bar<input id="sy" type="number" step="0.5"></label>
-            <label>H-bar<input id="sz" type="number" step="0.5"></label>
-          </div>
-          <div class="row-btns">
-            <button class="btn" id="randomStart">Random</button>
-            <button class="btn" id="applyStart">Apply</button>
-          </div>
-          <p class="hint">In the orbit-plane and cross-track views, click the scene to set the start.</p>
+          <details class="fold">
+            <summary class="label">Start position <small id="startSummary">m, LVLH</small></summary>
+            <div class="startgrid">
+              <label>R-bar (m)<input id="sx" type="number" step="0.5"></label>
+              <label>V-bar (m)<input id="sy" type="number" step="0.5"></label>
+              <label>H-bar (m)<input id="sz" type="number" step="0.5"></label>
+            </div>
+            <div class="row-btns">
+              <button class="btn" id="randomStart">Random</button>
+              <button class="btn" id="applyStart">Apply</button>
+            </div>
+            <p class="hint">In the orbit-plane and cross-track views, click the scene to set the start.</p>
+          </details>
         </section>
       </div>
     </aside>
@@ -481,8 +536,10 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
         <button class="play" id="playBtn" aria-label="Play (Space)">
           <svg id="playIcon" width="14" height="14" viewBox="0 0 14 14"><path d="M3 1.5v11l9.5-5.5z" fill="currentColor"/></svg>
         </button>
-        <button class="btn" id="stepBtn" title="Single step (.)">Step</button>
-        <button class="btn" id="resetBtn" title="Reset (R)">Reset</button>
+        <button class="btn" id="stepBtn" title="Single step (.)">
+          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2 1.5v9l6-4.5z M9 1.5h1.6v9H9z" fill="currentColor"/></svg>Step</button>
+        <button class="btn" id="resetBtn" title="Reset (R)">
+          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M2.2 6a3.8 3.8 0 1 0 1.1-2.7" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/><path d="M1.5 1.2v3.3h3.3z" fill="currentColor"/></svg>Reset</button>
         <div class="timeline" id="timeline"><canvas id="timelineCanvas"></canvas></div>
         <div class="clock" id="clock">t = 0 s</div>
         <div class="speeds" id="speeds" aria-label="Playback speed"></div>
@@ -1175,15 +1232,15 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
 
   // ---------------------------------------------------------- catalogue
   const PILOTS = {
-    glideslope: { label: 'Glideslope', name: 'Glideslope', desc: 'Exponential glideslope with CW feed-forward. The v2 filter also uses it as the backup controller.' },
+    glideslope: { label: 'Glideslope', name: 'Glideslope', desc: 'Exponential glideslope with CW feed-forward. Also the v2 backup.' },
     ppo: { label: 'PPO', name: 'PPO policy', desc: `Shipped PPO checkpoint (${POLICY.source}), a 10-64-64-3 network evaluated in the page.` },
-    hot: { label: 'Direct', name: 'Direct thrust', desc: 'Full thrust along the line of sight to the target, never brakes. A worst case for testing the filters.' },
+    hot: { label: 'Direct', name: 'Direct thrust', desc: 'Full thrust at the target, never brakes. A worst case for the filters.' },
     manual: { label: 'Manual', name: 'Manual', desc: 'W/S, A/D and Q/E (or the arrow keys) thrust along R-bar, V-bar and H-bar.' },
   };
   const SAFETY = {
     off: { label: 'Off', desc: 'Commands go straight to the thrusters.' },
-    v1: { label: 'v1 veto', desc: 'Inside 5 m and above 0.2 m/s, any command that does not reduce speed is replaced by zero thrust.' },
-    v2: { label: 'v2 filter', desc: 'Predicts each step against a range-dependent closing-speed limit. Steps over the limit are flown by the glideslope or a brake.' },
+    v1: { label: 'v1 veto', desc: 'Inside 5 m above 0.2 m/s, commands that do not slow the craft become zero thrust.' },
+    v2: { label: 'v2 filter', desc: 'Caps closing speed by range. Steps over the cap fly the glideslope or a brake.' },
   };
   const FAULTS = [
     { key: 'stuck', label: 'Stuck V-bar thruster', sub: 'held at +0.6', set: (f) => { f.stuckAxis = 1; f.stuckValue = 0.6; } },
@@ -2038,7 +2095,7 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
       $('safetySeg').appendChild(b);
     }
     for (const f of FAULTS) {
-      const lab = el('label', { class: 'switch' }, `<div><b>${f.label}</b><span>${f.sub}</span></div><input type="checkbox" data-key="${f.key}" role="switch">`);
+      const lab = el('label', { class: 'switch', title: `${f.sub}. Takes effect immediately.` }, `<div><b>${f.label}</b><span>${f.sub}</span></div><input type="checkbox" data-key="${f.key}" role="switch">`);
       lab.querySelector('input').onchange = (e) => toggleFault(f.key, e.target.checked);
       $('faults').appendChild(lab);
     }
@@ -2075,6 +2132,9 @@ dialog::backdrop { background: rgba(0, 0, 0, 0.45); }
     $('pilotDesc').textContent = PILOTS[st.pilot].desc;
     $('safetyDesc').textContent = SAFETY[st.safety].desc;
     $('sx').value = +st.start.pos[0].toFixed(2); $('sy').value = +st.start.pos[1].toFixed(2); $('sz').value = +st.start.pos[2].toFixed(2);
+    $('startSummary').textContent = `(${st.start.pos.map((v) => +v.toFixed(1)).join(', ').replace(/-/g, '−')}) m`;
+    $('faultCount').textContent = st.faults.size ? `${st.faults.size} on` : 'none on';
+    $('faultCount').classList.toggle('on', st.faults.size > 0);
     $('keysHint').hidden = st.pilot !== 'manual' || st.tab === 'campaign';
     $('playIcon').innerHTML = st.playing ? '<path d="M3 1.5h3v11H3zM8 1.5h3v11H8z" fill="currentColor"/>' : '<path d="M3 1.5v11l9.5-5.5z" fill="currentColor"/>';
     const camp = st.tab === 'campaign';

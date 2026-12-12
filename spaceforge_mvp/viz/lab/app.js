@@ -45,15 +45,15 @@
 
   // ---------------------------------------------------------- catalogue
   const PILOTS = {
-    glideslope: { label: 'Glideslope', name: 'Glideslope', desc: 'Exponential glideslope with CW feed-forward. The v2 filter also uses it as the backup controller.' },
+    glideslope: { label: 'Glideslope', name: 'Glideslope', desc: 'Exponential glideslope with CW feed-forward. Also the v2 backup.' },
     ppo: { label: 'PPO', name: 'PPO policy', desc: `Shipped PPO checkpoint (${POLICY.source}), a 10-64-64-3 network evaluated in the page.` },
-    hot: { label: 'Direct', name: 'Direct thrust', desc: 'Full thrust along the line of sight to the target, never brakes. A worst case for testing the filters.' },
+    hot: { label: 'Direct', name: 'Direct thrust', desc: 'Full thrust at the target, never brakes. A worst case for the filters.' },
     manual: { label: 'Manual', name: 'Manual', desc: 'W/S, A/D and Q/E (or the arrow keys) thrust along R-bar, V-bar and H-bar.' },
   };
   const SAFETY = {
     off: { label: 'Off', desc: 'Commands go straight to the thrusters.' },
-    v1: { label: 'v1 veto', desc: 'Inside 5 m and above 0.2 m/s, any command that does not reduce speed is replaced by zero thrust.' },
-    v2: { label: 'v2 filter', desc: 'Predicts each step against a range-dependent closing-speed limit. Steps over the limit are flown by the glideslope or a brake.' },
+    v1: { label: 'v1 veto', desc: 'Inside 5 m above 0.2 m/s, commands that do not slow the craft become zero thrust.' },
+    v2: { label: 'v2 filter', desc: 'Caps closing speed by range. Steps over the cap fly the glideslope or a brake.' },
   };
   const FAULTS = [
     { key: 'stuck', label: 'Stuck V-bar thruster', sub: 'held at +0.6', set: (f) => { f.stuckAxis = 1; f.stuckValue = 0.6; } },
@@ -908,7 +908,7 @@
       $('safetySeg').appendChild(b);
     }
     for (const f of FAULTS) {
-      const lab = el('label', { class: 'switch' }, `<div><b>${f.label}</b><span>${f.sub}</span></div><input type="checkbox" data-key="${f.key}" role="switch">`);
+      const lab = el('label', { class: 'switch', title: `${f.sub}. Takes effect immediately.` }, `<div><b>${f.label}</b><span>${f.sub}</span></div><input type="checkbox" data-key="${f.key}" role="switch">`);
       lab.querySelector('input').onchange = (e) => toggleFault(f.key, e.target.checked);
       $('faults').appendChild(lab);
     }
@@ -945,6 +945,9 @@
     $('pilotDesc').textContent = PILOTS[st.pilot].desc;
     $('safetyDesc').textContent = SAFETY[st.safety].desc;
     $('sx').value = +st.start.pos[0].toFixed(2); $('sy').value = +st.start.pos[1].toFixed(2); $('sz').value = +st.start.pos[2].toFixed(2);
+    $('startSummary').textContent = `(${st.start.pos.map((v) => +v.toFixed(1)).join(', ').replace(/-/g, '−')}) m`;
+    $('faultCount').textContent = st.faults.size ? `${st.faults.size} on` : 'none on';
+    $('faultCount').classList.toggle('on', st.faults.size > 0);
     $('keysHint').hidden = st.pilot !== 'manual' || st.tab === 'campaign';
     $('playIcon').innerHTML = st.playing ? '<path d="M3 1.5h3v11H3zM8 1.5h3v11H8z" fill="currentColor"/>' : '<path d="M3 1.5v11l9.5-5.5z" fill="currentColor"/>';
     const camp = st.tab === 'campaign';
