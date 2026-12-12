@@ -5,9 +5,14 @@ Examples:
   spaceforge-observability --replay runs/demo/telemetry.json --replay-speed 4
   spaceforge-observability --port 8765 --max-queue 512
   spaceforge-observability --ros   # also attach ROS topic sources (needs sourced ROS 2)
+
+With --ros, topic remaps go after --ros-args, for example
+  ros2 run spaceforge_observability spaceforge-observability --ros --ros-args \
+    -r odometry:=/spaceforge/chaser/odometry -r fuel:=/spaceforge/chaser/fuel
 """
 import argparse
 import asyncio
+import sys
 from .bridge import BridgeConfig, TelemetryBridge, serve_async
 from .replay import (
     ReplayPlayer, load_curriculum_state, load_decision_trace, load_hpo_report,
@@ -89,8 +94,14 @@ async def _amain(args) -> None:
             rclpy.shutdown()
 
 
+def bridge_args(argv):
+    """The bridge's own arguments: everything before ``--ros-args``, which rclpy reads itself."""
+    argv = list(argv)
+    return argv[:argv.index("--ros-args")] if "--ros-args" in argv else argv
+
+
 def main(argv=None) -> int:
-    args = build_parser().parse_args(argv)
+    args = build_parser().parse_args(bridge_args(sys.argv[1:] if argv is None else argv))
     if args.replay_speed <= 0 or args.max_queue < 1:
         raise SystemExit("--replay-speed must be positive and --max-queue at least 1")
     try:

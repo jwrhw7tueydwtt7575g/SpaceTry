@@ -306,3 +306,13 @@ def test_standalone_dashboard_still_builds():
         assert "spaceforge" in head
     finally:
         standalone.OUT.write_bytes(original)
+
+
+def test_cli_leaves_ros_remaps_to_rclpy():
+    """ros2 run/launch append --ros-args remaps; argparse must not see them (it would exit)."""
+    from spaceforge_observability.cli import bridge_args, build_parser
+    argv = ["--ros", "--port", "9000", "--ros-args", "-r", "odometry:=/spaceforge/chaser/odometry"]
+    assert bridge_args(argv) == ["--ros", "--port", "9000"]
+    args = build_parser().parse_args(bridge_args(argv))
+    assert args.ros and args.port == 9000
+    assert bridge_args(["--replay", "x.json"]) == ["--replay", "x.json"]

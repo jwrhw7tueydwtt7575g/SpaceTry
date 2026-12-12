@@ -17,7 +17,9 @@ reason and counted; the bridge keeps running.
 streams recorded artifacts with no ROS or Gazebo: scenario/telemetry traces,
 rl_trainer reports, HPO reports, LLM decision traces, curriculum states.
 `--ros` additionally forwards the ROS topics odometry, commanded_wrench, applied_wrench, fuel,
-target_pose, override_events and status (needs a sourced ROS 2 host). Replayed commands are
+target_pose, override_events and status (needs a sourced ROS 2 host). These are relative names:
+remap them after `--ros-args`, as `docker/ros.sh dock` does for the Gazebo docking run
+(`ros2 run spaceforge_observability spaceforge-observability --ros --ros-args -r odometry:=...`). Replayed commands are
 converted to newtons with the trace's recorded authority on a 1 kg vehicle.
 
 Robustness, all tested without sockets: per-client bounded buffers drop the

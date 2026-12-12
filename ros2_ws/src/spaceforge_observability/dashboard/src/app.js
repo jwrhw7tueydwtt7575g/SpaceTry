@@ -8,7 +8,12 @@
 
   var store = ObsState.createStore();
   var ws = null;
-  var wsUrl = "ws://127.0.0.1:8765";
+  // Local page: the bridge on this machine. Page served from another host (for example a
+  // tailnet name): the bridge on that host, over wss when the page itself came over https.
+  var pageHost = window.location.hostname;
+  var wsUrl = (!pageHost || /^(localhost|127\.0\.0\.1|\[::1\])$/.test(pageHost))
+    ? "ws://127.0.0.1:8765"
+    : (window.location.protocol === "https:" ? "wss://" : "ws://") + pageHost + ":8765";
   var reconnectTimer = null;
   var unsubscribed = {};
   var player = null; // ObsState player when a replay is loaded, else live mode
