@@ -1,0 +1,3 @@
+# docker/ros.Dockerfile only needs requirements.txt; keep the build context small.
+*
+!requirements.txt
