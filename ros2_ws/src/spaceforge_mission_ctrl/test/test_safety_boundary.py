@@ -326,3 +326,10 @@ def test_full_thrust_at_the_target_never_collides_through_mission_ctrl():
     for start in ((6.0, 0.0, 0.0), (20.0, -10.0, 5.0)):
         outcome, _ = _fly(lambda p, v: hot_approach_action(p) * limit, start)
         assert outcome != "collision", start
+
+
+def test_default_goal_publisher_goal_is_a_valid_dock():
+    from spaceforge_mission_ctrl.goal_publisher import DEFAULT_GOAL
+    restored = parse_goal_json(json.dumps(DEFAULT_GOAL.to_dict()))
+    assert restored.goal_type is GoalType.DOCK
+    assert validate_goal(restored, ConstraintConfig(), fresh_telemetry(), NOW).accepted

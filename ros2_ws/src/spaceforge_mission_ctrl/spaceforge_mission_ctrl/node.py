@@ -78,8 +78,10 @@ def main():
 
         def on_goal(self, msg):
             try:
-                self.goal = parse_goal_json(msg.data)
-                self.get_logger().info(f"mission_ctrl: goal {self.goal.goal_type.value} accepted for filtering")
+                goal = parse_goal_json(msg.data)
+                if goal != self.goal:  # goal publishers repeat; log changes only
+                    self.get_logger().info(f"mission_ctrl: goal {goal.goal_type.value} accepted for filtering")
+                self.goal = goal
             except ValueError:
                 # Malformed goal from any producer: keep the last valid goal,
                 # never crash, never bypass.

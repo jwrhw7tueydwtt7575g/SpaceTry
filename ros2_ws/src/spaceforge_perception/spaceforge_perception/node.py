@@ -33,6 +33,7 @@ def main():
     try:
         import rclpy
         from rclpy.node import Node
+        from rclpy.qos import qos_profile_sensor_data
         from sensor_msgs.msg import CameraInfo, Image
         from geometry_msgs.msg import PoseStamped
         from std_msgs.msg import String
@@ -70,8 +71,9 @@ def main():
             self.detection_pub = self.create_publisher(Detection2DArray, TOPIC_DETECTIONS, 10)
             self.debris_pub = self.create_publisher(Detection2DArray, TOPIC_DEBRIS, 10)
             self.status_pub = self.create_publisher(String, TOPIC_STATUS, 10)
-            self.create_subscription(CameraInfo, TOPIC_CAMERA_INFO, self.on_camera_info, 10)
-            self.create_subscription(Image, TOPIC_IMAGE, self.on_image, 10)
+            # Cameras publish best-effort (sensor data QoS); a reliable subscription would never match.
+            self.create_subscription(CameraInfo, TOPIC_CAMERA_INFO, self.on_camera_info, qos_profile_sensor_data)
+            self.create_subscription(Image, TOPIC_IMAGE, self.on_image, qos_profile_sensor_data)
 
         def _load_keypoints(self):
             raw = self.get_parameter("keypoints_json").value
@@ -98,8 +100,10 @@ def main():
             )
 
         def on_camera_info(self, msg):
-            self.calibration = CameraCalibration(msg.width, msg.height, tuple(msg.k), tuple(msg.d), msg.header.frame_id or self.get_parameter("camera_frame").value)
-            self.pipeline = self._build_pipeline()
+            calibration = CameraCalibration(msg.width, msg.height, tuple(msg.k), tuple(msg.d), msg.header.frame_id or self.get_parameter("camera_frame").value)
+            if calibration != self.calibration:  # camera_info repeats every frame; rebuild only on change
+                self.calibration = calibration
+                self.pipeline = self._build_pipeline()
 
         def on_image(self, msg):
             if self.pipeline is None:

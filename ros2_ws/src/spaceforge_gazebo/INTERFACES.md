@@ -1,13 +1,27 @@
 # Gazebo interfaces
 
-Coordinate frame: relative LVLH/Hill frame centered on target. x is radial outward, y is along-track, z is orbit-normal. Gazebo world coordinates use metres and seconds; target is the origin.
+**Frame.** Relative LVLH/Hill frame centred on the target: x radial outward, y along-track, z
+orbit-normal; metres and seconds.
 
-State: the chaser state is [x,y,z,vx,vy,vz] in metres and metres/sec. The plugin owns this state and publishes ground truth every update on <topic_prefix>/model/chaser/pose (gz.msgs.Pose, stamped with simulation time) and <topic_prefix>/model/chaser/velocity (gz.msgs.Vector3d); topic_prefix defaults to /world/leo_orbit, matching the bridge's gz_prefix.
+**Dynamics.** The plugin owns the chaser state [x, y, z, vx, vy, vz] and propagates
+xddot = 3n²x + 2n·vy + ax, yddot = -2n·vx + ay, zddot = -n²z + az with the exact closed-form state
+transition matrix, the same as the Python reference implementation in `spaceforge_mvp/core`. It
+places the model with a world-pose command each update; Gazebo's own physics does not move it.
 
-Dynamics: n is mean motion in rad/sec. The continuous CW model is xddot=3*n*n*x+2*n*vy+ax, yddot=-2*n*vx+ay, zddot=-n*n*z+az. The Python cw_dynamics module is the reference implementation; this plugin propagates with the same exact closed-form state transition matrix (no numerical integrator), then places the model with a world-pose command.
+**Topics** (prefix `/world/leo_orbit/model/chaser`): `command/accel` in (gz.msgs.Vector3d,
+m/s², LVLH), `pose`, `velocity` and `fuel` out (stamped with simulation time).
 
-Command: publish gz.msgs.Vector3d to <topic_prefix>/model/chaser/command/accel. The vector is commanded acceleration in m/s^2 in LVLH axes. Commands are clamped by max_accel from SDF (non-finite components are zeroed) and read under a mutex. No ROS message bridge is assumed.
+**Commands** are clamped per axis to `max_accel` (0.1 m/s²), non-finite components are zeroed, and a
+command older than `command_timeout` (0.5 s of simulation time) is dropped, so thrust stops when the
+controller stops publishing.
 
-Reset: reset the Gazebo world. The initial position is the chaser's spawn pose; initial_velocity, n, max_accel, model_name and topic_prefix are SDF plugin parameters. A world reset (simulation time running backwards) re-initialises the state. Timestep: Gazebo simulation time is authoritative; the plugin integrates once per PreUpdate using UpdateInfo.dt and rejects non-positive dt.
+**Fuel** follows the Python model: `fuel_rate` (0.001) per unit of normalized thrust
+(Σ|a|/max_accel) per second. An empty tank produces no thrust.
 
-The plugin only propagates dynamics and publishes state. Safety is enforced by mission_ctrl and, in the Python stack, by the filters in spaceforge_mvp.
+**Reset.** A world reset (simulation time running backwards) restores the spawn pose,
+`initial_velocity` and `initial_fuel`, and clears the command. SDF parameters: model_name,
+topic_prefix, n, max_accel, initial_velocity, command_timeout, fuel_rate, initial_fuel.
+
+**Sensors.** The world loads the Sensors system (ogre2), so the chaser camera renders; the target
+carries four lit markers that `spaceforge_perception`'s blob detector finds. The plugin itself only
+propagates and publishes state; safety is enforced by `mission_ctrl`.

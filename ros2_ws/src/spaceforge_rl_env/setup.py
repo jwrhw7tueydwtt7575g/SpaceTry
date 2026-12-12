@@ -11,4 +11,5 @@ setup(
         ("share/" + package_name, ["package.xml", "README.md"]),
     ],
     zip_safe=True, tests_require=["pytest"],
+    entry_points={"console_scripts": ["spaceforge-glideslope = spaceforge_rl_env.guidance_node:main"]},
 )

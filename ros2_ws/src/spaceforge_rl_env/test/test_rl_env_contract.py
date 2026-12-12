@@ -80,3 +80,10 @@ def test_leaving_the_work_volume_truncates():
         if terminated or truncated:
             break
     assert truncated and info["termination_reason"] == "out_of_bounds"
+
+
+def test_guidance_node_requests_the_glideslope_in_newtons():
+    from spaceforge_mvp.control.glideslope import glideslope_action
+    from spaceforge_rl_env.guidance_node import wrench_for_state
+    pos, vel = (12.0, -7.0, 3.5), (0.0, 0.0, 0.0)
+    np.testing.assert_allclose(wrench_for_state(pos, vel), glideslope_action(np.array(pos), np.array(vel)) * 0.1)
