@@ -7,7 +7,7 @@
     sensor_failure:'Sensor failure',wind:'Wind',debris:'Debris'};
   const kinds={orbit:'launch',orbit_insertion:'transfer',landing:'landing',docking:'docking'};
   const countFor={light:1,medium:2,heavy:3};
-  const fields={goal:'goal_type',rocketType:'rocket_type',fuel:'fuel_pct',payload:'payload_kg',limit:'time_limit_s',
+  const fields={arrival:'arrival_profile',ecc:'target_eccentricity',engineProfile:'engine_profile',goal:'goal_type',rocketType:'rocket_type',fuel:'fuel_pct',payload:'payload_kg',limit:'time_limit_s',
     episodes:'episodes',difficulty:'difficulty',seed:'seed',theme:'skybox_theme',cameraDefault:'camera_default'};
   const colors=all('[data-livery]');
   const destination=()=>['mars','moon'].includes($('body').value)?$('body').value:
@@ -45,6 +45,9 @@
   function updateGoal(defaults=false){
     const goal=$('goal').value;
     if(goal==='orbit')$('body').value='earth';
+    $('arrivalSetting').hidden=goal!=='orbit_insertion'||$('body').value==='earth';
+    $('pressureSetting').hidden=goal==='docking';
+    $('eccSetting').hidden=['landing','docking'].includes(goal);
     $('body').disabled=goal==='orbit';
     $('altitudeSetting').hidden=goal==='landing';
     $('precisionSetting').hidden=goal!=='landing';
@@ -116,25 +119,35 @@
     spec.landing_precision_m=$('precision').disabled?null:num('precision')||null;
     spec.sound_enabled=$('soundDefault').checked;
     spec.avatar=design.id;
+    spec.solar_pressure=$('pressure').value==='on';
     spec.rocket_livery=Object.fromEntries(colors.filter(c=>c.value!==design[c.id]).map(c=>[c.id,c.value]));
     spec.hazards.asteroids=rows('asteroidRows');
     for(const key of Object.keys(hazards))spec.hazards[key]=$('hz-'+key).checked;
     spec.hazards.engine_failure_time_s=spec.hazards.engine_failure?num('engineTime')||0:null;
     spec.hazards.solar_storm_timing=$('stormTiming').value;
     spec.hazard_timeline=rows('windowRows');
+    for(const [k,meta] of Object.entries(spec.provenance||{})){
+      if(JSON.stringify(meta.value)!==JSON.stringify(spec[k]))meta.source='User';
+      if(SF.science.locks.has(k))meta.source='User-locked';
+      meta.value=spec[k];
+    }
     return spec;
   }
   async function load(parsed){
     base=parsed.params;
+    SF.product?.select(parsed);
+    SF.science.locks.clear();
+    for(const [key,v] of Object.entries(base.provenance||{}))if(v.source==='User-locked')SF.science.locks.add(key);
     const [,scene]=await Promise.all([SF.catalog(),api('/api/preview',{spec:base})]);
     plan=scene;
     $('settings').reset();
     label('originalPrompt',base.prompt);
-    label('parserTag',parsed.provider==='offline-fallback'?'Offline parser':'CommandCode');
+    label('parserTag',parsed.provider==='offline-fallback'?'Offline parser':parsed.provider?.startsWith('commandcode')?'CommandCode':'Mission preset');
     $('assumptions').replaceChildren(...base.assumptions.map(s=>el('li','',s)));
     $('assumptionsBox').hidden=!base.assumptions.length;
     for(const [id,key] of Object.entries(fields))$(id).value=base[key];
     $('body').value=scene.body.key;
+    $('pressure').value=base.solar_pressure?'on':'off';
     $('altitude').value=scene.goal.target_altitude_m/1000||200;
     $('precision').value=scene.goal.pad_radius_m;
     $('soundDefault').checked=base.sound_enabled||pref('audio')==='true';
@@ -150,6 +163,7 @@
     picker();updateGoal();SF.show('params');
     SF.player.hangar(plan);
     choose(base.avatar,base.rocket_livery);
+    SF.science.review(scene,collect,fields);
   }
   function bind(){
     const buttons=all('.destination');
@@ -183,8 +197,9 @@
         $('surpriseBtn').hidden=true;local.hidden=false;
         local.onclick=()=>controller.abort();
         try{
-          const parsed=await api('/api/parse',{prompt},{signal:controller.signal}).catch(error=>{
-            if(controller.signal.aborted)return api('/api/parse',{prompt,offline:true});
+          const inputs={prompt,...SF.science.previous};
+          const parsed=await api('/api/parse',inputs,{signal:controller.signal}).catch(error=>{
+            if(controller.signal.aborted)return api('/api/parse',{...inputs,offline:true});
             throw error;
           });
           local.hidden=true;await load(parsed);
@@ -200,7 +215,7 @@
     $('promptInput').addEventListener('keydown',e=>{
       if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();$('promptForm').requestSubmit();}
     });
-    $('backToPrompt').onclick=()=>SF.show('prompt');
+    $('backToPrompt').onclick=()=>{SF.science.previous={previous:collect(),locked:[...SF.science.locks]};SF.show('prompt');};
     $('backEdit').onclick=()=>{
       SF.show('params');SF.player.hangar(plan);paintCraft();
     };
@@ -236,5 +251,5 @@
     colors.forEach(color=>color.oninput=paintCraft);
     $('resetPaint').onclick=()=>choose(design.id);
   }
-  SF.review={bind,load};
+  SF.review={bind,load,collect};
 })();

@@ -79,5 +79,6 @@
         "station": 93
       }
     }
-  }
+  },
+  "training_command": "python3 -m spaceforge_mvp.mission.vision.train_detector --count 4096 --validation 400 --seed 31415 --epochs 22 --stop-after 16 --batch 32 --threads 4 --rendered runs/vision-frames --checkpoint runs/grid.pt --out runs/grid-export"
 }

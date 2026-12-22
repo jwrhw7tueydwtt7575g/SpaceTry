@@ -24,7 +24,9 @@ class BodySpec:
     default_landing_alt_km: float
     default_landing_offset_km: float
     default_descent_mps: float
-    gravity: float = 9.80665
+    @property
+    def gravity(self):
+        return self.mu_m3_s2 / self.radius_m**2
 
     @property
     def escape_speed(self) -> float:
@@ -42,8 +44,8 @@ BODIES: Dict[str, BodySpec] = {
     "earth": BodySpec(
         key="earth",
         name="Earth",
-        radius_m=6_371_000.0,
-        mu_m3_s2=3.986004418e14,
+        radius_m=6_371_008.4,
+        mu_m3_s2=3.98600435507e14,
         atmosphere_rho0=1.225,
         atmosphere_scale_height_m=8500.0,
         atmosphere_cutoff_m=100_000.0,
@@ -57,7 +59,7 @@ BODIES: Dict[str, BodySpec] = {
         key="moon",
         name="Moon",
         radius_m=1_737_400.0,
-        mu_m3_s2=4.9048695e12,
+        mu_m3_s2=4.902800118e12,
         atmosphere_rho0=0.0,
         atmosphere_scale_height_m=1.0,
         atmosphere_cutoff_m=0.0,
@@ -66,13 +68,12 @@ BODIES: Dict[str, BodySpec] = {
         default_landing_alt_km=8.0,
         default_landing_offset_km=2.5,
         default_descent_mps=90.0,
-        gravity=1.62,
     ),
     "mars": BodySpec(
         key="mars",
         name="Mars",
         radius_m=3_389_500.0,
-        mu_m3_s2=4.282837e13,
+        mu_m3_s2=4.282837362e13,
         atmosphere_rho0=0.020,
         atmosphere_scale_height_m=11_100.0,
         atmosphere_cutoff_m=120_000.0,
@@ -81,7 +82,6 @@ BODIES: Dict[str, BodySpec] = {
         default_landing_alt_km=12.0,
         default_landing_offset_km=3.0,
         default_descent_mps=130.0,
-        gravity=3.72076,
     ),
 }
 
@@ -179,3 +179,28 @@ ASTEROID_RADII_M: Dict[str, float] = {
     "medium": 55.0,
     "large": 110.0,
 }
+
+
+def vehicle(spec):
+    # NASA altitude rating, held constant. The integration is a design study.
+    from dataclasses import replace
+    design = ROCKETS[spec.rocket_type]
+    if spec.engine_profile != "rs25":
+        return design
+    stage = replace(design.stages[0], thrust_n=490847 * 4.4482216152605,
+                    exhaust_velocity_mps=452 * 9.80665)
+    return replace(design, stages=(stage, *design.stages[1:]), name=design.name + " / RS-25 study")
+
+
+# Geometric altitude, 5 km intervals, PDAS Table 1 (see docs/research.md).
+USSA = (1.225,.73643,.41351,.19476,.08891,.040084,.018410,.0084634,.0039957,
+        .0019663,.0010269,.00056810,.00030968,.00016321,.000082829,.000039921,
+        .000018458,.0000082195,.0000034400,.0000013873,.00000056044)
+
+
+def earth_density(height):
+    if height > 100000:
+        return 0.
+    x = max(height, 0.) / 5000.
+    i = min(19, int(x))
+    return USSA[i] * (USSA[i+1] / USSA[i])**(x-i)

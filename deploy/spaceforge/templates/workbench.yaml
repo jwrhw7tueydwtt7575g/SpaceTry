@@ -1,0 +1,128 @@
+{{- $prefix := printf "%s-sf" .Release.Name -}}
+apiVersion: v1
+kind: ConfigMap
+metadata: {name: {{ $prefix }}}
+data:
+  SPACEFORGE_ENTERPRISE: "1"
+  SPACEFORGE_CLOUD: "1"
+  SPACEFORGE_REVISION: {{ .Values.revision | quote }}
+  SPACEFORGE_IMAGE_DIGEST: {{ .Values.imageDigest | quote }}
+  PUBLIC_ORIGIN: {{ .Values.origin | quote }}
+  MISSION_RUNS_DIR: /data/runs
+  MAIL_OUTBOX: /data/mail
+  S3_BUCKET: {{ .Values.bucket | quote }}
+  S3_SECURE: {{ ternary "1" "0" .Values.secureStorage | quote }}
+  PAYMENT_MODE: disabled
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata: {name: {{ $prefix }}}
+spec:
+  accessModes: [ReadWriteMany]
+  {{- with .Values.claims.storageClass }}
+  storageClassName: {{ . | quote }}
+  {{- end }}
+  resources: {requests: {storage: {{ .Values.claims.size }}}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: {{ $prefix }}}
+spec:
+  selector: {app: {{ $prefix }}-web}
+  ports: [{name: http, port: 8000, targetPort: 8000}]
+{{- range $role := list "migrate" "web" "worker" "scheduler" }}
+{{- $job := eq $role "migrate" }}
+{{- $web := eq $role "web" }}
+---
+apiVersion: {{ ternary "batch/v1" "apps/v1" $job }}
+kind: {{ ternary "Job" "Deployment" $job }}
+metadata:
+  name: {{ $prefix }}-{{ $role }}{{ if $job }}-{{ $.Release.Revision }}{{ end }}
+spec:
+  {{- if $job }}
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 86400
+  {{- else }}
+  replicas: {{ if eq $role "worker" }}{{ $.Values.workers }}{{ else }}1{{ end }}
+  strategy: {type: Recreate}
+  selector: {matchLabels: {app: {{ $prefix }}-{{ $role }}}}
+  {{- end }}
+  template:
+    metadata:
+      labels: {app: {{ $prefix }}-{{ $role }}}
+      annotations:
+        spaceforge/revision: {{ $.Release.Revision | quote }}
+    spec:
+      automountServiceAccountToken: false
+      {{- if $job }}
+      restartPolicy: Never
+      {{- end }}
+      securityContext:
+        runAsUser: 10101
+        runAsGroup: 10101
+        runAsNonRoot: true
+        fsGroup: 10101
+        seccompProfile: {type: RuntimeDefault}
+      {{- if not $job }}
+      initContainers:
+        - name: schema
+          image: {{ $.Values.image | quote }}
+          imagePullPolicy: {{ $.Values.pullPolicy }}
+          command: ["python", "-c", "import os,sqlalchemy as s; c=s.create_engine(os.environ['DATABASE_URL']).connect(); exit(0 if c.scalar(s.text('select version_num from alembic_version'))=='002' else 1)"]
+          env:
+            - name: DATABASE_URL
+              valueFrom: {secretKeyRef: {name: {{ $.Values.secret }}, key: DATABASE_URL}}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          resources: {{ $.Values.resources | toJson }}
+      {{- end }}
+      containers:
+        - name: {{ $role }}
+          image: {{ $.Values.image | quote }}
+          imagePullPolicy: {{ $.Values.pullPolicy }}
+          securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+          resources: {{ $.Values.resources | toJson }}
+          envFrom:
+            - configMapRef: {name: {{ $prefix }}}
+          env:
+            {{- range $key := list "DATABASE_URL" "REDIS_URL" "S3_ENDPOINT" "S3_ACCESS_KEY" "S3_SECRET_KEY" }}
+            - name: {{ $key }}
+              valueFrom: {secretKeyRef: {name: {{ $.Values.secret }}, key: {{ $key }}}}
+            {{- end }}
+            {{- if $web }}
+            {{- range $key := list "ENTERPRISE_MFA_KEY" "ENTERPRISE_DOMAINS" "CMD_API_KEY" }}
+            - name: {{ $key }}
+              valueFrom: {secretKeyRef: {name: {{ $.Values.secret }}, key: {{ $key }}, optional: true}}
+            {{- end }}
+            {{- if $.Values.signingSecret }}
+            - {name: ENTERPRISE_SIGNING_KEY_FILE, value: /keys/signing.pem}
+            {{- end }}
+            {{- end }}
+          {{- if $job }}
+          command: ["alembic","upgrade","head"]
+          {{- else if $web }}
+          ports: [{containerPort: 8000}]
+          readinessProbe: {httpGet: {path: /ready, port: 8000}, timeoutSeconds: 8, periodSeconds: 10}
+          livenessProbe: {httpGet: {path: /health, port: 8000}, initialDelaySeconds: 30, timeoutSeconds: 5}
+          {{- else }}
+          command: ["python","-m","spaceforge_mvp.product.worker","{{ $role }}"]
+          readinessProbe: &heartbeat
+            exec: {command: ["python","-m","spaceforge_mvp.product.worker","check-{{ $role }}"]}
+            periodSeconds: 20
+            timeoutSeconds: 8
+            initialDelaySeconds: 20
+          livenessProbe: *heartbeat
+          {{- end }}
+          volumeMounts:
+            - {name: scratch, mountPath: /tmp}
+            - {name: data, mountPath: /data}
+            {{- if and $web $.Values.signingSecret }}
+            - {name: signing, mountPath: /keys, readOnly: true}
+            {{- end }}
+      volumes:
+        - {name: scratch, emptyDir: {sizeLimit: 512Mi}}
+        - {name: data, persistentVolumeClaim: {claimName: {{ $prefix }}}}
+        {{- if and $web $.Values.signingSecret }}
+        - name: signing
+          secret: {secretName: {{ $.Values.signingSecret }}, defaultMode: 0440}
+        {{- end }}
+{{- end }}

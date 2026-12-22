@@ -104,6 +104,7 @@ class Session:
         self._files = threading.RLock()
         self._thread = None
         self.stop = threading.Event()
+        self.remote = False
 
     def is_running(self):
         return self.status not in FINISHED
@@ -166,7 +167,7 @@ class Session:
         with self._condition:
             self.best = best
             self.episodes.append({k: v for k, v in episode.items() if k != "frames"})
-        if episode["attempt"] % 12 == 0:
+        if self.remote or episode["attempt"] % 12 == 0:
             _atomic(self.session_dir() / "session.json", self.snapshot())
 
     def episode(self, attempt):
@@ -178,12 +179,12 @@ class Session:
             # Old sessions predate persisted traces. The best policy remains replayable.
             return dict(self.episodes[attempt-1])
 
-    def _clip(self, attempt, label):
+    def _clip(self, attempt, label,hd=False):
         episode = self.episode(attempt)
         if not episode.get("frames"):
             raise KeyError("No saved frames")
         return render_video(self.session_dir() / "videos", self.scene, episode, label,
-                            self.stop.is_set if self.is_running() else lambda: False)
+                            self.stop.is_set if self.is_running() else lambda: False, hd=hd)
 
     def generate_highlights(self, report):
         clips = []
@@ -196,14 +197,15 @@ class Session:
                 report["video_error"] = "A highlight could not be encoded. Its replay is still available."
         report["videos"] = clips
 
-    def video_for(self, attempt: int):
+    def video_for(self, attempt: int,hd=False):
         with self._files:
             if self.is_running():
                 raise ValueError("Video export becomes available when training stops.")
             for item in self.videos:
-                if item["attempt"] == attempt and self.video_path(item["name"]).is_file():
+                if item["attempt"] == attempt and (not hd or item.get("hd")) and self.video_path(item["name"]).is_file():
                     return item
-            clip = self._clip(attempt, f"Attempt {attempt}")
+            label=next((x["label"] for x in self.videos if x["attempt"]==attempt),f"Attempt {attempt}")
+            clip = self._clip(attempt, label, hd=hd)
             with self._condition:
                 self.videos = [v for v in self.videos if v["attempt"] != attempt] + [clip]
                 if self.report:
@@ -225,7 +227,10 @@ class Session:
 
     def finish(self, policy, report, final_replay):
         directory = self.session_dir()
+        from .provenance import digest, MODEL
         model = policy.to_model()
+        report["model_hash"] = digest(model)
+        model.update(model_hash=report["model_hash"], model_version=MODEL, spec_hash=report["verification"]["spec_hash"])
         model.update({
             "model_id": self.id, "session_id": self.id, "created_utc": _now_iso(),
             "mission_summary": self.spec.summary_text(), "spec": self.spec.to_dict(),
@@ -265,8 +270,8 @@ class Session:
                        "session_id": self.id})
 
     @classmethod
-    def from_disk(cls, directory: Path):
-        data, spec = _saved(directory)
+    def from_disk(cls, directory: Path, live=False):
+        data, spec = _saved(directory,live)
         session = cls(directory.name, spec, build_scene(spec), data.get("parent_id"),
                       data.get("applied_improvements"), data["status"], data.get("created_at"))
         session.runs_dir = directory.parent
@@ -278,14 +283,14 @@ class Session:
         return session
 
 
-def _saved(directory):
+def _saved(directory,live=False):
     if not RUN_NAME.fullmatch(directory.name) or directory.is_symlink():
         raise KeyError(directory.name)
     data = _read(directory / "session.json")
     if data["id"] != directory.name:
         raise KeyError(directory.name)
     spec = validate_spec(MissionSpec.from_dict(data["spec"]))
-    if data.get("status") not in FINISHED:
+    if not live and data.get("status") not in FINISHED:
         # A hard shutdown can leave up to eleven completed traces beyond
         # the last generation snapshot. Only accept contiguous atomic writes.
         episodes = data.setdefault("episodes", [])
@@ -315,6 +320,7 @@ class SessionManager:
     def __init__(self, runs_dir: Optional[Path] = None):
         self.runs_dir = Path(runs_dir or _runs_dir()).resolve()
         self._sessions: OrderedDict[str, Session] = OrderedDict()
+        self.remote = None
         self._index = {}
         self._lock = threading.RLock()
         if self.runs_dir.is_dir():
@@ -368,10 +374,11 @@ class SessionManager:
             except ValueError:
                 pace_s = .25
         with self._lock:
-            if sum(s.is_running() for s in self._sessions.values()) >= 4:
+            if not self.remote and sum(s.is_running() for s in self._sessions.values()) >= 4:
                 raise RuntimeError("Four runs are already training. Stop one or wait for it to finish.")
             session.initialize()
             self._cache(session)
+            if self.remote:return session
             session._thread = threading.Thread(target=train_session, args=(session, max(0., pace_s)),
                                                name=f"mission-train-{session.id}", daemon=True)
             session._thread.start()
@@ -380,6 +387,16 @@ class SessionManager:
     def get(self, session_id: str):
         with self._lock:
             session = self._sessions.get(session_id)
+            if self.remote:
+                if not RUN_NAME.fullmatch(session_id):raise KeyError(session_id)
+                path=self.runs_dir / session_id
+                stamp=(path/"session.json").stat().st_mtime_ns if (path/"session.json").is_file() else None
+                if stamp is None:raise KeyError(session_id)
+                if session is None or getattr(session,"stamp",None)!=stamp:
+                    session=Session.from_disk(path,live=True)
+                    session.stamp=stamp
+                    self._cache(session)
+                return session
             if session is None:
                 if session_id not in self._index:
                     raise KeyError(session_id)
@@ -390,6 +407,14 @@ class SessionManager:
 
     def list_sessions(self):
         with self._lock:
+            if self.remote:
+                index={}
+                for path in self.runs_dir.iterdir() if self.runs_dir.exists() else ():
+                    try:
+                        data,spec=_saved(path,True)
+                        index[path.name]=_summary(data,spec)
+                    except (KeyError,ValueError,OSError,TypeError):continue
+                return sorted(index.values(),key=lambda row:row["created_at"],reverse=True)
             index = dict(self._index)
             for key, session in self._sessions.items():
                 index[key] = _summary(session.snapshot(), session.spec)

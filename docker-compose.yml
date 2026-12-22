@@ -1,0 +1,114 @@
+x-environment: &environment
+  SPACEFORGE_ENTERPRISE: ${SPACEFORGE_ENTERPRISE:-0}
+  SPACEFORGE_CLOUD: "1"
+  SPACEFORGE_REVISION: ${SPACEFORGE_REVISION:-}
+  SPACEFORGE_IMAGE_DIGEST: ${SPACEFORGE_IMAGE_DIGEST:-}
+  PUBLIC_ORIGIN: ${PUBLIC_ORIGIN:-http://127.0.0.1:8000}
+  DATABASE_URL: postgresql+psycopg://studio:${POSTGRES_PASSWORD:?Set a URL-safe database password}@postgres/studio
+  REDIS_URL: redis://redis:6379/0
+  S3_ENDPOINT: minio:9000
+  S3_ACCESS_KEY: ${MINIO_ROOT_USER:?Set a MinIO user}
+  S3_SECRET_KEY: ${MINIO_ROOT_PASSWORD:?Set a MinIO password}
+  S3_BUCKET: spaceforge
+  S3_SECURE: "0"
+  MISSION_RUNS_DIR: /data/runs
+  MAIL_OUTBOX: /data/mail
+  VIDEO_RETENTION_DAYS: ${VIDEO_RETENTION_DAYS:-30}
+x-app: &app
+  image: spaceforge-studio:local
+  build: .
+  restart: unless-stopped
+  read_only: true
+  tmpfs: ["/tmp:rw,nosuid,nodev,size=512m"]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  pids_limit: 384
+  mem_limit: 3g
+  cpus: 2
+  volumes: [studio:/data]
+  environment: *environment
+  depends_on:
+    postgres: {condition: service_healthy}
+    redis: {condition: service_healthy}
+    minio: {condition: service_healthy}
+    migrate: {condition: service_completed_successfully}
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: studio
+      POSTGRES_USER: studio
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+    volumes: [postgres:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD","pg_isready","-U","studio","-d","studio"]
+      interval: 3s
+      timeout: 4s
+      retries: 25
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server","--appendonly","yes"]
+    volumes: [redis:/data]
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 3s
+      timeout: 4s
+      retries: 25
+  minio:
+    image: bitnamilegacy/minio:2024.12.18
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD}
+    volumes: [minio:/bitnami/minio/data]
+    healthcheck:
+      test: ["CMD","curl","-fsS","http://127.0.0.1:9000/minio/health/live"]
+      interval: 4s
+      timeout: 4s
+      retries: 25
+  migrate:
+    image: spaceforge-studio:local
+    build: .
+    command: ["alembic","upgrade","head"]
+    depends_on:
+      postgres: {condition: service_healthy}
+    environment: *environment
+  web:
+    <<: *app
+    ports: ["127.0.0.1:${STUDIO_PORT:-8000}:8000"]
+    environment:
+      <<: *environment
+      ENTERPRISE_DOMAINS: ${ENTERPRISE_DOMAINS:-}
+      ENTERPRISE_MFA_KEY: ${ENTERPRISE_MFA_KEY:-}
+      CMD_API_KEY: ${CMD_API_KEY:-}
+      PAYMENT_MODE: ${PAYMENT_MODE:-disabled}
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      SANDBOX_WEBHOOK_SECRET: ${SANDBOX_WEBHOOK_SECRET:-}
+      GITHUB_CLIENT_ID: ${GITHUB_CLIENT_ID:-}
+      GITHUB_CLIENT_SECRET: ${GITHUB_CLIENT_SECRET:-}
+    healthcheck:
+      test: ["CMD","python","-c","import urllib.request; urllib.request.urlopen('http://localhost:8000/ready',timeout=5)"]
+      interval: 10s
+      timeout: 7s
+      retries: 15
+  worker:
+    <<: *app
+    command: ["python","-m","spaceforge_mvp.product.worker","worker"]
+    healthcheck:
+      test: ["CMD","python","-m","spaceforge_mvp.product.worker","check-worker"]
+      interval: 20s
+      timeout: 6s
+      retries: 10
+  scheduler:
+    <<: *app
+    command: ["python","-m","spaceforge_mvp.product.worker","scheduler"]
+    healthcheck:
+      test: ["CMD","python","-m","spaceforge_mvp.product.worker","check-scheduler"]
+      interval: 30s
+      timeout: 6s
+      retries: 10
+volumes:
+  postgres:
+  redis:
+  minio:
+  studio:

@@ -1,0 +1,6 @@
+{
+  "version": 1, "mission": "finite", "body": "earth", "preset": "orbiter",
+  "vehicle": {"engine_position": [0.01,0,0], "direction": [1,0,0], "thrust": 5, "isp": 285},
+  "body_engine": true, "gimbal_rad": 0.01, "adcs": true, "duration": 60, "burn_s": 20,
+  "solver": "rk4", "step": 0.1, "stage_s": 30, "drop_kg": 1
+}

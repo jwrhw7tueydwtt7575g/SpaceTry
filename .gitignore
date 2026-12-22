@@ -48,3 +48,15 @@ tensorboard_logs/
 # from the committed scenario traces.
 spaceforge_mvp/viz/videos/
 runs/
+
+# Local credentials and application data
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.sqlite*
+*.db
+*.db-wal
+*.db-shm

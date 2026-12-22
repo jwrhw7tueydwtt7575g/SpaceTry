@@ -1,0 +1,16 @@
+image: spaceforge-studio:local
+pullPolicy: IfNotPresent
+origin: ""
+secret: spaceforge-runtime
+claims:
+  size: 20Gi
+  storageClass: ""
+workers: 1
+bucket: spaceforge
+secureStorage: true
+signingSecret: ""
+resources:
+  requests: {cpu: 250m, memory: 512Mi}
+  limits: {cpu: "2", memory: 3Gi}
+revision: ""
+imageDigest: ""

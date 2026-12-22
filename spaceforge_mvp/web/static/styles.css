@@ -702,3 +702,83 @@ dialog h2 {font-size:24px}
 @media(prefers-reduced-motion:reduce) {
   *,*::after,*::before {animation:none!important;transition:none!important;scroll-behavior:auto!important}
 }
+
+/* Mission analysis */
+.analysis,.flight-science,.source-row {min-width:0;overflow-wrap:anywhere}
+.checks {display:grid;grid-template-columns:1fr 1fr;gap:13px;margin:16px 0}
+.checks small,.checks strong {display:block}
+.checks small {font-size:12px;color:var(--muted);margin-bottom:4px}
+.flight-science summary,.source-row {padding:12px 0}
+.flight-science summary {cursor:pointer;color:#ffab73}
+.check-line,.source-row {display:flex;align-items:center;gap:9px;border-top:1px solid #293342}
+.check-line {padding:7px 0;justify-content:space-between;font-size:12px}
+.check-line span:last-child {text-align:right}
+.source-row div {margin-right:auto;flex:1;min-width:0}
+.analysis p,.source-row p {margin:6px 0}
+.risk {color:#ffb77d;font-size:14px}
+#planCheck {border-block:1px solid #303947;padding:14px 0}
+#planCheck h3 {font-size:16px}
+#planCheck .checks strong {font-size:14px}
+.mission-plan {overflow:auto;scrollbar-width:thin}
+.mission-plan>* {flex-shrink:0}
+.mission-plan #blueprint {max-height:none;overflow:visible}
+
+/* Pilot logbook, flight school and licensed releases */
+#hub {width:min(930px,95vw);min-height:min(680px,86dvh)}
+#hubNotice {padding:8px 24px;font-size:13px;background:#18202d;color:#c4cfe1}
+#hubNotice.test {color:#ffc296;background:#322319}
+#hubNav {display:flex;flex-wrap:wrap;padding:10px 18px 0;gap:4px}
+#hubNav .quiet {min-height:39px;padding:7px 13px}
+#hubNav [aria-current] {background:#ff88351a;color:#ffae73}
+#hubBody {overflow-wrap:anywhere}
+#hubBody:focus {outline:none}
+.hub-stack,.hub-card,.hub-field {display:flex;flex-direction:column;gap:14px;min-width:0}
+.hub-card {border:1px solid #303b4e;border-radius:15px;background:#0c111b;padding:18px;gap:10px}
+.hub-card>button:last-child {margin-top:auto}
+.hub-grid {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.hub-row,#awards {display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.hub-row canvas {width:116px;max-width:44%;height:72px;object-fit:contain;background:radial-gradient(ellipse,#28344b,transparent 70%);border-radius:10px}
+.hub-row>.small {flex:1 1 160px}
+.hub-row>.hub-field {flex:1 1 145px}
+.hub-field {gap:5px;color:#b7c5d9;font-size:13px;font-weight:500}
+.hub-field :is(input,select,textarea) {width:100%;min-width:0;color:white;border:1px solid #394455;background:#0a101b;border-radius:9px;font-size:15px;padding:11px}
+.hub-field textarea {min-height:100px;resize:vertical}
+.hub-row:has(.hub-field) {align-items:end}
+.hub-card h3 {font-size:19px}
+.hub-card .small {color:#bdc9db}
+.pilot {background:radial-gradient(ellipse at 100% 0,#293959,transparent 65%),#101828}
+.pilot-stats {flex:1 1 140px}
+.pilot progress {width:100%;accent-color:#ff893d;height:9px}
+.pilot .level {background:radial-gradient(circle at center,#17253d 61%,transparent 63%),conic-gradient(var(--orange) var(--progress),#38465d 0);width:62px;height:62px;display:grid;place-items:center;font-size:24px;font-weight:730;border-radius:50%}
+#awards .pilot {flex:1 1 320px}
+#awards h3 {font-size:18px}
+#awards>h3,#challengeBtn {color:#ffa567}
+#challengeBtn {min-height:35px;font-size:14px;padding-inline:6px}
+@media(prefers-reduced-motion:no-preference) {
+  #awards.earned>h3,.pilot .level {animation:earned .46s ease-out}
+  @keyframes earned {0% {opacity:.35;transform:translateY(5px) scale(.95)} 70% {transform:scale(1.04)}}
+}
+@media(min-width:901px) and (max-width:1350px) {
+  #steps {left:46%}
+  .top-inner nav {gap:4px}
+  .top-inner nav button {padding-inline:9px}
+}
+@media(max-width:1000px) {
+  .top-inner nav button {padding-inline:8px;gap:4px}
+  .top-inner nav i {display:none}
+}
+@media(max-width:640px) {
+  .hub-grid {grid-template-columns:1fr}
+  #hubNav {padding:6px 11px 0}
+  #hubNav .quiet {padding-inline:8px}
+  .hub-card {padding:14px}
+  #hubNotice {padding:7px 16px}
+  #challengeBtn {font-size:12px}
+}
+@media(max-width:430px) {
+  .top-inner nav button {font-size:12px;padding-inline:6px}
+  .top-inner .brand {font-size:17px}
+}
+@media(max-width:365px) {
+  .top-inner .brand {font-size:0;gap:0}
+}

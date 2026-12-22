@@ -121,13 +121,14 @@
         const spec={...SF.player.scene.spec,sound_enabled:SF.player.audio.enabled};
         SF.player.audio.set(spec.sound_enabled);
         SF.save('camera',spec.camera_default);
-        const session=await api('/api/sessions',{spec});
+        const session=await api('/api/sessions',{spec,...SF.product?.selection()});
         await open(session);
       });
     }finally{SF.starting=false;}
   }
   async function home(){
     if(SF.starting||!await switchAllowed())return;
+    SF.science.previous={};
     show('prompt');$('promptInput').focus({preventScroll:true});
   }
   Object.assign(SF,{show,progress,catalog,open,replay,switchAllowed});

@@ -21,6 +21,7 @@ import matplotlib.pyplot as plt  # noqa: E402
 import numpy as np  # noqa: E402
 from matplotlib.animation import FFMpegWriter  # noqa: E402
 from matplotlib.collections import LineCollection  # noqa: E402
+from matplotlib.colors import to_rgba  # noqa: E402
 from matplotlib.lines import Line2D  # noqa: E402
 from matplotlib.patches import Circle, Polygon, Rectangle  # noqa: E402
 
@@ -462,7 +463,7 @@ def _draw_frame(fig, ax, tracks: List[Track], idx: int, rng, scale, title, subti
             applied = np.array([f["applied"] for f in t.frames[: len(pts)]], dtype=float)
             mags = np.linalg.norm(applied[1:], axis=1) if len(applied) > 1 else np.zeros(0)
             intensity = np.clip(mags / 0.4, 0.0, 1.0)
-            colors = [(t.color, 0.14 + 0.74 * a) for a in intensity]
+            colors = [to_rgba(t.color, 0.14 + 0.74 * a) for a in intensity]
             ax.add_collection(LineCollection(segs, colors=colors, linewidths=2.2, capstyle="round", zorder=4))
 
     _draw_target(ax, project((0.0, 0.0, 0.0)), px_per_m)

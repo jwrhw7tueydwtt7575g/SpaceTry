@@ -11,8 +11,9 @@ python3 -m spaceforge_mvp.web.server --port 8000
 ```
 
 Open [the studio](http://127.0.0.1:8000). Keep the default loopback binding on a trusted machine.
-This single-process local app has no user accounts. Anyone who can reach the server can start
-a run, see saved prompts and replays, and delete runs.
+Accounts are optional locally. Guests share a workspace, including saved prompts and replays.
+Use **Explore → Account** for a personal logbook and [verified challenges](marketplace.md).
+Cloud training requires a verified account. See [deployment](deployment.md) for setup.
 
 1. **Describe.** Try “Dock a medium rocket with the station above Earth. Train for 24 attempts.”
    The local parser understands goals, spacecraft styles, numeric settings and phrases such as
@@ -29,6 +30,17 @@ a run, see saved prompts and replays, and delete runs.
 5. **Report.** Check how many flights met the goal, the rolling scores, common failures and
    the saved pilot's replay. Select an improvement and **Apply and retrain**. The new run has a
    separate report with a before-and-after comparison as long as its parent is still saved.
+
+## Review a flight plan
+
+Inspect the units, permitted ranges and origin of each setting before training. Lock values
+that should survive a new prompt. Preview shows the ideal speed budget, thrust-to-weight ratio,
+hazard exposure and the outcome of a seeded reference flight. A warning gives a reason to revise
+the settings or try the flight anyway. Compare the report's seed, model version and spec hash
+before interpreting changes across runs.
+
+For a Moon or Mars transfer the Earth departure and coast are estimates. Training begins at
+arrival. See the [equations and numerical checks](physics_validation.md) and [sources](research.md).
 
 ## What the simulator measures
 
@@ -124,6 +136,8 @@ npm install --prefix runs/studio-tools playwright@1.61.1 three@0.180.0 esbuild@0
 runs/studio-tools/node_modules/.bin/playwright install chromium
 export NODE_PATH="$PWD/runs/studio-tools/node_modules"
 node spaceforge_mvp/tests/studio_smoke.cjs
+# Starts a separate SQLite sandbox on port 18181
+node spaceforge_mvp/tests/product_smoke.cjs
 ```
 
 Set `CHROMIUM_PATH` to use a local Chromium executable. For hardware rendering on Linux

@@ -1,0 +1,5 @@
+apiVersion: v2
+name: spaceforge
+description: Verification workbench with externally managed PostgreSQL, Redis and S3 services
+version: 0.1.0
+type: application

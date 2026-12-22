@@ -140,7 +140,7 @@ class MissionEnv(gym.Env):
             )
             return float(phi)
         target = max(self.scene.target_altitude_m, 1.0)
-        v_circ_ref = body.circular_speed(target)
+        v_circ_ref = body.circular_speed(target) * math.sqrt(1+self.spec.target_eccentricity)
         phi = (
             -abs(alt - target) / target
             - 1.5 * abs(v_t - v_circ_ref) / v_circ_ref

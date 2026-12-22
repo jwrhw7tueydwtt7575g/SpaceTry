@@ -142,7 +142,7 @@ class FlightPolicy:
         v_t = float(o[2]) * self.v_scale
         r = max(self.body_radius + alt, 1.0)
         g = self.mu / (r * r)
-        vc = math.sqrt(self.mu / r)
+        vc = math.sqrt(self.mu * (1+self.scene.spec.target_eccentricity) / r)
         max_accel = float(o[16]) * 20.0
         pad_norm = float(o[12])
         return {

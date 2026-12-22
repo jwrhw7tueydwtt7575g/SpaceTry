@@ -178,7 +178,8 @@ class Clip:
 def _write_mp4(path: Path, clip: Clip, cancelled):
     from imageio_ffmpeg import write_frames
 
-    writer = write_frames(str(path), (W, H), fps=FPS, codec="libx264", quality=6,
+    size = (1280,720) if clip.hd else (W,H)
+    writer = write_frames(str(path), size, fps=FPS, codec="libx264", quality=6,
                           ffmpeg_timeout=12,
                           output_params=["-threads", "2", "-preset", "veryfast",
                                          "-movflags", "+faststart"])
@@ -187,7 +188,9 @@ def _write_mp4(path: Path, clip: Clip, cancelled):
         for i in range(6*FPS):
             if cancelled():
                 raise InterruptedError
-            writer.send(clip.render(min(1., i/(5.4*FPS))).tobytes())
+            image=clip.render(min(1., i/(5.4*FPS)))
+            if clip.hd:image=image.resize(size,Image.Resampling.LANCZOS)
+            writer.send(image.tobytes())
     finally:
         writer.close()
     with path.open("rb") as fp:
@@ -205,7 +208,7 @@ def _write_gif(path: Path, clip: Clip, cancelled):
     frames[0].save(path, save_all=True, append_images=frames[1:], loop=0, duration=170, optimize=False)
 
 
-def render_video(directory: Path, scene, episode, label: str, cancelled=lambda: False):
+def render_video(directory: Path, scene, episode, label: str, cancelled=lambda: False, hd=False):
     if directory.is_symlink():
         raise ValueError("Invalid video directory")
     directory.mkdir(parents=True, exist_ok=True)
@@ -213,6 +216,7 @@ def render_video(directory: Path, scene, episode, label: str, cancelled=lambda: 
     stem = f"attempt-{attempt}"
     thumb = f"{stem}.jpg"
     clip = Clip(scene, episode)
+    clip.hd=hd
     with tempfile.TemporaryDirectory(dir=directory, prefix=".encoding-") as work:
         folder = Path(work)
         clip.render(.58).save(folder / thumb, quality=87)
@@ -228,6 +232,6 @@ def render_video(directory: Path, scene, episode, label: str, cancelled=lambda: 
             mime = "image/gif"
         os.replace(folder / thumb, directory / thumb)
         os.replace(folder / filename, directory / filename)
-    return {"name": filename, "thumbnail": thumb, "mime_type": mime, "label": label,
+    return {"hd":bool(hd and mime=="video/mp4"),"name": filename, "thumbnail": thumb, "mime_type": mime, "label": label,
             "attempt": attempt, "success": episode["success"], "reward": episode["reward"],
             "outcome": episode["outcome_label"], "duration_s": 6 if mime == "video/mp4" else 6.12}

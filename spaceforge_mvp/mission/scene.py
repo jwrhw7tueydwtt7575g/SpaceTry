@@ -7,6 +7,7 @@ corridor and the public description sent to the browser.
 from __future__ import annotations
 
 import math
+from functools import cached_property
 from dataclasses import dataclass, field
 from typing import Any, Dict, List, Tuple
 
@@ -14,7 +15,7 @@ import numpy as np
 
 from .avatars import AVATARS
 from .docking import CAPTURE_M, MAX_SPEED, START
-from .bodies import ASTEROID_RADII_M, BODIES, ROCKETS, BodySpec, RocketSpec
+from .bodies import ASTEROID_RADII_M, BODIES, vehicle, BodySpec, RocketSpec
 from .params import MissionSpec, validate_spec
 from .physics import (
     STORM_END_FRACTION,
@@ -117,12 +118,18 @@ class MissionScene:
             "fuel_mass_kg": rocket.fuel_capacity_kg * fuel_mult,
         }
 
+    @cached_property
+    def analysis(self):
+        from .verification import evaluate
+        return evaluate(self)
+
     def public_dict(self) -> Dict[str, Any]:
         spec = self.spec
         body = self.body
         hazard = self.hazard_schedule
         landing_limits = dict(self.landing_limits)
         return {
+            **self.analysis,
             "mission": {
                 "summary": spec.summary_text(),
                 "mission_type": spec.mission_type,
@@ -326,7 +333,7 @@ def _build_asteroids(spec: MissionSpec, body: BodySpec, frames: List[Dict[str, A
 def build_scene(spec: MissionSpec) -> MissionScene:
     spec = validate_spec(spec)
     body = BODIES[spec.resolved_body()]
-    rocket = ROCKETS[spec.rocket_type]
+    rocket = vehicle(spec)
     kind = spec.resolved_kind()
     dt_sim = 0.25 if kind == "landing" else 1.0
     time_limit = spec.resolved_time_limit_s()

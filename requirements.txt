@@ -14,3 +14,13 @@ opencv-python-headless==4.10.0.84
 imageio-ffmpeg==0.6.0
 pillow>=10.2
 websockets>=12
+SQLAlchemy==2.0.36
+alembic==1.14.0
+bcrypt>=3.2.2,<5
+psycopg[binary]==3.2.6
+redis==5.2.1
+minio==7.2.15
+# Optional analysis extra only, install with pip install '.[analysis]'
+# spiceypy==6.0.0, sgp4==2.24, reportlab==4.4.4
+# Optional enterprise extra, pip install '.[enterprise]'
+# cryptography==48.0.1, PyJWT==2.15.1, signxml==4.5.1, pyotp==2.9.0

@@ -1,0 +1,266 @@
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: #f3f6fa;
+  color: #192f47;
+  font:
+    15px/1.5 system-ui,
+    sans-serif;
+}
+header,
+form,
+.bar,
+header a,
+nav {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+}
+header {
+  padding: 16px 4%;
+  background: #112b44;
+  color: white;
+}
+header a {
+  color: white;
+  font-size: 20px;
+  gap: 8px;
+  text-decoration: none;
+  font-weight: 700;
+}
+header strong {
+  margin-right: auto;
+  color: #89dfdf;
+}
+.layout {
+  display: grid;
+  grid-template-columns: 215px minmax(0, 1fr);
+  max-width: 1500px;
+  margin: auto;
+}
+main {
+  padding: 32px 4%;
+  min-width: 0;
+}
+nav {
+  align-content: start;
+  padding: 32px 12px;
+  gap: 4px;
+}
+nav button {
+  width: 100%;
+  text-align: left;
+  background: transparent;
+  color: #334c66;
+}
+nav [aria-current],
+button:hover {
+  background: #125361;
+  color: white;
+}
+h1,
+h2,
+p {
+  margin: 0 0 14px;
+}
+h1 {
+  letter-spacing: -0.8px;
+  font-size: 30px;
+}
+h2 {
+  font-size: 18px;
+}
+article,
+details,
+.scroll {
+  background: white;
+  border: 1px solid #d9e2ec;
+  border-radius: 10px;
+  padding: 20px;
+  margin: 14px 0;
+  overflow: auto;
+}
+summary {
+  font-weight: 650;
+  cursor: pointer;
+}
+details[open] summary {
+  margin-bottom: 15px;
+}
+input,
+textarea,
+select,
+button {
+  font: inherit;
+  max-width: 100%;
+  border: 1px solid #b5c6d5;
+  border-radius: 7px;
+  padding: 9px;
+  background: white;
+  color: #172d45;
+}
+button {
+  background: #006d70;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+  border: none;
+  padding: 10px 16px;
+}
+label {
+  display: grid;
+  min-width: 0;
+  gap: 4px;
+  font-size: 13px;
+  font-weight: 600;
+}
+input,
+textarea,
+select {
+  width: 100%;
+}
+select {
+  max-width: 300px;
+}
+form {
+  align-items: end;
+  margin: 12px 0;
+}
+textarea {
+  font: 14px/1.5 monospace;
+  min-height: 90px;
+}
+.wide {
+  flex-basis: 100%;
+}
+table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+}
+td,
+th {
+  border-bottom: 1px solid #e6ebef;
+  padding: 10px;
+  text-align: left;
+  max-width: 380px;
+  overflow-wrap: anywhere;
+}
+th {
+  color: #506780;
+}
+pre,
+code {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+#alert,
+.FAIL,
+.STALE {
+  color: #ab3332;
+}
+a,
+.PASS {
+  color: #006a68;
+}
+#notice:not(:empty),
+#alert:not(:empty) {
+  background: white;
+  padding: 14px;
+  margin-bottom: 14px;
+  overflow-wrap: anywhere;
+}
+footer {
+  padding: 26px 0;
+  color: #52677a;
+  font-size: 13px;
+}
+.stats {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(155px, 1fr));
+  gap: 12px;
+}
+.stats b {
+  font-size: 29px;
+  display: block;
+}
+@media (max-width: 780px) {
+  .layout {
+    display: block;
+  }
+  nav {
+    flex-wrap: nowrap;
+    overflow: auto;
+    padding: 10px;
+  }
+  nav button {
+    width: auto;
+    white-space: nowrap;
+  }
+  main {
+    padding: 16px;
+  }
+  header label {
+    max-width: 45%;
+  }
+  article,
+  details,
+  .scroll {
+    padding: 12px;
+  }
+}
+@media (max-width: 780px) {
+  .scroll table,
+  .scroll tbody,
+  .scroll tr {
+    display: block;
+  }
+  .scroll thead {
+    position: absolute;
+    clip-path: inset(50%);
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+  }
+  .scroll td {
+    display: grid;
+    grid-template-columns: 105px minmax(0, 1fr);
+    gap: 8px;
+    max-width: none;
+    padding: 10px 2px;
+  }
+  .scroll td:before {
+    content: attr(data-label);
+    font-weight: 600;
+    color: #506780;
+  }
+  .scroll tr + tr {
+    border-top: 2px solid #b5c6d5;
+    margin-top: 12px;
+  }
+  .scroll progress {
+    max-width: 100%;
+  }
+}
+fieldset {
+  min-width: 0;
+  border: 1px solid #b5c6d5;
+  border-radius: 7px;
+}
+fieldset label,
+label:has(input[type="checkbox"]) {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  overflow-wrap: anywhere;
+}
+input[type="checkbox"] {
+  width: auto;
+}
+:focus-visible {
+  outline: 3px solid #d28f26;
+  outline-offset: 3px;
+}

@@ -6,7 +6,7 @@ import binascii
 from io import BytesIO
 from typing import Literal
 
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Request
 from fastapi.responses import JSONResponse
 import numpy as np
 from PIL import Image
@@ -27,6 +27,7 @@ class LimitBodies:
         if scope["type"] != "http" or scope["method"] not in ("POST", "PUT", "PATCH"):
             return await self.app(scope, receive, send)
         limit = MAX_BYTES * 4 // 3 + 2048 if scope["path"] == "/api/vision/detect" else 65536
+        if scope["path"] == "/api/enterprise/v1/verify":limit = 8*1024*1024
         payload = bytearray()
         while True:
             message = await receive()
@@ -65,7 +66,7 @@ def model():
 
 
 @router.post("/detect")
-def detect(request: CameraFrame):
+def detect(request: CameraFrame, r: Request):
     if cv2 is None:
         raise HTTPException(503, "Vision unavailable")
     if bool(request.image_base64) == bool(request.image_jpeg_base64):
@@ -84,6 +85,10 @@ def detect(request: CameraFrame):
             if request.width not in (None, width) or request.height not in (None, height):
                 raise ValueError()
             header.verify()
+        queue=r.app.state.product.queue
+        if queue:
+            try:return queue.vision(data)
+            except RuntimeError:raise HTTPException(503,"Vision unavailable") from None
         frame = cv2.imdecode(np.frombuffer(data, dtype=np.uint8), cv2.IMREAD_COLOR | cv2.IMREAD_IGNORE_ORIENTATION)
         if frame is None or frame.shape[:2] != (height, width):
             raise ValueError()

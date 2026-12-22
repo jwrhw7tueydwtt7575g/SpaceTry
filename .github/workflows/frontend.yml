@@ -14,9 +14,7 @@ jobs:
         run: node spaceforge_mvp/viz/lab/sim.test.js
       - name: Syntax check
         run: |
-          node --check spaceforge_mvp/viz/lab/sim.js
-          node --check spaceforge_mvp/viz/lab/app.js
-          node --check spaceforge_mvp/viz/lab/policy.js
+          find spaceforge_mvp -type f \( -name '*.js' -o -name '*.cjs' \) -print0 | xargs -0 -n1 node --check
   dashboard:
     runs-on: ubuntu-latest
     steps:

@@ -473,10 +473,17 @@ def build_report(
     from .vision.detector import detector
     vision = detector().metadata()
     card = vision.get("model") or {}
+    analysis = scene.analysis
+    f = analysis["feasibility"]
+    final = final_replay.get("final", {}) if final_replay else {}
+    for suggestion in recommendations:
+        suggestion["evidence"] = (f"Δv margin {f['margin_mps']:+.0f} m/s · initial TWR {f['twr']:.2f} · "
+                                  f"replay fuel {final.get('fuel',0):.1%} · hull {final.get('health',0):.1%}")
+
     report: Dict[str, Any] = {
-        "schema_version": 2,
+        "schema_version": 3, **analysis, "provenance": spec.provenance,
         "vision": {"backend": vision["backend"], "classes": vision["classes"],
-                   "model": card.get("name"), "purpose": "Optional replay overlay. The pilot trains on telemetry."},
+                   "model": card.get("name"), "sha256": card.get("sha256"), "purpose": "Optional replay overlay. The pilot trains on telemetry."},
         "videos": [],
         "mission": {
             "summary": spec.summary_text(),

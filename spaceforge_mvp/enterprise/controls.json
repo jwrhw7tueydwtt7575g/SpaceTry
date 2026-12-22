@@ -1,0 +1,13 @@
+{
+  "status": "Controls implemented · external audit required",
+  "scope": "Engineering evidence for review. No SOC 2 report, ISO/IEC 27001 certification or flight certification is asserted.",
+  "controls": [
+    {"area":"Access","criteria":"CC6","annex":"A.5.15–18","implementation":"Role and tenant checks, expiring keys, optional TOTP, directory deactivation","evidence":"test_enterprise.py · test_boundary, test_sso, test_factor, test_tenant_scope_and_role_revocation","review":"Verify domain ownership, review access CSV and revoke unused accounts."},
+    {"area":"Integrity and monitoring","criteria":"CC7","annex":"A.8.15–16","implementation":"Append-only audit chain, signed digest option and package verification","evidence":"test_enterprise.py · test_package, test_boundary","review":"Archive chain heads independently, test alerts and review key custody."},
+    {"area":"Change control","criteria":"CC8","annex":"A.8.32","implementation":"Versioned baselines, stale result checks, regression suite and CI","evidence":"examples/verification_suite.py · test_replay_binding_and_gate","review":"Require independent change approval and preserve CI evidence."},
+    {"area":"Recovery","criteria":"A1","annex":"A.8.13","implementation":"SQLite and PostgreSQL restore drills","evidence":"compliance/readiness.py · compliance/postgres-drill.sh","review":"Restore volumes and objects in isolation. Measure recovery time and data loss."},
+    {"area":"Confidentiality","criteria":"C1","annex":"A.8.24","implementation":"Encrypted TOTP seeds, scoped downloads and retention worker","evidence":"test_enterprise.py · test_retention_and_export, test_package","review":"Verify TLS, disk and backup encryption, retention exceptions and key rotation."},
+    {"area":"Vulnerability management","criteria":"CC7","annex":"A.8.8","implementation":"Python inventory and optional offline vulnerability scanner","evidence":"compliance/readiness.py sbom and scan","review":"Supply a current vulnerability database, scan images and arrange independent testing."},
+    {"area":"Incident response","criteria":"CC7","annex":"A.5.24–28","implementation":"Documented response and disclosure procedure","evidence":"docs/security.md","review":"Assign an incident lead and contacts, exercise the procedure and retain outcomes."}
+  ]
+}

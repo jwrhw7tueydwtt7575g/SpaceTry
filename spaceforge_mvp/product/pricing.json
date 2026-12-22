@@ -1,0 +1,17 @@
+{
+  "currency":"INR",
+  "commission_bps":2500,
+  "plans":{
+    "free":{"episodes":60,"exports":2,"hd":false,"priority":false,"commercial":false,"cloud_runs":3},
+    "plus":{"episodes":180,"exports":20,"hd":true,"priority":true,"commercial":false,"cloud_runs":50},
+    "studio":{"episodes":300,"exports":100,"hd":true,"priority":true,"commercial":true,"cloud_runs":250}
+  },
+  "products":{
+    "plus-month":{"amount":39900,"plan":"plus","days":30},
+    "plus-year":{"amount":399000,"plan":"plus","days":365},
+    "studio-month":{"amount":129900,"plan":"studio","days":30},
+    "studio-year":{"amount":1299000,"plan":"studio","days":365},
+    "credits-100":{"amount":19900,"credits":100}
+  },
+  "meters":{"llm_parse":1,"extra_attempt":1,"hd_video":5,"cloud_run":10}
+}

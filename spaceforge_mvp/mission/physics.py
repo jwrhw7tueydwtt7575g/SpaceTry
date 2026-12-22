@@ -22,7 +22,8 @@ from typing import Any, Dict, List, Optional, Tuple
 import numpy as np
 
 from . import docking
-from .bodies import ROCKETS, BodySpec, RocketSpec
+from .transfer import transfer, pressure_acceleration
+from .bodies import vehicle, earth_density, BodySpec, RocketSpec
 from .params import DesignMods, HazardsConfig, MissionSpec
 
 DIFFICULTY_FACTOR = {"easy": 0.6, "normal": 1.0, "hard": 1.5}
@@ -67,7 +68,7 @@ class MissionSim:
     def __init__(self, spec: MissionSpec, body: BodySpec, nominal_time: float = 0.0):
         self.spec = spec
         self.body = body
-        self.rocket: RocketSpec = ROCKETS[spec.rocket_type]
+        self.rocket: RocketSpec = vehicle(spec)
         self.mods: DesignMods = spec.mods
         self.hazards: HazardsConfig = spec.hazards
         self.kind = spec.resolved_kind()
@@ -100,6 +101,7 @@ class MissionSim:
         self.engine_failed = False
         self.storm_active = False
         self.sensor_failed = False
+        self.wind_enabled = self.leaking = False
         self.wind_active = False
         self.health = 1.0
         self.events: List[Dict[str, Any]] = []
@@ -128,7 +130,8 @@ class MissionSim:
             self.pos = np.array([body.radius_m + alt, 0.0], dtype=np.float64)
             v_circ = math.sqrt(body.mu_m3_s2 / (body.radius_m + alt))
             r_hat, t_hat, _ = local_frame(self.pos)
-            self.vel = (1.18 * v_circ) * t_hat
+            speed = transfer(body,alt)["arrival_mps"] if spec.arrival_profile=="earth_transfer" else 1.18*v_circ
+            self.vel = speed * t_hat
             self.tilt = 0.0
         else:
             # launch: resting on the pad at the top of the body
@@ -265,7 +268,8 @@ class MissionSim:
         if b.atmosphere_rho0 <= 0.0 or altitude_m >= b.atmosphere_cutoff_m:
             return 0.0, 0.0
         height = max(0.0, altitude_m)
-        density = b.atmosphere_rho0 * math.exp(-height / b.atmosphere_scale_height_m)
+        density = (earth_density(height) if b.key == "earth" else
+                   b.atmosphere_rho0 * math.exp(-height / b.atmosphere_scale_height_m))
         ratio = density / b.atmosphere_rho0
         return density, ratio
 
@@ -273,7 +277,11 @@ class MissionSim:
     def _attitude_step(self, dt: float, desired_tilt: float) -> None:
         err = wrap_pi(desired_tilt - self.tilt)
         kp, kd = 7.0, 4.2
-        alpha_max = 4.5
+        # Uniform cylinder about a transverse axis. Actuator sizing is an assumption.
+        length = self.rocket.length_m * (self.rocket.stage_count-self.stage)/self.rocket.stage_count
+        self.inertia = self.mass_kg * (length**2 + .75*self.rocket.diameter_m**2) / 12.
+        max_torque = self.inertia * 4.5
+        alpha_max = max_torque / self.inertia
         omega_max = 1.9
         alpha = kp * err - kd * self.omega
         alpha = max(-alpha_max, min(alpha_max, alpha))
@@ -282,6 +290,7 @@ class MissionSim:
         for _ in range(sub):
             err = wrap_pi(desired_tilt - self.tilt)
             alpha = max(-alpha_max, min(alpha_max, kp * err - kd * self.omega))
+            self.torque_nm = self.inertia * alpha
             self.omega = max(-omega_max, min(omega_max, self.omega + alpha * h))
             self.tilt = wrap_pi(self.tilt + self.omega * h)
 
@@ -304,16 +313,15 @@ class MissionSim:
         density, ratio = self._atmosphere(alt)
         if density > 0.0:
             v_air = vel.copy()
-            if self.wind_enabled:
+            if self.wind_enabled and alt<35000.:
                 gust = 2.4 * self.diff_factor * ratio * math.sin(2.0 * math.pi * t / 17.0)
                 v_air = v_air - (gust * 35.0) * t_hat
             speed = float(np.linalg.norm(v_air))
             if speed > 1e-9:
                 drag_mag = 0.5 * density * self.rocket.drag_area_m2 * speed * speed / max(mass, 1.0)
                 accel = accel - (drag_mag / speed) * v_air
-        if self.wind_enabled and alt < 35_000.0 and ratio > 0.0 and not self.on_pad:
-            gust = 2.4 * self.diff_factor * ratio * math.sin(2.0 * math.pi * t / 17.0 + 0.8)
-            accel = accel + gust * t_hat
+        if self.spec.solar_pressure and alt>=self.body.atmosphere_cutoff_m:
+            accel[0] += pressure_acceleration(self.body,self.rocket.diameter_m,mass)
         return accel
 
     # ------------------------------------------------------------------ step
@@ -339,6 +347,11 @@ class MissionSim:
             thrust_n = throttle * stage.thrust_n * self.engine_efficiency()
         else:
             thrust_n = 0.0
+        if thrust_n:
+            # Limit impulse to the mass in this stage, including a fractional final burn.
+            fraction = min(1., self.fuel[self.stage] * stage.exhaust_velocity_mps / (thrust_n * dt))
+            throttle *= fraction
+            thrust_n *= fraction
         self.throttle = throttle
         self.thrust_n = thrust_n
 
@@ -359,6 +372,7 @@ class MissionSim:
             self.events.append({"t": round(self.time, 2), "type": "liftoff", "label": "Liftoff"})
 
         mass = self.mass_kg
+        mdot = thrust_n / stage.exhaust_velocity_mps if thrust_n else 0.
         pos0 = self.pos.copy()
         vel0 = self.vel.copy()
         tilt = self.tilt
@@ -371,20 +385,22 @@ class MissionSim:
         pos, vel = pos0, vel0
         for index in range(sub):
             ts = t0 + index * h
-            # RK4 translation with mass held at the step value
-            k1v = self._accel(pos, vel, mass, ts, throttle, tilt)
+            # Constant mass flow over a command interval, evaluated at each RK node.
+            m = mass - mdot * index * h
+            mid = m - mdot * h / 2
+            k1v = self._accel(pos, vel, m, ts, throttle, tilt)
             k1p = vel
-            k2v = self._accel(pos + 0.5 * h * k1p, vel + 0.5 * h * k1v, mass, ts + 0.5 * h, throttle, tilt)
+            k2v = self._accel(pos + 0.5 * h * k1p, vel + 0.5 * h * k1v, mid, ts + 0.5 * h, throttle, tilt)
             k2p = vel + 0.5 * h * k1v
-            k3v = self._accel(pos + 0.5 * h * k2p, vel + 0.5 * h * k2v, mass, ts + 0.5 * h, throttle, tilt)
+            k3v = self._accel(pos + 0.5 * h * k2p, vel + 0.5 * h * k2v, mid, ts + 0.5 * h, throttle, tilt)
             k3p = vel + 0.5 * h * k2v
-            k4v = self._accel(pos + h * k3p, vel + h * k3v, mass, ts + h, throttle, tilt)
+            k4v = self._accel(pos + h * k3p, vel + h * k3v, m - mdot*h, ts + h, throttle, tilt)
             k4p = vel + h * k3v
             pos = pos + (h / 6.0) * (k1p + 2.0 * k2p + 2.0 * k3p + k4p)
             vel = vel + (h / 6.0) * (k1v + 2.0 * k2v + 2.0 * k3v + k4v)
 
-        self._burn_fuel(thrust_n, dt)
         self.time += dt
+        self._burn_fuel(thrust_n, dt)
         self._post_time_hazards(dt)
         self._apply_solar_damage(dt)
 
@@ -611,7 +627,7 @@ def reference_action(sim: MissionSim, t: float = 0.0) -> Tuple[np.ndarray, bool]
     r_hat, t_hat, r = local_frame(sim.pos)
     alt = r - body.radius_m
     v_r, v_t = sim.local_components()
-    v_circ = sim.orbital_speed()
+    v_circ = sim.orbital_speed() * math.sqrt(1+sim.spec.target_eccentricity)
     target_alt = max(sim.target_altitude_m, 60_000.0)
 
     if sim.on_pad:
@@ -679,8 +695,8 @@ def orbit_achieved(sim: MissionSim) -> bool:
     return bool(
         orb["periapsis_m"] >= min_safe
         and orb["apoapsis_m"] == orb["apoapsis_m"]
-        and orb["e"] <= 0.08
-        and abs(sim.altitude_m - target_alt) <= 0.5 * target_alt
+        and abs(orb["e"] - sim.spec.target_eccentricity) <= (.08 if not sim.spec.target_eccentricity else .025)
+        and abs((orb["periapsis_m"] if sim.spec.target_eccentricity else sim.altitude_m) - target_alt) <= (0.1 if sim.spec.target_eccentricity else 0.5) * target_alt
     )
 
 

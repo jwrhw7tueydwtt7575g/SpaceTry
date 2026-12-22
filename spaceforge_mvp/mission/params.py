@@ -8,6 +8,7 @@ from __future__ import annotations
 
 from dataclasses import asdict, dataclass, field
 from typing import Any, Dict, List, Mapping, Optional
+from .provenance import SCHEMA, describe
 from .avatars import AVATARS, DEFAULTS, livery
 
 
@@ -157,6 +158,12 @@ class MissionSpec:
     rocket_livery: Dict[str, str] = field(default_factory=dict)
     camera_default: str = "chase"
     sound_enabled: bool = False
+    schema_version: int = SCHEMA
+    arrival_profile: str = "local"
+    solar_pressure: bool = False
+    engine_profile: str = "design"
+    target_eccentricity: float = 0.
+    provenance: Dict[str, Dict[str, Any]] = field(default_factory=dict)
 
     # ------------------------------------------------------------ serialization
     def to_dict(self) -> Dict[str, Any]:
@@ -184,6 +191,12 @@ class MissionSpec:
             "rocket_livery": dict(self.rocket_livery),
             "camera_default": self.camera_default,
             "sound_enabled": self.sound_enabled,
+            "schema_version": self.schema_version,
+            "engine_profile": self.engine_profile,
+            "arrival_profile": self.arrival_profile,
+            "solar_pressure": self.solar_pressure,
+            "target_eccentricity": self.target_eccentricity,
+            "provenance": self.provenance,
         }
 
     @classmethod
@@ -221,6 +234,12 @@ class MissionSpec:
             rocket_livery=livery(data.get("rocket_livery") or {}),
             camera_default=data.get("camera_default", "chase"),
             sound_enabled=data.get("sound_enabled") is True,
+            schema_version=int(data.get("schema_version", 1)),
+            target_eccentricity=_number(data.get("target_eccentricity"), 0),
+            arrival_profile=data.get("arrival_profile","local"),
+            solar_pressure=data.get("solar_pressure") is True,
+            engine_profile=data.get("engine_profile","design"),
+            provenance=data.get("provenance") or {},
         )
 
     # ----------------------------------------------------------------- defaults
@@ -392,7 +411,19 @@ def validate_spec(spec: MissionSpec) -> MissionSpec:
     spec.mods.fuel_capacity_mult = float(max(1.0, min(1.6, spec.mods.fuel_capacity_mult)))
     spec.mods.thrust_mult = float(max(1.0, min(1.6, spec.mods.thrust_mult)))
     spec.mods.hull_mult = float(max(1.0, min(2.5, spec.mods.hull_mult)))
+    if spec.schema_version not in (1, 2, SCHEMA) or not isinstance(spec.provenance, dict):
+        raise ValueError("Unsupported mission schema")
+    spec.schema_version = SCHEMA
+    if spec.arrival_profile not in ("local","earth_transfer"):
+        raise ValueError("Unknown arrival profile")
+    if spec.goal_type!="orbit_insertion" or spec.target not in ("moon","mars"):
+        spec.arrival_profile="local"
+    if spec.goal_type=="docking":spec.solar_pressure=False
+    if spec.engine_profile not in ("design", "rs25"):
+        raise ValueError("Unknown propulsion profile")
+    spec.target_eccentricity = min(.25, max(0., _number(spec.target_eccentricity, 0))) if spec.goal_type in ("orbit", "orbit_insertion") else 0.
     spec.seed = min(2**32 - 1, max(0, int(spec.seed)))
+    describe(spec, default="Mission preset")
     return spec
 
 

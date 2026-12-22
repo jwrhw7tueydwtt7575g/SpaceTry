@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import argparse
+import shlex
+import sys
 from datetime import datetime, timezone
 import hashlib
 import itertools
@@ -187,7 +189,8 @@ def train(args):
     torch.onnx.export(model, torch.zeros(1, 3, SIZE, SIZE), str(path), input_names=["rgb"],
                       output_names=["grid"], opset_version=12, dynamo=False)
     validation_seed = args.seed + 1_000_000
-    card = {"name": "SpaceForge Grid-16", "architecture": "anchor-free YOLO-style CNN",
+    card = {"training_command":shlex.join(["python3","-m","spaceforge_mvp.mission.vision.train_detector",*sys.argv[1:]]),
+            "name": "SpaceForge Grid-16", "architecture": "anchor-free YOLO-style CNN",
             "date": datetime.now(timezone.utc).date().isoformat(),
             "sha256": hashlib.sha256(path.read_bytes()).hexdigest(),
             "input": [1, 3, SIZE, SIZE], "classes": CLASSES, "stride": STRIDE,

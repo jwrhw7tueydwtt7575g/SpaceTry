@@ -13,7 +13,7 @@ import asyncio
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
-from fastapi import FastAPI, HTTPException, WebSocket, WebSocketDisconnect
+from fastapi import FastAPI, HTTPException, Request, WebSocket, WebSocketDisconnect
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
@@ -24,6 +24,9 @@ from spaceforge_mvp.mission.params import MissionSpec, validate_spec
 from spaceforge_mvp.mission.sessions import SessionManager
 from spaceforge_mvp.mission.avatars import DESIGNS
 from spaceforge_mvp.mission.scene import build_scene
+from spaceforge_mvp.product.service import Product, require
+from spaceforge_mvp.product.db import Database, runs
+from spaceforge_mvp.product import campaign
 from .vision import LimitBodies, router as vision_router
 
 STATIC_DIR = Path(__file__).resolve().parent / "static"
@@ -32,11 +35,17 @@ STATIC_DIR = Path(__file__).resolve().parent / "static"
 class ParseRequest(BaseModel):
     prompt: str = Field(max_length=4000)
     offline: bool = False
+    spend: bool = False
+    previous: MissionSpec | None = None
+    locked: List[str] = Field(default_factory=list, max_length=32)
 
 
 class SessionRequest(BaseModel):
     model_config = ConfigDict(allow_inf_nan=False)
     spec: MissionSpec
+    challenge: str = Field("",max_length=64)
+    listing: str = Field("",max_length=40)
+    spend: bool = False
 
     @field_validator("spec", mode="before")
     @classmethod
@@ -45,6 +54,7 @@ class SessionRequest(BaseModel):
         if not isinstance(value, dict):
             return value
         data = dict(value)
+        data.setdefault("provenance",{k: {"source":"User"} for k in data})
         for key in ("hazards", "mods", "rocket_livery", "hazard_timeline", "assumptions", "improvements"):
             if data.get(key) is None:
                 data.pop(key, None)
@@ -68,6 +78,7 @@ class SessionRequest(BaseModel):
 
 
 class ImprovementsRequest(BaseModel):
+    spend: bool = False
     ids: List[str] = Field(max_length=12)
 
 
@@ -75,11 +86,25 @@ class ReplayRequest(BaseModel):
     seed: int = Field(default=1, ge=0, le=2**32 - 1)
 
 
-def create_app(manager: Optional[SessionManager] = None) -> FastAPI:
+def create_app(manager: Optional[SessionManager] = None, product=None) -> FastAPI:
     app = FastAPI(title="SpaceForge Mission Studio", version="1.0")
+    product=product or Product(Database("sqlite://") if manager else None)
     mgr = manager or SessionManager()
+    product.install(app,mgr)
+    mgr.remote = product.queue
+    @app.get("/ready")
+    def ready():
+        from sqlalchemy import select
+        with product.db.tx() as c:c.execute(select(runs.c.id).limit(1))
+        if product.queue:product.queue.ready()
+        return {"ready":True}
+
     app.add_middleware(LimitBodies)
     app.include_router(vision_router)
+    from spaceforge_mvp.analysis.api import install
+    install(app)
+    from spaceforge_mvp import enterprise
+    enterprise.install(app, product)
 
     @app.exception_handler(RequestValidationError)
     async def invalid_body(_, exc):
@@ -100,18 +125,41 @@ def create_app(manager: Optional[SessionManager] = None) -> FastAPI:
         return {"ok": True, "llm_configured": bool(cfg.get("api_key"))}
 
     @app.post("/api/parse")
-    async def parse(request: ParseRequest) -> Dict[str, Any]:
+    async def parse(request: ParseRequest, r: Request) -> Dict[str, Any]:
         prompt = (request.prompt or "").strip()
         if not prompt:
             raise HTTPException(status_code=400, detail="Please describe a mission first.")
         try:
-            if request.offline:
-                return await asyncio.to_thread(parse_prompt, prompt, offline=True)
-            return await asyncio.to_thread(parse_prompt, prompt)
+            if product.cloud and not request.offline and _llm_config().get("api_key"):
+                owner=require(r)
+                with product.db.tx() as c: product.meter(c,owner,"llm_parse",1,request.spend)
+            parsed = await asyncio.to_thread(parse_prompt, prompt, **({"offline": True} if request.offline else {}))
+            if request.locked:
+                if not request.previous:
+                    raise ValueError("Missing locked values")
+                old = validate_spec(request.previous).to_dict()
+                data = parsed["params"]
+                for key in request.locked:
+                    if key not in old or key in ("assumptions", "improvements", "mods", "prompt", "provenance", "schema_version"):
+                        raise ValueError("Invalid lock")
+                    data[key] = old[key]
+                    data["provenance"][key] = {"source": "User-locked"}
+                merged = validate_spec(MissionSpec.from_dict(data))
+                parsed.update(params=merged.to_dict(), summary=merged.summary_text())
+                if any(parsed["params"][k] != old[k] for k in request.locked):
+                    raise HTTPException(409, "The new goal conflicts with locked settings. Unlock them or change the prompt.")
+            return parsed
+        except HTTPException:
+            raise
         except ValueError:
             raise HTTPException(status_code=400, detail="Please check your mission description.") from None
         except Exception:
             raise HTTPException(status_code=500, detail="Could not read the mission. Please try again.") from None
+
+    @app.get("/api/physics")
+    def physics():
+        from spaceforge_mvp.mission.verification import benchmarks
+        return benchmarks()
 
     @app.get("/api/avatars")
     def avatars():
@@ -122,15 +170,24 @@ def create_app(manager: Optional[SessionManager] = None) -> FastAPI:
         return build_scene(request.validated()).public_dict()
 
     @app.post("/api/sessions")
-    def create_session(request: SessionRequest) -> Dict[str, Any]:
+    def create_session(request: SessionRequest,r:Request) -> Dict[str, Any]:
         try:
-            return mgr.create_session(request.validated()).snapshot()
+            spec=request.validated()
+            if request.challenge:
+                from spaceforge_mvp.mission.provenance import flight_hash
+                challenge=campaign.catalog(campaign.today()).get(request.challenge)
+                if not challenge or challenge["flight_hash"]!=flight_hash(spec):request.challenge=""
+            with product.db.tx() as c:
+                product.authorize(c,r.state.owner,spec,request.listing,request.spend)
+                session=mgr.create_session(spec)
+                product.register(c,r.state.owner,session,request.challenge,request.listing)
+            return session.snapshot()
         except RuntimeError as exc:
             raise HTTPException(429, detail=str(exc)) from None
 
     @app.get("/api/sessions")
-    def list_sessions() -> Dict[str, Any]:
-        return {"sessions": mgr.list_sessions()}
+    def list_sessions(r:Request) -> Dict[str, Any]:
+        return {"sessions": product.visible(r.state.owner,mgr.list_sessions())}
 
     @app.get("/api/sessions/{session_id}")
     def get_session(session_id: str) -> Dict[str, Any]:
@@ -152,7 +209,8 @@ def create_app(manager: Optional[SessionManager] = None) -> FastAPI:
             session = mgr.get(session_id)
         except KeyError:
             raise HTTPException(404, "Run not found") from None
-        session.cancel()
+        if product.queue:product.queue.cancel(session_id)
+        else:session.cancel()
         if session._thread:
             session._thread.join(3.)
         return session.snapshot()
@@ -160,7 +218,10 @@ def create_app(manager: Optional[SessionManager] = None) -> FastAPI:
     @app.delete("/api/sessions/{session_id}")
     def delete_session(session_id: str):
         try:
-            mgr.delete(session_id)
+            with product.db.tx() as c:
+                mgr.delete(session_id)
+                c.execute(runs.delete().where(runs.c.id==session_id))
+                if product.queue:product.queue.enqueue(c,"purge",dict(run=session_id))
         except KeyError:
             raise HTTPException(404, "Run not found") from None
         except ValueError as exc:
@@ -177,15 +238,51 @@ def create_app(manager: Optional[SessionManager] = None) -> FastAPI:
             raise HTTPException(404, "Run not found") from None
 
     @app.post("/api/sessions/{session_id}/episodes/{attempt}/video")
-    def export_attempt(session_id: str, attempt: int):
+    def export_attempt(session_id: str, attempt: int,r:Request,hd:bool=False,spend:bool=False):
         try:
-            return mgr.get(session_id).video_for(attempt)
+            if not product.queue:return mgr.get(session_id).video_for(attempt,hd=hd)
+            from spaceforge_mvp.product import db as d
+            from spaceforge_mvp.product.service import plan,check
+            import time
+            session=mgr.get(session_id)
+            check(not session.is_running() and 1<=attempt<=len(session.episodes),409,"Choose a completed attempt.")
+            current=next((v for v in session.videos if v["attempt"]==attempt),None)
+            if current and (not hd or current.get("hd")):return current
+            owner=require(r)
+            with product.db.tx() as c:
+                limits=product.pricing["plans"][plan(c,owner)]
+                check(current or len(session.videos)<limits["exports"],409,"Video limit reached for this run.")
+                if hd and not limits["hd"]:product.meter(c,owner,"hd_video",1,spend)
+                product.meter(c,owner,"video_request",1)
+                job=product.queue.enqueue(c,"video",dict(run=session_id,attempt=attempt,hd=hd),priority=limits["priority"])
+            for _ in range(180):
+                time.sleep(.25)
+                with product.db.tx() as c:state=d.get(c,d.jobs,job)["state"]
+                if state=="error":raise HTTPException(503,"Export failed.")
+                if state=="done":
+                    return next(v for v in mgr.get(session_id).videos if v["attempt"]==attempt)
+            raise HTTPException(503,"Export queued. Check Saved runs shortly.")
         except KeyError:
             raise HTTPException(404, "No recorded frames for this attempt.") from None
         except ValueError:
             raise HTTPException(409, "This attempt cannot be exported yet.") from None
         except (OSError, RuntimeError):
             raise HTTPException(503, "Video could not be saved. Try recording in the browser.") from None
+
+    @app.get("/api/sessions/{session_id}/archive/{name}")
+    def archive(session_id:str,name:str):
+        from spaceforge_mvp.product import db as d
+        from fastapi.responses import StreamingResponse
+        if not product.queue:raise HTTPException(404)
+        with product.db.tx() as c:entry=d.get(c,d.videos,session_id+"/"+name)
+        if not entry or entry["run"]!=session_id or entry["name"]!=name:raise HTTPException(404)
+        def data():
+            obj=product.queue.s3.get_object(product.queue.bucket,entry["object_key"])
+            try:yield from obj.stream(65536)
+            finally:
+                obj.close()
+                obj.release_conn()
+        return StreamingResponse(data(),media_type="application/octet-stream")
 
     @app.get("/api/sessions/{session_id}/videos/{name}")
     def get_video(session_id: str, name: str):
@@ -198,11 +295,16 @@ def create_app(manager: Optional[SessionManager] = None) -> FastAPI:
                             content_disposition_type="inline", headers={"X-Content-Type-Options": "nosniff"})
 
     @app.post("/api/sessions/{session_id}/improvements")
-    def apply_improvements(session_id: str, request: ImprovementsRequest) -> Dict[str, Any]:
+    def apply_improvements(session_id: str, request: ImprovementsRequest,r:Request) -> Dict[str, Any]:
         if not request.ids:
             raise HTTPException(status_code=400, detail="Choose at least one improvement.")
         try:
-            child = mgr.apply_improvements(session_id, request.ids)
+            from spaceforge_mvp.product.db import get
+            with product.db.tx() as c:
+                listing=(get(c,runs,session_id) or {}).get("listing","")
+                product.authorize(c,r.state.owner,mgr.get(session_id).spec,listing,request.spend)
+                child = mgr.apply_improvements(session_id, request.ids)
+                product.register(c,r.state.owner,child,listing=listing)
         except KeyError:
             raise HTTPException(status_code=404, detail="Run not found") from None
         except ValueError as exc:
@@ -212,8 +314,8 @@ def create_app(manager: Optional[SessionManager] = None) -> FastAPI:
         return child.snapshot()
 
     @app.get("/api/models")
-    def list_models() -> Dict[str, Any]:
-        return {"models": mgr.list_models()}
+    def list_models(r:Request) -> Dict[str, Any]:
+        return {"models": product.visible(r.state.owner,mgr.list_models())}
 
     @app.post("/api/models/{model_id}/replay")
     async def replay_model(model_id: str, request: Optional[ReplayRequest] = None) -> Dict[str, Any]:
@@ -225,6 +327,12 @@ def create_app(manager: Optional[SessionManager] = None) -> FastAPI:
 
     @app.websocket("/api/sessions/{session_id}/stream")
     async def stream(websocket: WebSocket, session_id: str) -> None:
+        await asyncio.to_thread(product.authenticate,websocket)
+        with product.db.tx() as c:
+            allowed=product.origin_ok(websocket) and product.owns(c,websocket.state.owner,session_id)
+        if not allowed:
+            await websocket.close(code=4404)
+            return
         try:
             session = mgr.get(session_id)
         except KeyError:
@@ -236,6 +344,15 @@ def create_app(manager: Optional[SessionManager] = None) -> FastAPI:
             snapshot = session.snapshot()
             await websocket.send_json({"type": "hello", "snapshot": snapshot})
             if snapshot["status"] in ("complete", "error", "cancelled"):
+                await websocket.close()
+                return
+            if product.queue:
+                while session.is_running():
+                    await asyncio.sleep(.4)
+                    updated=await asyncio.to_thread(mgr.get,session_id)
+                    if updated.updated_at!=session.updated_at or updated.status!=session.status:
+                        await websocket.send_json({"type":"hello","snapshot":updated.snapshot()})
+                    session=updated
                 await websocket.close()
                 return
             while True:
@@ -274,7 +391,7 @@ def main() -> None:
     parser.add_argument("--port", type=int, default=8000)
     args = parser.parse_args()
     print(f"SpaceForge Mission Studio: http://{args.host}:{args.port}")
-    uvicorn.run(app, host=args.host, port=args.port, log_level="info")
+    uvicorn.run(app, host=args.host, port=args.port, log_level="info", access_log=False)
 
 
 if __name__ == "__main__":

@@ -56,6 +56,7 @@
     const rows=items.map(item=>{
       const text=el('span'),row=el('label','change');
       text.append(el('b','',item.title),el('span','small',item.reason),el('span','change-desc',item.summary));
+      if(item.evidence)text.append(el('span','small',item.evidence));
       const input=el('input');input.type='checkbox';input.value=item.id;
       input.onchange=()=>button.disabled=!$('improveList').querySelector('input:checked');
       row.append(input,text);return row;
@@ -89,6 +90,8 @@
     const {scene,report}=run;
     const stats=report.final_performance;
     SF.show('report');
+    SF.science.show($('verification'),report);
+    SF.product?.debrief(run);
     SFCraft.thumbnail(scene.avatar,$('reportCraft'));
     label('reportTitle',scene.body.name+' · '+titleCase(run.spec.goal_type));
     label('reportName',scene.avatar.name+'  /  '+titleCase(run.spec.rocket_type));

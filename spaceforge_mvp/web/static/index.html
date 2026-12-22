@@ -8,6 +8,7 @@
   <title>SpaceForge · Mission Studio</title>
   <link rel="icon" href="/static/mark.svg">
   <link rel="stylesheet" href="/static/styles.css">
+  <link rel="stylesheet" href="/static/analysis.css">
   <link rel="preload" href="/static/horizon.webp" as="image">
 </head>
 <body data-view="prompt">
@@ -24,6 +25,8 @@
       <li><b>4</b>Report</li>
     </ol>
     <nav aria-label="Studio tools">
+      <button class="quiet" id="analysisBtn" aria-haspopup="dialog">Analysis</button>
+      <button class="quiet" id="hubBtn" aria-haspopup="dialog">Explore</button>
       <button class="quiet" id="guideBtn" aria-haspopup="dialog"><i data-icon="book"></i>Guide</button>
       <button class="secondary" id="savedBtn" aria-haspopup="dialog"><i data-icon="folder"></i>Saved runs</button>
     </nav>
@@ -34,7 +37,7 @@
     <div class="sky-art"></div>
     <div class="home-shell">
       <div class="intro">
-        <p class="kicker">Mission Studio</p>
+        <p class="kicker">Mission Studio <a id="workspaceLink" hidden href="/static/enterprise.html" style="color:inherit">· Verification workspaces ↗</a></p>
         <h1 id="headline">Design a mission.<br><em>Train an AI pilot.</em></h1>
         <p class="lede">Describe your space mission in plain language. Watch your AI pilot learn to fly it in a live 3D simulation.</p>
         <form id="promptForm" class="prompt-box">
@@ -49,7 +52,7 @@
         <div id="promptError" class="notice" role="alert" hidden></div>
       </div>
       <section class="templates" aria-labelledby="templateTitle">
-        <div class="section-head"><h2 id="templateTitle">Quick starts</h2><span class="rule"></span></div>
+        <div class="section-head"><h2 id="templateTitle">Quick starts</h2><span class="rule"></span><button class="quiet" id="challengeBtn">Challenges &amp; store<i data-icon="diagonal"></i></button></div>
         <div class="destinations">
           <button class="destination earth" data-example="Launch a sleek white medium rocket into a 200 km orbit around Earth. Dodge two asteroid fields and train for 36 attempts.">
             <span><b>Earth orbit</b><small>Thread two asteroid fields</small></span><i data-icon="diagonal"></i>
@@ -65,7 +68,7 @@
           </button>
         </div>
       </section>
-      <div class="home-foot"><span id="llmStatus" class="status-dot">Checking parser</span><span>Flights and saved runs stay on this device</span></div>
+      <div class="home-foot"><span id="llmStatus" class="status-dot">Checking parser</span><span id="saveMode">Local studio</span></div>
     </div>
   </section>
 
@@ -128,9 +131,15 @@
             <label>Fuel (%)<input type="number" id="fuel" min="10" max="100" step="any" required></label>
             <label>Payload (kg)<span data-tip="The cargo carried by your rocket. A heavier payload takes more fuel to accelerate."></span><input type="number" id="payload" min="0" max="5000" step="any" required></label>
             <label>Time limit (s)<span data-tip="Simulated seconds available for each attempt. The replay can run much faster."></span><input type="number" min="15" max="1200" step="any" id="limit" required></label>
+            <label id="arrivalSetting">Arrival model<select id="arrival"><option value="local">Local approach</option><option value="earth_transfer">Transfer from Earth</option></select></label>
+            <label id="pressureSetting">Sunlight pressure<select id="pressure"><option value="off">Off</option><option value="on">Always illuminated</option></select></label>
+            <label id="eccSetting">Orbit eccentricity<span data-tip="Zero is circular. Higher values stretch the orbit. The target altitude is the desired low point."></span><input id="ecc" type="number" min="0" max="0.25" step="any" required></label>
+            <label>First-stage propulsion<select id="engineProfile"><option value="design">Design estimate</option><option value="rs25">RS-25 altitude study</option></select></label>
             <label>Training attempts<span data-tip="Each attempt tests a pilot. After every 12 flights, the best pilots guide a new group."></span><input id="episodes" type="number" min="1" max="300" required></label>
           </div>
         </section>
+        <section class="card analysis" id="preflight" aria-live="polite"></section>
+        <details class="card fold"><summary>Why these values? · Sources &amp; locks</summary><p class="small">A lock keeps the selected value when you edit the description. Reference values are design defaults unless cited.</p><div id="sources"></div></details>
         <details class="card fold" id="hazardsPanel">
           <summary>Hazards <span id="hazardCount" class="tag"></span></summary>
           <div class="fold-body">
@@ -254,7 +263,7 @@
         <p class="kicker">Mission preview</p>
         <h3 id="planGoal"></h3>
         <div class="ship-line"><canvas id="planCraft"></canvas><div><b id="planName"></b><div class="small" id="planDetails"></div></div></div>
-        <p class="small" id="planTarget"></p>
+        <p class="small" id="planTarget"></p><div id="planCheck" class="analysis"></div>
         <div class="section-head"><h4>Planned flight</h4><span class="small">Estimated</span></div>
         <div id="blueprint" class="scroll-list"></div>
         <p class="small">Select a cue to preview that moment. The gold path shows the reference flight. Actual attempts may differ.</p>
@@ -286,6 +295,8 @@
     </div>
     <div class="report-grid">
       <article class="card score-card full"><div class="ship-line"><canvas id="reportCraft"></canvas><div><h3 id="reportName"></h3><p id="reportSub" class="small"></p></div></div><dl id="finalPerf" class="metrics"></dl></article>
+      <div id="awards" class="full" hidden></div>
+      <article class="card full analysis" id="verification"></article>
       <article class="card full" id="compareCard" hidden><h3>Before and after</h3><div id="compareContent"></div><canvas class="chart" id="compareChart" role="img" aria-label="Success rates before and after changes"></canvas></article>
       <article class="card"><h3>What the pilot learned</h3><ul id="learnedList" class="notes"></ul></article>
       <article class="card"><h3>What went wrong</h3><div id="failureList"></div></article>
@@ -306,6 +317,12 @@
   </section>
 </main>
 
+<dialog id="hub" aria-labelledby="hubTitle">
+  <header><h2 id="hubTitle">Explore SpaceForge</h2><button class="icon-btn" aria-label="Close Explore" data-close><i data-icon="close"></i></button></header>
+  <div id="hubNotice" role="status"></div>
+  <nav id="hubNav" aria-label="Explore sections"></nav>
+  <div id="hubBody" class="dialog-content" tabindex="-1"></div>
+</dialog>
 <dialog id="savedDialog" aria-labelledby="savedTitle">
   <header><h2 id="savedTitle">Saved runs</h2><button class="icon-btn" aria-label="Close saved runs" data-close><i data-icon="close"></i></button></header>
   <div class="dialog-content" id="savedList"></div>
@@ -327,6 +344,11 @@
     <h3>4. Understand the results</h3>
     <p>Success rate counts attempts that met the goal. Reward is a score, so even a failed flight can show progress. Read the failure causes, select improvements, then retrain to compare results. The best saved pilot is the highest-scoring success, or the best attempt if none succeeded.</p>
     <p>Record clip saves the current 3D view and readings as a WebM in supported browsers. Download video saves a flight-map animation made from the recorded measurements. Saved runs include every finished attempt.</p>
+    <h3>How much trust should I put in a result?</h3>
+    <p>Δv estimates how much speed the available fuel can add. A thrust-to-weight ratio above one means full thrust can lift the vehicle. Show the physics compares the simulator with analytical checks. The reference pilot flies your exact scene. An unsuccessful reference flight is a warning. You can still try it.</p>
+    <h3>Pilot progress and the store</h3>
+    <p>Explore offers six fixed flight plans. After training, open the report to verify your pilot and earn XP. Each goal pays XP on its first two runs per UTC day. Ranked entries require an account, an unchanged challenge and a successful replay. Changing paint or hull design never changes performance.</p>
+    <p>Creators submit flight plans and paint for review. A purchase licenses the content and its updates. Cloud quotas and credit costs are listed under Account. Checkout is disabled or clearly marked as a test. No live payments are accepted.</p>
     <h3>Keyboard shortcuts</h3>
     <dl class="keys">
       <dt>Ctrl / ⌘ + Enter</dt><dd>Build the mission</dd><dt>1 to 6</dt><dd>Switch camera</dd>
@@ -341,7 +363,84 @@
     <div class="btn-row"><button class="secondary" value="no" autofocus>Keep it</button><button id="confirmYes" class="danger" value="yes">Delete</button></div>
   </form>
 </dialog>
+<dialog id="analysis" aria-labelledby="analysisTitle">
+  <header><div><span class="akicker">SpaceForge / Engineering</span><h2 id="analysisTitle">Mission analysis</h2></div><button class="quiet" id="aClose" aria-label="Close analysis">✕</button></header>
+  <nav id="aNav" aria-label="Analysis workspace">
+    <button class="quiet" data-pane="aSetup" aria-pressed="true">Setup</button>
+    <button class="quiet" data-pane="aResults" disabled>Results</button>
+    <button class="quiet" data-pane="aChecks">Physics verification</button>
+  </nav>
+  <div class="acontent">
+    <p id="aStatus" role="status"></p>
+    <progress id="aProgress" max="100" value="0" hidden aria-label="Analysis progress"></progress>
+    <button id="aCancel" class="danger" hidden>Cancel run</button>
+    <form id="aSetup">
+      <div class="aintro"><strong>High-fidelity mode</strong><p>Propagate position and attitude in 3D. Check resource limits and repeat the flight with uncertain inputs. This separate simulation leaves your training run unchanged.</p></div>
+      <p id="aOrigin"></p>
+      <div class="agrid">
+        <label>Mission<select name="mission">
+          <option value="orbit">Custom orbit</option><option value="leo">Low Earth · 400 km</option><option value="meo">Medium Earth · 20,200 km</option><option value="geo">Geostationary</option>
+          <option value="impulse">Instant velocity change</option><option value="finite">Finite burn</option><option value="insertion">Orbit insertion</option><option value="stationkeeping">Station keeping</option><option value="conjunction">Close approach</option><option value="descent">Powered descent</option><option value="dock">Docking approach</option><option value="launch">Launch gravity turn</option><option value="sil">Reference attitude control</option>
+        </select></label>
+        <label>Central body<select name="body"><option value="earth">Earth</option><option value="moon">Moon</option><option value="mars">Mars</option></select></label>
+        <label>Reference design<select name="preset"><option value="orbiter">Orbiter</option><option value="cubesat">CubeSat</option><option value="lander">Lander</option><option value="launcher">Launcher</option></select></label>
+        <label>Duration (s)<input name="duration" type="number" min=".1" max="172800" step="any" value="5400" required></label>
+        <label>Altitude (km)<input name="altitude_km" type="number" min=".01" max="100000" step="any" value="400" required></label>
+        <label>Inclination (°)<input name="inclination" type="number" min="0" max="180" step="any" value="51.6" required></label>
+      </div>
+      <details open><summary>Forces and integration</summary>
+        <div class="agrid">
+          <label>Gravity<select name="degree"><option value="0">Point mass</option><option value="2">J2</option><option value="6">J2–J6</option></select></label>
+          <label>Solver<select name="solver"><option value="adaptive">Adaptive DP5(4)</option><option value="rk4">Fixed RK4</option></select></label>
+          <label>Relative tolerance<input name="tolerance" type="number" value="1e-8" min="1e-11" max=".001" step="any" required></label>
+        </div>
+        <div class="atoggles"><label><input type="checkbox" name="drag">Drag</label><label><input type="checkbox" name="srp">Solar pressure</label><label><input type="checkbox" name="third_body">Third bodies</label><label><input type="checkbox" name="adcs">Attitude control</label></div>
+        <p>Earth drag stops above 100 km. Power assumes Sun-tracking arrays. Hardware values and control laws are engineering assumptions.</p>
+      </details>
+      <details id="aTrials"><summary>Monte Carlo and faults</summary>
+        <p>Trials vary initial speed and dry mass using seeded, clipped normal draws. Zero trials runs only the nominal flight and any selected sensitivity pairs.</p>
+        <div class="agrid">
+          <label>Trials<input type="number" name="samples" min="0" max="128" value="0" required></label>
+          <label>Seed<input type="number" name="seed" min="0" max="4294967295" value="7" required></label>
+          <label>Speed σ (m/s)<input type="number" name="speed_mps" min="0" max="500" value="0" step="any" required></label>
+          <label>Dry mass σ (%)<input type="number" name="dry" min="0" max="30" value="0" step="any" required></label>
+          <label>IMU fault (%)<input type="number" name="sensor_fault" min="0" max="100" value="0" step="any" required></label>
+          <label>Actuator fault (%)<input type="number" name="actuator_fault" min="0" max="100" value="0" step="any" required></label>
+        </div>
+      </details>
+      <details><summary>Vehicle and scenario settings</summary>
+        <div class="agrid">
+          <label>Max step (s)<input name="step" type="number" min=".05" max="120" step="any" value="30" required></label>
+          <label>Burn time (s)<input name="burn_s" type="number" min="0" max="10000" step="any" value="10" required></label>
+          <label>Velocity change (m/s)<input name="delta_v" type="number" min="-3000" max="3000" step="any" value="50" required></label>
+          <label>Perigee orbit eccentricity<input name="eccentricity" type="number" min="0" max=".8" step="any" value="0" required></label>
+        </div>
+        <label>Vehicle JSON overrides<textarea name="vehicle" rows="3" maxlength="8192">{}</textarea></label>
+        <p>Use SI properties such as dry, fuel, thrust, isp, cd and drag_area. The preset supplies omitted values.</p>
+      </details>
+      <div class="arow"><button class="primary" id="aRun">Run high-fidelity analysis</button><small>Analysis evidence only. Not flight certification.</small></div>
+    </form>
+    <section id="aResults" hidden>
+      <div class="arow"><h3 id="aOutcome"></h3><button class="quiet" id="aTrack" aria-pressed="false">Ground track</button></div>
+      <canvas id="aOrbit" aria-label="Computed trajectory, start in white and end in orange"></canvas>
+      <div class="arow"><label id="aRotate">View angle <input type="range" id="aAngle" min="-180" max="180" value="25"></label><small id="aLegend"></small></div>
+      <div class="agrid" id="aMetrics"></div>
+      <div id="aDistribution"></div>
+      <details><summary>Event timeline</summary><div id="aEvents"></div></details>
+      <details><summary>Assumptions and reproducibility</summary><div id="aEvidence"></div><button id="aCopy" class="secondary">Copy command</button></details>
+      <h3>Download evidence</h3><div class="arow" id="aFiles"></div>
+    </section>
+    <section id="aChecks" hidden>
+      <h3 id="aTotals">Running reference checks…</h3>
+      <p id="aVersion"></p>
+      <p>Pass means the measured error is within tolerance. Fail means it exceeded the limit. Skipped checks lack independent evidence. These tests cover reference cases and cannot certify a flight.</p>
+      <details><summary>Sources and assumptions</summary><div id="aSources"></div></details>
+      <div id="aTable"></div>
+    </section>
+  </div>
+</dialog>
 <div id="toast" role="status" hidden></div>
+<script src="/static/workspace-link.js" defer></script>
 <script src="/static/vendor/three-bundle.js"></script>
 <script src="/static/js/spacecraft.js"></script>
 <script src="/static/js/environment.js"></script>
@@ -350,9 +449,12 @@
 <script src="/static/charts.js"></script>
 <script src="/static/js/ui.js"></script>
 <script src="/static/js/media.js"></script>
+<script src="/static/js/science.js"></script>
 <script src="/static/js/review.js"></script>
 <script src="/static/js/player.js"></script>
 <script src="/static/js/results.js"></script>
 <script src="/static/app.js"></script>
+<script src="/static/js/product.js"></script>
+<script src="/static/js/analysis.js"></script>
 </body>
 </html>

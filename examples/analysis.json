@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "mission": "orbit",
+  "body": "earth",
+  "epoch": "2025-01-01T00:00:00Z",
+  "preset": "orbiter",
+  "altitude_km": 400,
+  "inclination": 51.6,
+  "degree": 2,
+  "srp": true,
+  "third_body": true,
+  "duration": 5400,
+  "samples": 4,
+  "seed": 7,
+  "dispersions": {"speed_mps": 2, "dry": 0.01}
+}

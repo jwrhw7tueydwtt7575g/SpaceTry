@@ -1,0 +1,31 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Verification · SpaceForge</title>
+    <link rel="stylesheet" href="/static/enterprise.css" />
+    <script src="/static/enterprise.js" defer></script>
+  </head>
+  <body>
+    <header>
+      <a href="/"><img src="/static/mark.svg" width="34" alt="" /> SpaceForge</a
+      ><strong>Verification</strong>
+      <label>Workspace<select id="org"></select></label
+      ><label>Project<select id="project"></select></label
+      ><span id="role"></span>
+    </header>
+    <div class="layout">
+      <nav aria-label="Verification" id="nav"></nav>
+      <main>
+        <div role="alert" id="alert"></div>
+        <div id="notice" role="status"></div>
+        <section id="view"></section>
+        <footer>
+          Decision support only · Independent review required · No flight
+          certification
+        </footer>
+      </main>
+    </div>
+  </body>
+</html>

@@ -72,6 +72,11 @@ python3 -m spaceforge_mvp.eval.validation_matrix --episodes 120 --seed 0 --contr
 
 ## Mission Studio
 
+The local server uses SQLite. To add the four official examples, run
+`python3 -m spaceforge_mvp.product.manage seed` from the same directory and environment.
+Use [Explore and account management](marketplace.md) for verification, exports and deletion.
+For PostgreSQL, Redis, MinIO and worker setup follow [the deployment guide](deployment.md).
+
 ```bash
 python3 -m spaceforge_mvp.web.server --port 8000
 ```
@@ -196,3 +201,68 @@ Each package's README covers its own interface.
 | `<frozen runpy>` RuntimeWarning from `train` or `run_eval` | harmless |
 | `FileExistsError` from `train` | the save directory already holds a run; use a new `--save_dir` or `--allow-overwrite` |
 | no camera image in Gazebo headless | install Mesa EGL (`libegl1 libgl1-mesa-dri`); headless runs render off-screen |
+
+## Mission analysis and verification
+
+Open **Analysis** in Studio to create a separate 3D study or carry selected settings over from Customize. Start with a short orbit and choose **Run high-fidelity analysis**. Results include downloadable telemetry, evidence and a hash manifest. See [models and limits](analysis_core.md), [V&V and uncertainty](validation.md), [interchange and SIL](sil_hil.md), [standards](standards_mapping.md) and [operations](deployment.md#analysis-worker).
+
+```bash
+mkdir -p runs
+python3 -m spaceforge_mvp.analysis --validate > runs/checks.json
+python3 -m spaceforge_mvp.analysis --config examples/analysis.json --out runs/first-analysis
+```
+
+For browser verification use the [Studio browser setup](mission_studio.md#development-checks) with the server on port 8000 and run `node spaceforge_mvp/tests/analysis_smoke.cjs`. Use an isolated test workspace. The test submits a small job, downloads its artifacts and saves screenshots under runs/analysis-browser.
+
+### HTTP contract
+
+All routes start with /api/analysis. Run requests are flat version-1 JSON objects. See [a sample campaign](../examples/analysis.json) and [a body-mounted finite burn](../examples/finite_burn.json). Unknown fields are rejected. Use a verified same-origin session or a valid Studio bearer credential in cloud mode. Treat local guest evidence as shared.
+
+| Method and path | Result |
+|---|---|
+| GET /config | Defaults, vehicle presets, missions and uncertainty names |
+| GET /validation | Measured checks, counts, sources and version hash |
+| POST /runs | 202 and id. Set mission to sil for the internal reference controller. |
+| POST /montecarlo | Same contract with samples greater than zero |
+| GET /runs/{id} or /montecarlo/{id} | queued, running, complete, cancelled or error, progress percentage and final summary |
+| POST /runs/{id}/cancel | Request cancellation. Poll until terminal. |
+| GET /runs/{id}/report?format=json | Full evidence with history, trials and verification. Other formats are html and optional pdf. |
+| GET /runs/{id}/certificate | JSON artifact checksums and decision limits |
+| GET /runs/{id}/export?format=csv | Telemetry. Also accepts config, events and oem. |
+| WebSocket /sil | Local attitude bench protocol described in the SIL guide |
+
+Owner mismatch returns 404. Incomplete artifacts return 409, invalid configuration 422 and capacity or rate exhaustion 429. An omitted optional format returns 404. In local guest mode a complete example submission is
+
+```bash
+curl -fsS http://127.0.0.1:8000/api/analysis/runs \
+  -H 'Content-Type: application/json' --data-binary @examples/analysis.json
+```
+
+## Enterprise verification
+
+Install the optional packages in the Python 3.12 environment. The enterprise flag is off by default. For a private first run, including a separate database and operator outbox, use the [workspace walkthrough](enterprise.md#start-a-private-evaluation).
+
+```bash
+python3 -m pip install -e '.[analysis,enterprise]'
+SPACEFORGE_ENTERPRISE=1 CMD_API_KEY='' python3 -m spaceforge_mvp.web.server --port 8000
+```
+
+Open **Verification workspaces** and follow the [scenario and criteria example](traceability.md). For a hosted evaluation set SPACEFORGE_ENTERPRISE=1 before [Compose startup](deployment.md#enterprise-services). For a customer network, use the [Helm and offline-image guide](onprem.md). Keep production identities, transaction data and mission files out of test environments.
+
+### Offline regression checks
+
+Prepare the [browser tools](mission_studio.md#development-checks) before disconnecting. Run the following from the repository root with ports 18181 and 18183 available. Browser tests use dedicated temporary accounts and storage. The regression runner exits unsuccessfully if a scenario fails. Its timestamps and measured runtime vary.
+
+```bash
+mkdir -p runs
+export CMD_API_KEY='' NODE_PATH="$PWD/runs/studio-tools/node_modules"
+python3 -m pytest -q
+node spaceforge_mvp/viz/lab/sim.test.js
+find spaceforge_mvp -type f \( -name '*.js' -o -name '*.cjs' \) -print0 | xargs -0 -n1 node --check
+python3 -m examples.verification_suite > runs/regression.json
+python3 -m examples.flight_adapter
+node spaceforge_mvp/tests/enterprise_smoke.cjs
+node spaceforge_mvp/tests/product_smoke.cjs
+```
+
+Against a fresh local server on port 8000 run `node spaceforge_mvp/tests/analysis_smoke.cjs` and `node spaceforge_mvp/tests/studio_smoke.cjs`. Keep the default training pace so the browser can observe live episodes. See [evidence collection](compliance_mapping.md) for inventory, scan and recovery steps.

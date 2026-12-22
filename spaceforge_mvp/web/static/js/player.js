@@ -94,6 +94,7 @@
       const {rocket,avatar,mission,goal,body}=scene;
       label('studioTitle',body.name+' · '+titleCase(goal.type));
       label('planGoal',goal.description);
+      SF.science.show($('planCheck'),scene,true);
       SFCraft.thumbnail(avatar,$('planCraft'));label('planName',avatar.name);
       label('planDetails',titleCase(rocket.key)+' · '+rocket.stage_count+' stage'+(rocket.stage_count===1?'':'s'));
       label('planTarget',(goal.type==='landing'?'Pad radius '+number(goal.pad_radius_m)+' m':

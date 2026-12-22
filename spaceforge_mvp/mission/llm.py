@@ -76,6 +76,9 @@ Schema:
   "avatar": spacecraft design id,
   "sound_enabled": boolean (false unless requested),
   "rocket_livery": optional object with primary, secondary, accent as #rrggbb,
+  "arrival_profile": "local" or "earth_transfer" (only for transfer from Earth to the Moon or Mars),
+  "solar_pressure": boolean (only true if explicitly requested),
+  "target_eccentricity": number from 0 to 0.25 (default 0),
   "camera_default": "chase" | "cockpit" | "cutaway" | "control" | "free" | "top",
   "skybox_theme": "realistic" | "nebula" | "dawn" | "stormy",
   "landing_precision_m": number or null,
@@ -317,6 +320,8 @@ def _fallback_raw(prompt: str) -> Dict[str, Any]:
         "mission_type": mission_type,
         "goal_type": GOALS[mission_type],
         "avatar": infer_avatar(prompt, rocket),
+        "target_eccentricity": float(ecc[1]) if (ecc:=re.search(r"eccentricity\s*(?:of\s*)?(0?\.\d+)", text)) else 0.,
+        "engine_profile": "rs25" if re.search(r"rs-?25", text) else "design",
         "camera_default": camera,
         "sound_enabled": bool(re.search(r"\b(?:(?:enable|with|turn on) (?:sound|audio)|(?:sound|audio) on)\b", text)),
         "skybox_theme": next((c for c in THEMES if c in text), "realistic"),
@@ -491,6 +496,10 @@ def normalize_mission_dict(raw: Mapping[str, Any], prompt: str, provider: str) -
         assumptions=assumptions,
         goal_type="docking" if mission_type == "docking" else raw.get("goal_type"),
         avatar=avatar,
+        target_eccentricity=_coerce_float(raw.get("target_eccentricity"),0.),
+        arrival_profile="earth_transfer" if raw.get("arrival_profile")=="earth_transfer" or re.search(r"hohmann|from earth|trans[- ]?lunar",prompt,re.I) else "local",
+        solar_pressure=bool(re.search(r"solar (?:radiation )?pressure",prompt,re.I)),
+        engine_profile="rs25" if re.search(r"rs-?25",prompt,re.I) else "design",
         rocket_livery=raw.get("rocket_livery") or {},
         landing_precision_m=raw.get("landing_precision_m"),
         skybox_theme=raw.get("skybox_theme", "realistic"),
@@ -514,6 +523,14 @@ def normalize_mission_dict(raw: Mapping[str, Any], prompt: str, provider: str) -
     if spec.target_altitude_km is not None and alt_raw is None:
         extra.append(f"Target orbit altitude set to {spec.resolved_altitude_km():.0f} km")
     spec.assumptions = _merge_assumptions(spec.assumptions, extra)
+    from .provenance import describe
+    spec.provenance = {}
+    describe(spec, "LLM suggestion" if provider.startswith("commandcode") else "Mission preset", raw)
+    for key in ("fuel_pct","payload_kg","episodes","time_limit_s","target_altitude_km","target_eccentricity","landing_precision_m"):
+        if raw.get(key) is not None and _coerce_float(raw[key],float("nan")) != getattr(spec,key):
+            spec.assumptions.insert(0,f"Adjusted {key} to {getattr(spec,key)} within the allowed range.")
+    spec.assumptions = spec.assumptions[:24]
+    describe(spec)
     return spec
 
 
