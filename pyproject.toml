@@ -15,7 +15,19 @@ dependencies = [
     "stable-baselines3==2.9.0",
     "pytest==8.3.4",
     "matplotlib==3.8.4",
+    "fastapi==0.115.6",
+    "pydantic==2.10.4",
+    "uvicorn==0.34.0",
+    "httpx==0.28.1",
+    "opencv-python-headless==4.10.0.84",
+    "imageio-ffmpeg==0.6.0",
+    "pillow>=10.2",
+    "websockets>=12",
 ]
+
+[tool.setuptools.package-data]
+"spaceforge_mvp.mission.vision" = ["models/*.onnx", "models/*.json", "render_samples.cjs", "README.md"]
+"spaceforge_mvp.web" = ["static/*", "static/js/*", "static/vendor/*"]
 
 [tool.setuptools.packages.find]
 where = ["."]
