@@ -13,7 +13,7 @@ python3 -m venv .venv && source .venv/bin/activate
 pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install -r requirements.txt
 pip install -e .
-pytest -q                   # 94 passed
+pytest -q
 ```
 
 On Python 3.13 the pinned numpy 1.26.4 has no wheel. Use
@@ -69,6 +69,27 @@ fault conditions:
 python3 -m spaceforge_mvp.eval.validation_matrix --episodes 120 --seed 0                     # glideslope
 python3 -m spaceforge_mvp.eval.validation_matrix --episodes 120 --seed 0 --controller ppo    # shipped PPO
 ```
+
+## Mission Studio
+
+```bash
+python3 -m spaceforge_mvp.web.server --port 8000
+```
+
+Open [127.0.0.1:8000](http://127.0.0.1:8000). Choose a quick start or describe a flight, then
+select **Build mission**. Review the goal, design and hazards, select **Preview mission**, then
+**Start training**. Use **View report** for saved highlights and retraining. **Saved runs**
+contains pilots, replays and partial runs.
+
+Without a key this is fully local. Optional `CMD_API_KEY` and `CMD_MODEL` are read from the
+environment or the repository's ignored `.env`. The only remote parser is CommandCode, with
+`deepseek/deepseek-v4-flash` as the default model. A failed request falls back to the local parser.
+To force offline operation even if `.env` contains a key, start with
+`CMD_API_KEY='' python3 -m spaceforge_mvp.web.server --port 8000`.
+
+Set `MISSION_RUNS_DIR` to change the storage folder and `MISSION_TRAIN_PACE` to change the pause
+between attempts (default 0.25 seconds). See the [Studio guide](mission_studio.md) for keyboard
+controls, offline recording, the browser test and the [detector training guide](../spaceforge_mvp/mission/vision/README.md).
 
 ## Browser simulator
 

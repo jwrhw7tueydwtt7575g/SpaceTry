@@ -13,9 +13,37 @@ matrix. Everything runs on a CPU.
 New here? [docs/guide.md](docs/guide.md) explains what it does, the concepts, the architecture and
 how to operate every part.
 
-![Docking simulator](docs/images/lab-fly.png)
+## Mission Studio
+
+Describe a flight, pick one of eight spacecraft and preview its route in 3D. Watch an AI pilot
+try different approaches, then replay the best flight or a crash. For a short first run, try
+**“Dock a white interceptor with a station above Earth. Train for 24 attempts.”**
+
+![Mission Studio showing a docking replay with live object detection](docs/images/studio.jpg)
+
+After [installing the Python dependencies](docs/usage.md#install), run
+
+```bash
+python3 -m spaceforge_mvp.web.server --port 8000
+```
+
+Open [Mission Studio](http://127.0.0.1:8000). The local parser works without a key. To use
+CommandCode, set `CMD_API_KEY` in the git-ignored `.env`. The renderer, simulation, CPU vision
+model and video encoder all run locally.
+
+- Launch from Earth, enter orbit, land on a pad or rendezvous with a station. Set the target,
+  fuel, payload, asteroid fields and timed failures before committing to a flight.
+- Compare four attempts, inspect the tanks in cutaway, or switch on the vision overlay.
+  Record the 3D view as WebM or download a flight map for any saved attempt.
+- Inspect learning curves, failure causes and automatic highlights. Apply an improvement and
+  retrain to compare against the original. **Saved runs** reopens reports and pilots.
+
+The [Studio guide](docs/mission_studio.md) covers the controls, training method, limitations,
+saved files and browser checks. The original docking simulator and ROS 2 workflows remain separate.
 
 ## Quick start
+
+![Docking simulator](docs/images/lab-fly.png)
 
 Open [`spaceforge_mvp/viz/dashboard.html`](spaceforge_mvp/viz/dashboard.html) in a browser. It is
 a single file with no server and no dependencies. It runs the simulator, both safety filters and the
@@ -36,7 +64,7 @@ To run the Python side:
 python3 -m venv .venv && source .venv/bin/activate
 pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install -r requirements.txt && pip install -e .
-pytest -q                                   # 94 tests
+pytest -q
 
 python3 -m spaceforge_mvp.simulate --controller glideslope --safety v2 \
   --start-pos 12 -7 3.5 --target-pos 0 0 0 --start-vel 0 0 0 --target-vel 0 0 0 \
