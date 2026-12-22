@@ -1,0 +1,783 @@
+{
+  "checks": [
+    {
+      "name": "earth radius",
+      "measured": 6371008.4,
+      "reference": 6371008.4,
+      "delta": 0.0,
+      "tolerance": 0.1,
+      "unit": "m",
+      "source": "planets",
+      "status": "PASS"
+    },
+    {
+      "name": "earth GM",
+      "measured": 398600.435507,
+      "reference": 398600.435507,
+      "delta": 0.0,
+      "tolerance": 1e-06,
+      "unit": "km\u00b3/s\u00b2",
+      "source": "mu",
+      "status": "PASS"
+    },
+    {
+      "name": "earth surface g",
+      "measured": 9.820224436579496,
+      "reference": 9.82022,
+      "delta": 4.436579494893067e-06,
+      "tolerance": 0.0001,
+      "unit": "m/s\u00b2",
+      "source": "planets",
+      "status": "PASS"
+    },
+    {
+      "name": "earth escape",
+      "measured": 11186.128228778109,
+      "reference": 11186.13,
+      "delta": 0.0017712218905217014,
+      "tolerance": 0.05,
+      "unit": "m/s",
+      "source": "planets",
+      "status": "PASS"
+    },
+    {
+      "name": "earth circular speed",
+      "measured": 7672.593828568173,
+      "reference": 7672.59,
+      "delta": 0.003828568173048552,
+      "tolerance": 0.05,
+      "unit": "m/s",
+      "source": "planets",
+      "status": "PASS"
+    },
+    {
+      "name": "moon radius",
+      "measured": 1737400.0,
+      "reference": 1737400.0,
+      "delta": 0.0,
+      "tolerance": 0.1,
+      "unit": "m",
+      "source": "satellites",
+      "status": "PASS"
+    },
+    {
+      "name": "moon GM",
+      "measured": 4902.800118,
+      "reference": 4902.800118,
+      "delta": 0.0,
+      "tolerance": 1e-06,
+      "unit": "km\u00b3/s\u00b2",
+      "source": "mu",
+      "status": "PASS"
+    },
+    {
+      "name": "moon surface g",
+      "measured": 1.6242188765608128,
+      "reference": 1.62422,
+      "delta": 1.123439187233899e-06,
+      "tolerance": 0.0001,
+      "unit": "m/s\u00b2",
+      "source": "satellites",
+      "status": "PASS"
+    },
+    {
+      "name": "moon escape",
+      "measured": 2375.675851683792,
+      "reference": 2375.68,
+      "delta": 0.00414831620764744,
+      "tolerance": 0.05,
+      "unit": "m/s",
+      "source": "satellites",
+      "status": "PASS"
+    },
+    {
+      "name": "moon circular speed",
+      "measured": 1633.5041340503267,
+      "reference": 1633.5,
+      "delta": 0.004134050326683791,
+      "tolerance": 0.05,
+      "unit": "m/s",
+      "source": "satellites",
+      "status": "PASS"
+    },
+    {
+      "name": "mars radius",
+      "measured": 3389500.0,
+      "reference": 3389500.0,
+      "delta": 0.0,
+      "tolerance": 0.1,
+      "unit": "m",
+      "source": "planets",
+      "status": "PASS"
+    },
+    {
+      "name": "mars GM",
+      "measured": 42828.37362,
+      "reference": 42828.37362,
+      "delta": 0.0,
+      "tolerance": 1e-06,
+      "unit": "km\u00b3/s\u00b2",
+      "source": "satellites",
+      "status": "PASS"
+    },
+    {
+      "name": "mars surface g",
+      "measured": 3.727866112734456,
+      "reference": 3.72787,
+      "delta": 3.887265543678353e-06,
+      "tolerance": 0.0001,
+      "unit": "m/s\u00b2",
+      "source": "planets",
+      "status": "PASS"
+    },
+    {
+      "name": "mars escape",
+      "measured": 5027.0472822748425,
+      "reference": 5027.05,
+      "delta": 0.002717725157708628,
+      "tolerance": 0.05,
+      "unit": "m/s",
+      "source": "planets",
+      "status": "PASS"
+    },
+    {
+      "name": "mars circular speed",
+      "measured": 3430.40130956463,
+      "reference": 3430.4,
+      "delta": 0.0013095646299916552,
+      "tolerance": 0.05,
+      "unit": "m/s",
+      "source": "planets",
+      "status": "PASS"
+    },
+    {
+      "name": "moon J2 normalization",
+      "measured": 0.00020323662264558446,
+      "reference": 0.00020324,
+      "delta": 3.377354415557386e-09,
+      "tolerance": 2.0324e-07,
+      "unit": "ratio",
+      "source": "moon_zonals",
+      "status": "PASS"
+    },
+    {
+      "name": "mars J2 normalization",
+      "measured": 0.001958616126805748,
+      "reference": 0.0019586,
+      "delta": 1.6126805748011702e-08,
+      "tolerance": 1.9586e-06,
+      "unit": "ratio",
+      "source": "mars_zonals",
+      "status": "PASS"
+    },
+    {
+      "name": "LEO period",
+      "measured": 92.41442430082094,
+      "reference": 92.4,
+      "delta": 0.014424300820934377,
+      "tolerance": 0.03,
+      "unit": "min",
+      "source": "mu",
+      "status": "PASS"
+    },
+    {
+      "name": "GEO period",
+      "measured": 23.93432534187286,
+      "reference": 23.934,
+      "delta": 0.0003253418728590418,
+      "tolerance": 0.001,
+      "unit": "h",
+      "source": "mu",
+      "status": "PASS"
+    },
+    {
+      "name": "10 orbits \u00b7 energy",
+      "measured": 1.1209784211985152e-09,
+      "reference": 0.0,
+      "delta": 1.1209784211985152e-09,
+      "tolerance": 2e-08,
+      "unit": "fraction",
+      "source": "integrator",
+      "status": "PASS"
+    },
+    {
+      "name": "10 orbits \u00b7 angular momentum",
+      "measured": 5.604892105992576e-10,
+      "reference": 0.0,
+      "delta": 5.604892105992576e-10,
+      "tolerance": 2e-08,
+      "unit": "fraction",
+      "source": "integrator",
+      "status": "PASS"
+    },
+    {
+      "name": "RK4 halving order",
+      "measured": 4.203778996237993,
+      "reference": 4.0,
+      "delta": 0.20377899623799323,
+      "tolerance": 0.3,
+      "unit": "order",
+      "source": "integrator",
+      "status": "PASS"
+    },
+    {
+      "name": "Adaptive error ratio 1e\u221210 / 1e\u22126",
+      "measured": 0.0005031816187996631,
+      "reference": 0.0,
+      "delta": 0.0005031816187996631,
+      "tolerance": 0.05,
+      "unit": "ratio",
+      "source": "integrator",
+      "status": "PASS"
+    },
+    {
+      "name": "Vis viva",
+      "measured": 60897288.7580139,
+      "reference": 60897288.75801388,
+      "delta": 1.4901161193847656e-08,
+      "tolerance": 1e-06,
+      "unit": "m\u00b2/s\u00b2",
+      "source": "mu",
+      "status": "PASS"
+    },
+    {
+      "name": "Apoapsis radius",
+      "measured": 8800000.00022091,
+      "reference": 8800000.0,
+      "delta": 0.0002209097146987915,
+      "tolerance": 0.1,
+      "unit": "m",
+      "source": "mu",
+      "status": "PASS"
+    },
+    {
+      "name": "Kepler position",
+      "measured": 0.0005596336638965442,
+      "reference": 0.0,
+      "delta": 0.0005596336638965442,
+      "tolerance": 0.1,
+      "unit": "m",
+      "source": "mu",
+      "status": "PASS"
+    },
+    {
+      "name": "Nodal rate degree 0",
+      "measured": 3.1896635004266374e-23,
+      "reference": 0.0,
+      "delta": 3.1896635004266374e-23,
+      "tolerance": 1.618568633823116e-08,
+      "unit": "rad/s",
+      "source": "j2_rate",
+      "status": "PASS"
+    },
+    {
+      "name": "Nodal rate degree 2",
+      "measured": -6.483141277487337e-07,
+      "reference": -6.474274535292464e-07,
+      "delta": 8.866742194873151e-10,
+      "tolerance": 1.618568633823116e-08,
+      "unit": "rad/s",
+      "source": "j2_rate",
+      "status": "PASS"
+    },
+    {
+      "name": "USSA 0 km",
+      "measured": 1.225,
+      "reference": 1.225,
+      "delta": 0.0,
+      "tolerance": 1.2250000000000001e-05,
+      "unit": "kg/m\u00b3",
+      "source": "density",
+      "status": "PASS"
+    },
+    {
+      "name": "USSA 10 km",
+      "measured": 0.41351,
+      "reference": 0.41351,
+      "delta": 0.0,
+      "tolerance": 4.1351000000000004e-06,
+      "unit": "kg/m\u00b3",
+      "source": "density",
+      "status": "PASS"
+    },
+    {
+      "name": "USSA 20 km",
+      "measured": 0.08891,
+      "reference": 0.08891,
+      "delta": 0.0,
+      "tolerance": 8.891000000000001e-07,
+      "unit": "kg/m\u00b3",
+      "source": "density",
+      "status": "PASS"
+    },
+    {
+      "name": "USSA 50 km",
+      "measured": 0.0010269,
+      "reference": 0.0010269,
+      "delta": 0.0,
+      "tolerance": 1.0269000000000001e-08,
+      "unit": "kg/m\u00b3",
+      "source": "density",
+      "status": "PASS"
+    },
+    {
+      "name": "USSA 80 km",
+      "measured": 1.8458e-05,
+      "reference": 1.8458e-05,
+      "delta": 0.0,
+      "tolerance": 1.8458e-10,
+      "unit": "kg/m\u00b3",
+      "source": "density",
+      "status": "PASS"
+    },
+    {
+      "name": "Mars density at scale height",
+      "measured": 0.007357588823428847,
+      "reference": 0.00735759,
+      "delta": 1.1765711530054013e-09,
+      "tolerance": 1e-07,
+      "unit": "kg/m\u00b3",
+      "source": "assumption",
+      "status": "PASS"
+    },
+    {
+      "name": "Drag sign and scale",
+      "measured": -122.50000000000001,
+      "reference": -122.5,
+      "delta": 1.4210854715202004e-14,
+      "tolerance": 1e-08,
+      "unit": "m/s\u00b2",
+      "source": "drag",
+      "status": "PASS"
+    },
+    {
+      "name": "Rotating air",
+      "measured": 7178.84410774628,
+      "reference": 7178.844828568173,
+      "delta": 0.000720821893082757,
+      "tolerance": 1,
+      "unit": "m/s",
+      "source": "planets",
+      "status": "PASS"
+    },
+    {
+      "name": "Sunlight pressure",
+      "measured": -4.5398073356468504e-06,
+      "reference": -4.54e-06,
+      "delta": 1.926643531492968e-10,
+      "tolerance": 1e-08,
+      "unit": "m/s\u00b2",
+      "source": "assumption",
+      "status": "PASS"
+    },
+    {
+      "name": "Eclipse crossings",
+      "measured": 2.0,
+      "reference": 2.0,
+      "delta": 0.0,
+      "tolerance": 0,
+      "unit": "count",
+      "source": "assumption",
+      "status": "PASS"
+    },
+    {
+      "name": "Battery draw during eclipse",
+      "measured": -0.320883417711201,
+      "reference": -0.32088341771118384,
+      "delta": 1.715294573045867e-14,
+      "tolerance": 0.005,
+      "unit": "Wh/sample",
+      "source": "assumption",
+      "status": "PASS"
+    },
+    {
+      "name": "Engine mass flow",
+      "measured": 0.08223517846596196,
+      "reference": 0.08223517846596196,
+      "delta": 0.0,
+      "tolerance": 1e-12,
+      "unit": "kg/s",
+      "source": "rocket",
+      "status": "PASS"
+    },
+    {
+      "name": "Initial thrust to weight",
+      "measured": 0.20366133309032847,
+      "reference": 0.20366,
+      "delta": 1.3330903284591855e-06,
+      "tolerance": 0.0001,
+      "unit": "ratio",
+      "source": "rocket",
+      "status": "PASS"
+    },
+    {
+      "name": "Finite burn mass",
+      "measured": 0.8223517846596167,
+      "reference": 0.8223517846596196,
+      "delta": 2.886579864025407e-15,
+      "tolerance": 1e-07,
+      "unit": "kg",
+      "source": "rocket",
+      "status": "PASS"
+    },
+    {
+      "name": "Finite burn speed increment",
+      "measured": 2.0006590262736568,
+      "reference": 2.0006581701090114,
+      "delta": 8.561646454019467e-07,
+      "tolerance": 1e-05,
+      "unit": "m/s",
+      "source": "rocket",
+      "status": "PASS"
+    },
+    {
+      "name": "Separation",
+      "measured": 114.17764821534038,
+      "reference": 114.17764821534038,
+      "delta": 0.0,
+      "tolerance": 1e-07,
+      "unit": "kg",
+      "source": "rocket",
+      "status": "PASS"
+    },
+    {
+      "name": "Impulse orbiter",
+      "measured": 29.99999999999965,
+      "reference": 30.0,
+      "delta": 3.517186542012496e-13,
+      "tolerance": 1e-07,
+      "unit": "m/s",
+      "source": "rocket",
+      "status": "PASS"
+    },
+    {
+      "name": "Impulse launcher",
+      "measured": 30.000000000000306,
+      "reference": 30.0,
+      "delta": 3.055333763768431e-13,
+      "tolerance": 1e-07,
+      "unit": "m/s",
+      "source": "rocket",
+      "status": "PASS"
+    },
+    {
+      "name": "Torque-free inertial momentum",
+      "measured": 4.113169686024817e-11,
+      "reference": 0.0,
+      "delta": 4.113169686024817e-11,
+      "tolerance": 1e-08,
+      "unit": "N m s",
+      "source": "gnc",
+      "status": "PASS"
+    },
+    {
+      "name": "Quaternion norm",
+      "measured": 0.9999999999565714,
+      "reference": 1.0,
+      "delta": 4.342859405426225e-11,
+      "tolerance": 1e-08,
+      "unit": "ratio",
+      "source": "gnc",
+      "status": "PASS"
+    },
+    {
+      "name": "Constant torque",
+      "measured": 0.5,
+      "reference": 0.5,
+      "delta": 0.0,
+      "tolerance": 1e-09,
+      "unit": "rad/s",
+      "source": "gnc",
+      "status": "PASS"
+    },
+    {
+      "name": "Wheel momentum exchange",
+      "measured": 0.0,
+      "reference": 0.0,
+      "delta": 0.0,
+      "tolerance": 1e-12,
+      "unit": "N m",
+      "source": "gnc",
+      "status": "PASS"
+    },
+    {
+      "name": "Sub-bit RCS",
+      "measured": 0.0,
+      "reference": 0.0,
+      "delta": 0.0,
+      "tolerance": 0,
+      "unit": "N s",
+      "source": "assumption",
+      "status": "PASS"
+    },
+    {
+      "name": "Vacuum fall contact",
+      "measured": 3.077045887708664,
+      "reference": 3.077028578404694,
+      "delta": 1.7309303970147738e-05,
+      "tolerance": 0.001,
+      "unit": "s",
+      "source": "mu",
+      "status": "PASS"
+    },
+    {
+      "name": "Vacuum energy at impact",
+      "measured": 1224.8250762504285,
+      "reference": 1224.825079267212,
+      "delta": 3.0167834665917326e-06,
+      "tolerance": 0.001,
+      "unit": "m\u00b2/s\u00b2",
+      "source": "mu",
+      "status": "PASS"
+    },
+    {
+      "name": "Impact localization",
+      "measured": 9.292270988225937e-07,
+      "reference": 0.0,
+      "delta": 9.292270988225937e-07,
+      "tolerance": 0.0001,
+      "unit": "m",
+      "source": "integrator",
+      "status": "PASS"
+    },
+    {
+      "name": "Hard touchdown rejected",
+      "measured": 0.0,
+      "reference": 0.0,
+      "delta": 0.0,
+      "tolerance": 0,
+      "unit": "boolean",
+      "source": "assumption",
+      "status": "PASS"
+    },
+    {
+      "name": "Planar Studio coast",
+      "measured": 7.627732327659613e-07,
+      "reference": 0.0,
+      "delta": 7.627732327659613e-07,
+      "tolerance": 0.01,
+      "unit": "m",
+      "source": "integrator",
+      "status": "PASS"
+    },
+    {
+      "name": "CSPICE 60.0 s position",
+      "measured": 7.618239229583548e-07,
+      "reference": 0.0,
+      "delta": 7.618239229583548e-07,
+      "tolerance": 0.2,
+      "unit": "m",
+      "source": "oracle",
+      "status": "PASS"
+    },
+    {
+      "name": "CSPICE 60.0 s velocity",
+      "measured": 1.0388292168686423e-09,
+      "reference": 0.0,
+      "delta": 1.0388292168686423e-09,
+      "tolerance": 0.0002,
+      "unit": "m/s",
+      "source": "oracle",
+      "status": "PASS"
+    },
+    {
+      "name": "CSPICE 1200.0 s position",
+      "measured": 0.0005616863858626241,
+      "reference": 0.0,
+      "delta": 0.0005616863858626241,
+      "tolerance": 0.2,
+      "unit": "m",
+      "source": "oracle",
+      "status": "PASS"
+    },
+    {
+      "name": "CSPICE 1200.0 s velocity",
+      "measured": 5.78935940592225e-07,
+      "reference": 0.0,
+      "delta": 5.78935940592225e-07,
+      "tolerance": 0.0002,
+      "unit": "m/s",
+      "source": "oracle",
+      "status": "PASS"
+    },
+    {
+      "name": "CSPICE 3600.0 s position",
+      "measured": 0.0008348391029029976,
+      "reference": 0.0,
+      "delta": 0.0008348391029029976,
+      "tolerance": 0.2,
+      "unit": "m",
+      "source": "oracle",
+      "status": "PASS"
+    },
+    {
+      "name": "CSPICE 3600.0 s velocity",
+      "measured": 3.9802731736732863e-07,
+      "reference": 0.0,
+      "delta": 3.9802731736732863e-07,
+      "tolerance": 0.0002,
+      "unit": "m/s",
+      "source": "oracle",
+      "status": "PASS"
+    },
+    {
+      "name": "CSPICE 7200.0 s position",
+      "measured": 0.003501514062688718,
+      "reference": 0.0,
+      "delta": 0.003501514062688718,
+      "tolerance": 0.2,
+      "unit": "m",
+      "source": "oracle",
+      "status": "PASS"
+    },
+    {
+      "name": "CSPICE 7200.0 s velocity",
+      "measured": 4.493381484623254e-06,
+      "reference": 0.0,
+      "delta": 4.493381484623254e-06,
+      "tolerance": 0.0002,
+      "unit": "m/s",
+      "source": "oracle",
+      "status": "PASS"
+    },
+    {
+      "name": "DE432s sun day 0.0",
+      "measured": 5.854535783521034e-05,
+      "reference": 0.0,
+      "delta": 5.854535783521034e-05,
+      "tolerance": 0.01,
+      "unit": "fraction",
+      "source": "ephemeris",
+      "status": "PASS"
+    },
+    {
+      "name": "DE432s moon day 0.0",
+      "measured": 0.011695663498771587,
+      "reference": 0.0,
+      "delta": 0.011695663498771587,
+      "tolerance": 0.03,
+      "unit": "fraction",
+      "source": "ephemeris",
+      "status": "PASS"
+    },
+    {
+      "name": "DE432s sun day 7.0",
+      "measured": 9.5308501408184e-05,
+      "reference": 0.0,
+      "delta": 9.5308501408184e-05,
+      "tolerance": 0.01,
+      "unit": "fraction",
+      "source": "ephemeris",
+      "status": "PASS"
+    },
+    {
+      "name": "DE432s moon day 7.0",
+      "measured": 0.012089753424567836,
+      "reference": 0.0,
+      "delta": 0.012089753424567836,
+      "tolerance": 0.03,
+      "unit": "fraction",
+      "source": "ephemeris",
+      "status": "PASS"
+    },
+    {
+      "name": "DE432s sun day 30.0",
+      "measured": 3.9784528445408306e-05,
+      "reference": 0.0,
+      "delta": 3.9784528445408306e-05,
+      "tolerance": 0.01,
+      "unit": "fraction",
+      "source": "ephemeris",
+      "status": "PASS"
+    },
+    {
+      "name": "DE432s moon day 30.0",
+      "measured": 0.010754013029272909,
+      "reference": 0.0,
+      "delta": 0.010754013029272909,
+      "tolerance": 0.03,
+      "unit": "fraction",
+      "source": "ephemeris",
+      "status": "PASS"
+    },
+    {
+      "name": "DE432s sun day 9125.0",
+      "measured": 0.006045527362012476,
+      "reference": 0.0,
+      "delta": 0.006045527362012476,
+      "tolerance": 0.01,
+      "unit": "fraction",
+      "source": "ephemeris",
+      "status": "PASS"
+    },
+    {
+      "name": "DE432s moon day 9125.0",
+      "measured": 0.005057427650788104,
+      "reference": 0.0,
+      "delta": 0.005057427650788104,
+      "tolerance": 0.03,
+      "unit": "fraction",
+      "source": "ephemeris",
+      "status": "PASS"
+    },
+    {
+      "name": "Hardware correlation",
+      "status": "SKIPPED",
+      "reason": "Requires independent flight hardware measurements"
+    },
+    {
+      "name": "External full-force validation",
+      "status": "SKIPPED",
+      "reason": "Requires independent multi-force trajectory data"
+    }
+  ],
+  "generated": "2026-12-22T19:01:01.388007+00:00",
+  "version_hash": "1126334b859b784f2a3257dc0005c1f9f0f048734a0bde531f7a8f291973aa62",
+  "identity": {
+    "model": "analysis-1.0",
+    "code_sha256": "ba1fc82f37b89d871bfdfdcb47bf8aea538f3b6e56ee6f687bd6524b403f9e44",
+    "dependencies": {
+      "python": "3.12.3",
+      "numpy": "1.26.4",
+      "spiceypy": "6.0.0",
+      "sgp4": "2.24",
+      "fastapi": "0.115.6",
+      "pydantic": "2.10.4",
+      "reportlab": "4.4.4"
+    },
+    "dependency_sha256": "482cf86fa8409c2136945acdb4c818c2ec53977ea90cd8f3f79c0ec6b9777645",
+    "fixture_sha256": "d3c5e683214053c18d948b380a96e70c9c94b2de45b5c3e409ab544b46c6b420"
+  },
+  "sources": {
+    "power": "https://www.nasa.gov/smallsat-institute/sst-soa/power-subsystems/",
+    "thermal": "https://www.nasa.gov/smallsat-institute/sst-soa/thermal-control/",
+    "sun_radius": "https://nssdc.gsfc.nasa.gov/planetary/factsheet/sunfact.html",
+    "mars_orbit": "https://ssd.jpl.nasa.gov/planets/approx_pos.html",
+    "wilson": "https://www.itl.nist.gov/div898/handbook/prc/section2/prc241.htm",
+    "mu": "https://ssd.jpl.nasa.gov/astro_par.html",
+    "planets": "https://ssd.jpl.nasa.gov/planets/phys_par.html",
+    "satellites": "https://ssd.jpl.nasa.gov/sats/phys_par/sep.html",
+    "zonals": "https://raw.githubusercontent.com/nasa/GMAT/main/application/data/gravity/earth/EGM96.cof",
+    "moon_zonals": "https://raw.githubusercontent.com/nasa/GMAT/main/application/data/gravity/luna/LP165P.cof",
+    "mars_zonals": "https://raw.githubusercontent.com/nasa/GMAT/main/application/data/gravity/mars/Mars50c.cof",
+    "time": "https://naif.jpl.nasa.gov/pub/naif/generic_kernels/lsk/naif0012.tls",
+    "leaps": "https://datacenter.iers.org/data/html/bulletinc-072.html",
+    "gmst": "https://aa.usno.navy.mil/faq/GAST",
+    "sun": "https://aa.usno.navy.mil/faq/sun_approx",
+    "moon": "https://www.aa.quae.nl/en/reken/hemelpositie.html",
+    "density": "https://www.pdas.com/bigtables.html",
+    "drag": "https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/drag-equation/",
+    "rocket": "https://www1.grc.nasa.gov/beginners-guide-to-aeronautics/ideal-rocket-equation/",
+    "gnc": "https://www.nasa.gov/smallsat-institute/sst-soa/guidance-navigation-and-control/",
+    "integrator": "https://doi.org/10.1016/0771-050X(80)90013-3",
+    "j2_rate": "https://ai-solutions.com/_freeflyeruniversityguide/j2_perturbation.htm",
+    "oracle": "https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/FORTRAN/spicelib/prop2b.html",
+    "ephemeris": "https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/planets/",
+    "assumption": "Engineering assumption (unverified). See docs/analysis_core.md."
+  },
+  "counts": {
+    "PASS": 72,
+    "FAIL": 0,
+    "SKIPPED": 2
+  }
+}

@@ -1,25 +1,22 @@
 # SpaceForge
 
-A small testbed for spacecraft rendezvous and docking in Python. A chaser vehicle starts up to 20 m
-from a target and has to arrive within 0.5 m at under 0.1 m/s. Any controller can fly it: a
-glideslope guidance law, a PPO policy, a "direct" law that thrusts straight at the target and never
-brakes, or you with a keyboard. A
-runtime-assurance filter sits between the controller and the thrusters and takes over for any step
-that would leave a closing-speed envelope.
+Design a simulated space mission from a short prompt, watch a pilot train, and inspect the flight report. SpaceForge also includes a Python docking simulator, a browser lab, mission analysis tools and an optional verification workbench.
 
-Relative motion uses the Clohessy-Wiltshire equations, propagated with their exact state transition
-matrix. Everything runs on a CPU.
+[![Python tests](https://github.com/jwrhw7tueydwtt7575g/SpaceTry/actions/workflows/ci.yml/badge.svg)](https://github.com/jwrhw7tueydwtt7575g/SpaceTry/actions/workflows/ci.yml)
+[![Frontend checks](https://github.com/jwrhw7tueydwtt7575g/SpaceTry/actions/workflows/frontend.yml/badge.svg)](https://github.com/jwrhw7tueydwtt7575g/SpaceTry/actions/workflows/frontend.yml)
+[![Lint](https://github.com/jwrhw7tueydwtt7575g/SpaceTry/actions/workflows/lint.yml/badge.svg)](https://github.com/jwrhw7tueydwtt7575g/SpaceTry/actions/workflows/lint.yml)
 
-New here? [docs/guide.md](docs/guide.md) explains what it does, the concepts, the architecture and
-how to operate every part.
+[Quick start](#quick-start) · [Benchmarks](#benchmarks) · [Verification workspaces](#verification-workspaces) · [Guide](docs/guide.md)
 
 ## Mission Studio
 
-Describe a flight, pick one of eight spacecraft and preview its route in 3D. Watch an AI pilot
-try different approaches, then replay the best flight or a crash. For a short first run, try
-**“Dock a white interceptor with a station above Earth. Train for 24 attempts.”**
+> Dock a white rocket with a space station above Earth.
 
-![Mission Studio showing a docking replay with live object detection](docs/images/studio.jpg)
+[![Animated highlights of the actual mission setup, live training, docking and report](docs/images/mission-studio.gif)](docs/media/mission-studio.mp4)
+
+**[Watch the full recording (2 min 8 s)](docs/media/mission-studio.mp4)** · [Approach too fast](docs/media/fast-approach.mp4) · [Successful docking](docs/media/docking.mp4) · [Vision overlay](docs/images/studio.jpg)
+
+The recording uses the offline parser, the white Alba design and 36 training attempts. The pilot tries 12 sets of guidance parameters per round. The top two scores guide the next round through the cross-entropy method (CEM). The animated preview condenses the full recording.
 
 After [installing the Python dependencies](docs/usage.md#install), run
 
@@ -31,6 +28,12 @@ Open [Mission Studio](http://127.0.0.1:8000). The local parser works without a k
 CommandCode, set `CMD_API_KEY` in the git-ignored `.env`. The renderer, simulation, CPU vision
 model and video encoder all run locally.
 
+Open **Explore** to fly fixed challenges, earn verified scores or browse creator releases.
+[Physics validation](docs/physics_validation.md) explains the 24 analytical checks and the
+limits of the model. For the optional hosted sandbox, see [deployment](docs/deployment.md),
+[the marketplace guide](docs/marketplace.md) and [pricing assumptions](docs/business_model.md).
+Checkout supports test transactions only.
+
 - Launch from Earth, enter orbit, land on a pad or rendezvous with a station. Set the target,
   fuel, payload, asteroid fields and timed failures before committing to a flight.
 - Compare four attempts, inspect the tanks in cutaway, or switch on the vision overlay.
@@ -40,6 +43,50 @@ model and video encoder all run locally.
 
 The [Studio guide](docs/mission_studio.md) covers the controls, training method, limitations,
 saved files and browser checks. The original docking simulator and ROS 2 workflows remain separate.
+
+## Mission analysis and verification
+
+Open **Analysis** for a separate 3D flight study with rigid-body attitude, configurable perturbations, power and temperature, event telemetry and seeded Monte Carlo trials. Inspect reference errors and download the report, OEM and integrity manifest. **Analysis evidence only. Not flight certification.** The planar trainer and legacy docking simulator remain separate.
+
+[Model assumptions](docs/analysis_core.md) · [API and commands](docs/usage.md#mission-analysis-and-verification) · [Validation results](docs/validation.md) · [SIL and orbit exchange](docs/sil_hil.md) · [Standards mapping](docs/standards_mapping.md)
+
+## Verification workspaces
+
+Enable the optional workbench with `SPACEFORGE_ENTERPRISE=1`. Open **Verification workspaces** in Studio to link versioned requirements to flight simulations, compare campaigns, exercise the local attitude controller and export evidence for reviewers. The workbench uses verified accounts and keeps personal flights and marketplace privileges separate.
+
+[First workspace](docs/enterprise.md) · [Requirements and gates](docs/traceability.md) · [Identity and signing](docs/security.md) · [Trust Center](docs/trust_center.md) · [Control evidence](docs/compliance_mapping.md) · [Private deployment](docs/onprem.md)
+
+The workbench produces simulation evidence. Independent assessment is required for flight use, security assurance and regulatory decisions.
+
+### A battery reserve test
+
+A simulated CubeSat starts with 32 Wh and receives no solar power for 20 minutes. At 30 W the battery falls to 22 Wh, below the 25 Wh requirement. Reducing the load to 12 W leaves 28 Wh. The recording shows how a scenario change marks the old result stale, then follows the new run through evidence verification.
+
+[![Kite-1 test, failed baseline, revised scenario and verified evidence](docs/images/kite-power.gif)](docs/media/kite-power.mp4)
+
+[Watch the workbench recording (1 min 19 s)](docs/media/kite-power.mp4) · [Read the one-page case study](docs/media/kite-power.pdf)
+
+## Benchmarks
+
+| Study | Observed result | Evidence |
+|---|---|---|
+| Studio docking, seed 7 | 24 of 36 docked. Successes by round were 2, 10 and 12 out of 12. Best flight was attempt 17. | [All attempts](docs/benchmarks/docking.csv) |
+| Orbit propagation | 5,400 simulated seconds in 0.3696 s median, with 206 accepted steps and 55 rejected | [Benchmark script](examples/benchmark_analysis.py) |
+| Analysis validation | 72 passed, 0 failed, 2 skipped | [Measured values and tolerances](docs/benchmarks/validation.json) |
+| Vision detector | 0.7376 mAP at IoU 0.50 on 360 held-out synthetic WebGL frames | [Per-class metrics](spaceforge_mvp/mission/vision/models/model_card.json) |
+| Regression scenarios | All six succeeded across orbit, transfer, descent, docking, attitude control and validation | [Scenario runner](examples/verification_suite.py) |
+| JavaScript parity | 1,063 checks passed, including 12 complete episodes | [Parity tests](spaceforge_mvp/viz/lab/sim.test.js) |
+
+Training attempts share one seeded scenario. Their success rate describes this run only. The detector was evaluated on synthetic scenes. Hardware correlation and independent full-force validation remain open. See [validation limits](docs/validation.md) and [controller benchmarks](docs/results.md).
+
+The timing above is a local measurement with Python 3.12.3 and NumPy 1.26.4, using five timed runs after one warm-up. Host load affects timing. Run these checks from the repository root after installation.
+
+```bash
+python3 -m examples.benchmark_analysis
+python3 -m examples.verification_suite
+python3 -m spaceforge_mvp.analysis --validate
+node spaceforge_mvp/viz/lab/sim.test.js
+```
 
 ## Quick start
 
@@ -74,6 +121,8 @@ python3 -m spaceforge_mvp.simulate --controller glideslope --safety v2 \
 [docs/usage.md](docs/usage.md) covers every command, the videos and troubleshooting.
 
 ## Results
+
+The standalone docking simulator starts a chaser up to 20 m from its target. Docking requires a range of at most 0.5 m and a speed below 0.1 m/s. It propagates the Clohessy–Wiltshire equations with their exact state transition matrix. The optional safety filter can override unsafe thrust commands. These experiments use the standalone controllers, including the shipped PPO policy.
 
 500 random starts within 20 m, default settings (0.1 m/s² per unit command, 1 s step):
 
