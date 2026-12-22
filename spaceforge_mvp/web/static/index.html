@@ -1,0 +1,358 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#090c12">
+  <meta name="color-scheme" content="dark">
+  <title>SpaceForge · Mission Studio</title>
+  <link rel="icon" href="/static/mark.svg">
+  <link rel="stylesheet" href="/static/styles.css">
+  <link rel="preload" href="/static/horizon.webp" as="image">
+</head>
+<body data-view="prompt">
+<a class="skip" href="#main">Skip to mission</a>
+<header class="topbar">
+  <div class="top-inner">
+    <button class="brand plain" id="homeBtn" aria-label="SpaceForge home">
+      <img src="/static/mark.svg" alt="" width="38" height="38">SpaceForge
+    </button>
+    <ol id="steps" aria-label="Mission progress">
+      <li aria-current="step"><b>1</b>Describe</li>
+      <li><b>2</b>Customize</li>
+      <li><b>3</b>Train</li>
+      <li><b>4</b>Report</li>
+    </ol>
+    <nav aria-label="Studio tools">
+      <button class="quiet" id="guideBtn" aria-haspopup="dialog"><i data-icon="book"></i>Guide</button>
+      <button class="secondary" id="savedBtn" aria-haspopup="dialog"><i data-icon="folder"></i>Saved runs</button>
+    </nav>
+  </div>
+</header>
+<main id="main" tabindex="-1">
+  <section id="promptView" class="view prompt-view" aria-labelledby="headline">
+    <div class="sky-art"></div>
+    <div class="home-shell">
+      <div class="intro">
+        <p class="kicker">Mission Studio</p>
+        <h1 id="headline">Design a mission.<br><em>Train an AI pilot.</em></h1>
+        <p class="lede">Describe your space mission in plain language. Watch your AI pilot learn to fly it in a live 3D simulation.</p>
+        <form id="promptForm" class="prompt-box">
+          <label for="promptInput" class="sr-only">Describe your mission</label>
+          <textarea id="promptInput" rows="3" maxlength="4000" spellcheck="true" placeholder="Try “Launch a sleek white rocket into Earth orbit, dodge two asteroid fields and survive an engine failure at 60 seconds.”"></textarea>
+          <div class="prompt-actions">
+            <button type="button" id="useLocal" class="quiet" hidden>Use offline parser</button>
+            <button type="button" class="quiet" id="surpriseBtn"><i data-icon="dice"></i>Surprise me</button>
+            <button id="parseBtn" class="primary" aria-keyshortcuts="Control+Enter Meta+Enter">Build mission<i data-icon="arrow"></i></button>
+          </div>
+        </form>
+        <div id="promptError" class="notice" role="alert" hidden></div>
+      </div>
+      <section class="templates" aria-labelledby="templateTitle">
+        <div class="section-head"><h2 id="templateTitle">Quick starts</h2><span class="rule"></span></div>
+        <div class="destinations">
+          <button class="destination earth" data-example="Launch a sleek white medium rocket into a 200 km orbit around Earth. Dodge two asteroid fields and train for 36 attempts.">
+            <span><b>Earth orbit</b><small>Thread two asteroid fields</small></span><i data-icon="diagonal"></i>
+          </button>
+          <button class="destination moon" data-example="Land a lightweight lunar lander on the Moon within 100 m of the landing pad. Train the AI for 36 attempts.">
+            <span><b>Moon landing</b><small>Touch down within 100 m</small></span><i data-icon="diagonal"></i>
+          </button>
+          <button class="destination mars" data-example="Brake into a 250 km orbit around Mars in a heavy industrial rocket. Survive a fuel leak and train for 36 attempts.">
+            <span><b>Mars arrival</b><small>Reach orbit with a fuel leak</small></span><i data-icon="diagonal"></i>
+          </button>
+          <button class="destination station" data-example="Dock a deep space explorer with a station in Earth orbit. Approach slowly and train for 36 attempts.">
+            <span><b>Station docking</b><small>Match speed for a soft capture</small></span><i data-icon="diagonal"></i>
+          </button>
+        </div>
+      </section>
+      <div class="home-foot"><span id="llmStatus" class="status-dot">Checking parser</span><span>Flights and saved runs stay on this device</span></div>
+    </div>
+  </section>
+
+  <section id="paramsView" class="view shell" hidden aria-labelledby="paramsTitle">
+    <div class="screen-head">
+      <div><button class="back quiet" id="backToPrompt"><i data-icon="left"></i>Edit description</button>
+        <h2 id="paramsTitle" tabindex="-1">Customize your mission</h2></div>
+      <button class="primary cta" id="previewBtn" form="settings">Preview mission<i data-icon="arrow"></i></button>
+    </div>
+    <div class="review-grid">
+      <section class="card craft-card">
+        <div class="section-head">
+          <h3>Choose your spacecraft</h3><span class="tag" id="vehicleClass"></span>
+        </div>
+        <div id="hangar">
+          <div id="stage">
+            <canvas id="gl" tabindex="0" aria-label="3D flight view. Drag to orbit, scroll to zoom, double-click to reset. Arrow keys, plus, minus and Home also work."></canvas>
+            <div id="cockpit" hidden aria-hidden="true"><div class="reticle"></div><span>ONBOARD</span></div>
+            <canvas id="visionCanvas" aria-hidden="true"></canvas>
+            <div id="parallelOverlay" hidden></div>
+            <div class="stage-hud">
+              <div class="hud-start">
+                <span id="liveBadge" class="status-dot">Preview</span>
+                <span id="hAttempt"></span><span id="hReward"></span>
+              </div>
+              <div class="hud-end"><span id="visionStatus" hidden></span><span id="warnings"></span></div>
+              <div class="hud-detail"><span id="hOutcome"></span><span id="tankReadout"></span></div>
+              <div id="visionLegend" hidden><span>Vehicle</span><span>Target</span><span>Hazard</span></div>
+            </div>
+            <div id="stageMsg" role="status" hidden></div>
+          </div>
+          <div class="hangar-name"><strong id="craftName"></strong><span id="craftTagline"></span></div>
+          <span class="hangar-tip"><i data-icon="orbit"></i>Drag to rotate</span>
+        </div>
+        <div class="picker" id="picker" role="group" aria-label="Spacecraft designs"></div>
+        <div class="colors">
+          <span>Paint</span><label>Hull <input type="color" id="primary" data-livery="primary"></label>
+          <label>Trim <input type="color" id="secondary" data-livery="secondary"></label>
+          <label>Accent <input type="color" id="accent" data-livery="accent"></label>
+          <button class="quiet" id="resetPaint">Reset</button>
+        </div>
+        <p class="small">Design and paint change the look only. Choose a rocket class to change flight performance.</p>
+      </section>
+      <form class="review-fields" id="settings">
+        <section class="card">
+          <div class="section-head"><h3>Flight plan</h3><span id="parserTag" class="tag"></span></div>
+          <p id="originalPrompt" class="quoted"></p>
+          <div class="form-grid">
+            <label>Goal<select id="goal" name="goal_type">
+              <option value="orbit">Launch to orbit</option><option value="orbit_insertion">Enter orbit</option>
+              <option value="landing">Soft landing</option><option value="docking">Station docking</option>
+            </select></label>
+            <label>Destination<select id="body" name="body">
+              <option value="earth">Earth</option><option value="moon">Moon</option><option value="mars">Mars</option>
+            </select></label>
+            <label id="altitudeSetting">Target altitude (km)<input type="number" id="altitude" min="60" max="2000" step="any"></label>
+            <label id="precisionSetting">Landing radius (m)<input type="number" id="precision" min="1" max="5000" step="any"></label>
+            <label>Rocket class<span data-tip="Light, medium and heavy vehicles have different engines, fuel tanks and numbers of stages."></span>
+              <select id="rocketType"><option value="light">Light</option><option value="medium">Medium</option><option value="heavy">Heavy</option></select></label>
+            <label>Fuel (%)<input type="number" id="fuel" min="10" max="100" step="any" required></label>
+            <label>Payload (kg)<span data-tip="The cargo carried by your rocket. A heavier payload takes more fuel to accelerate."></span><input type="number" id="payload" min="0" max="5000" step="any" required></label>
+            <label>Time limit (s)<span data-tip="Simulated seconds available for each attempt. The replay can run much faster."></span><input type="number" min="15" max="1200" step="any" id="limit" required></label>
+            <label>Training attempts<span data-tip="Each attempt tests a pilot. After every 12 flights, the best pilots guide a new group."></span><input id="episodes" type="number" min="1" max="300" required></label>
+          </div>
+        </section>
+        <details class="card fold" id="hazardsPanel">
+          <summary>Hazards <span id="hazardCount" class="tag"></span></summary>
+          <div class="fold-body">
+            <div class="section-head"><h4>Asteroid fields</h4><button type="button" id="addField" class="compact"><i data-icon="plus"></i>Add field</button></div>
+            <div id="asteroidRows"></div>
+            <div id="hazardToggles" class="toggles"></div>
+            <div class="form-grid">
+              <label id="engineSetting">Failure at (s)<input id="engineTime" type="number" min="0" max="1199" step="any"></label>
+              <label id="stormSetting">Storm timing<select id="stormTiming">
+                <option value="early">Early</option><option value="mid">Middle</option><option value="late">Near the end</option>
+              </select></label>
+            </div>
+            <div class="section-head"><h4>Timed hazards</h4><button type="button" class="compact" id="addWindow"><i data-icon="plus"></i>Add window</button></div>
+            <div id="windowRows"></div>
+            <p class="small">A timed window replaces the usual timing for that hazard. Add more to repeat it.</p>
+          </div>
+        </details>
+        <details class="card fold">
+          <summary>Simulation and display</summary>
+          <div class="form-grid fold-body">
+            <label>Difficulty<select id="difficulty"><option value="easy">Easy</option><option value="normal">Normal</option><option value="hard">Hard</option></select></label>
+            <label>Seed<span data-tip="A number that fixes the asteroid layout and starting population so you can compare two runs."></span><input id="seed" type="number" min="0" max="4294967295" required></label>
+            <label>Sky<select id="theme"><option value="realistic">Realistic</option><option value="nebula">Nebula</option><option value="dawn">Dawn</option><option value="stormy">Stormy</option></select></label>
+            <label>Starting camera<select id="cameraDefault"></select></label>
+            <label class="check"><input type="checkbox" id="soundDefault">Flight audio</label>
+          </div>
+        </details>
+        <details class="card fold" id="assumptionsBox"><summary>How we read your prompt</summary>
+          <ul class="notes fold-body" id="assumptions"></ul>
+        </details>
+        <button class="primary mobile-cta">Preview mission<i data-icon="arrow"></i></button>
+      </form>
+    </div>
+  </section>
+
+  <section id="studioView" class="view shell" hidden aria-labelledby="studioTitle">
+    <div class="screen-head flight-head">
+      <div>
+        <button class="quiet back preview-only" id="backEdit"><i data-icon="left"></i>Edit mission</button>
+        <p class="kicker flight-only" id="studioKicker">Training studio</p>
+        <h2 tabindex="-1" id="studioTitle">Mission preview</h2>
+      </div>
+      <div class="btn-row">
+        <button class="secondary flight-only" id="newMission"><i data-icon="plus"></i>New mission</button>
+        <button class="danger" id="stopBtn" hidden><i data-icon="stop"></i>Stop training</button>
+        <button class="primary" id="viewReportBtn" hidden>View report<i data-icon="arrow"></i></button>
+        <button class="primary preview-only cta" id="startBtn"><i data-icon="rocket"></i>Start training</button>
+      </div>
+    </div>
+    <div class="flight-layout" id="flightLayout">
+      <div class="player" id="player">
+        <div class="player-tools">
+          <div id="cams" class="segmented" role="group" aria-label="Camera">
+            <button data-cam="chase">Chase</button><button data-cam="cockpit">Cockpit</button><button data-cam="cutaway">Cutaway</button>
+            <button data-cam="control">Mission control</button><button data-cam="free">Free orbit</button><button data-cam="top">Top-down</button>
+          </div>
+          <select id="cameraSmall" aria-label="Camera"></select>
+          <div class="tools">
+            <select id="quality" aria-label="Rendering quality" title="Rendering quality">
+              <option value="auto">Auto</option><option value="low">Low</option>
+              <option value="balanced">Balanced</option><option value="high">High</option>
+            </select>
+            <button class="icon-btn" id="audioBtn" aria-label="Flight audio" title="Flight audio" aria-pressed="false"><i data-icon="mute"></i></button>
+            <button class="icon-btn" id="fullBtn" aria-label="Fullscreen" title="Fullscreen" aria-pressed="false"><i data-icon="expand"></i></button>
+          </div>
+        </div>
+        <div id="flightScreen"></div>
+        <dl id="telemetry">
+          <div><dt id="altLabel">Altitude</dt><dd id="hAlt">—</dd></div>
+          <div><dt>Speed</dt><dd id="hSpeed">—</dd></div>
+          <div><dt>Fuel</dt><dd id="hFuel">—</dd><i class="meter"><em id="hFuelBar"></em></i></div>
+          <div><dt>Hull</dt><dd id="hHull">—</dd><i class="meter"><em id="hHullBar"></em></i></div>
+          <div><dt>Thrust</dt><dd id="hThrust">—</dd></div>
+          <div><dt>Stage</dt><dd id="hStage">—</dd></div>
+        </dl>
+        <div class="transport">
+          <div class="phase-line">
+            <strong id="phasePill">Flight path</strong>
+            <span class="small" id="timelineType">Estimated</span>
+            <span id="elapsed" class="digits"></span>
+          </div>
+          <div id="timeline">
+            <div id="phaseTicks"></div>
+            <div id="markers"></div>
+            <input type="range" id="scrub" min="0" max="1" step="any" value="0" aria-label="Flight time">
+          </div>
+          <div class="player-buttons">
+            <div class="play-controls">
+              <button class="icon-btn" id="prevFrame" aria-label="Previous frame" title="Previous frame"><i data-icon="previous"></i></button>
+              <button id="playBtn" aria-label="Play" title="Play or pause (Space)" class="round"><i data-icon="play"></i></button>
+              <button class="icon-btn" id="nextFrame" aria-label="Next frame" title="Next frame"><i data-icon="next"></i></button>
+              <select id="speed" aria-label="Playback speed" title="Playback speed">
+                <option value=".25">0.25×</option><option value=".5">0.5×</option>
+                <option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option>
+              </select>
+              <button class="icon-btn" id="loopBtn" aria-label="Loop replay" title="Loop replay" aria-pressed="false"><i data-icon="loop"></i></button>
+            </div>
+            <div class="tool-actions">
+              <button id="visionBtn" class="compact" aria-pressed="false" title="AI Vision (V)"><i data-icon="scan"></i><span>Vision off</span></button>
+              <button class="compact" id="recordBtn" aria-pressed="false"><i data-icon="rec"></i><span>Record clip</span></button>
+              <details id="clipTools" class="flight-only">
+                <summary class="icon-btn" title="Replay and video options" aria-label="Replay and video options"><i data-icon="dots"></i></summary>
+                <div class="pop">
+                  <button id="recordReplay" class="quiet"><i data-icon="rec"></i>Record this replay</button>
+                  <button id="downloadAttempt" class="quiet"><i data-icon="download"></i>Download video</button>
+                </div>
+              </details>
+            </div>
+          </div>
+        </div>
+        <div class="view-tools flight-only">
+          <div id="layouts" class="segmented" role="group" aria-label="Viewing mode">
+            <button id="singleBtn" data-layout="single" aria-pressed="true"><i data-icon="screen"></i>Studio</button>
+            <button id="liveBtn" data-layout="feed" aria-pressed="false"><i data-icon="signal"></i>Live feed</button>
+            <button id="parallelBtn" data-layout="parallel" aria-pressed="false"><i data-icon="grid"></i>4 in parallel</button>
+          </div>
+          <button class="compact" aria-pressed="true" id="followBtn"><i data-icon="signal"></i>Follow live</button>
+        </div>
+      </div>
+      <aside class="card preview-only mission-plan">
+        <p class="kicker">Mission preview</p>
+        <h3 id="planGoal"></h3>
+        <div class="ship-line"><canvas id="planCraft"></canvas><div><b id="planName"></b><div class="small" id="planDetails"></div></div></div>
+        <p class="small" id="planTarget"></p>
+        <div class="section-head"><h4>Planned flight</h4><span class="small">Estimated</span></div>
+        <div id="blueprint" class="scroll-list"></div>
+        <p class="small">Select a cue to preview that moment. The gold path shows the reference flight. Actual attempts may differ.</p>
+        <button class="primary mobile-cta" id="startMobile"><i data-icon="rocket"></i>Start training</button>
+      </aside>
+      <aside class="card flight-only training">
+        <div class="section-head"><h3>Training</h3><span id="trainStatus" class="tag" role="status">Starting</span></div>
+        <div class="progress"><i id="trainProgress"></i></div>
+        <dl class="metrics">
+          <div><dt>Attempts</dt><dd id="tAttempt">0</dd></div><div><dt>Success rate</dt><dd id="tSuccess">—</dd></div>
+          <div><dt>Mean reward</dt><dd id="tMean">—</dd></div><div><dt>Best reward</dt><dd id="tBest">—</dd></div>
+        </dl>
+        <canvas id="miniChart" class="chart" role="img" aria-label="Reward per attempt"></canvas>
+        <div class="section-head"><h4>Attempts</h4><button id="replayBestBtn" class="quiet"><i data-icon="replay"></i>Replay best</button></div>
+        <div id="attemptList" class="scroll-list" aria-label="Replay an attempt"></div>
+      </aside>
+    </div>
+    <div class="events" id="eventsBar" aria-label="Flight events"></div>
+  </section>
+
+  <section id="reportView" class="view shell" hidden aria-labelledby="reportTitle">
+    <div class="screen-head">
+      <div><p class="kicker">Mission report</p><h2 id="reportTitle" tabindex="-1">Flight results</h2></div>
+      <div class="btn-row">
+        <button id="restartBtn" class="quiet"><i data-icon="plus"></i>New mission</button>
+        <button id="backToStudioBtn" class="secondary">All attempts</button>
+        <button id="replayModelBtn" class="primary"><i data-icon="play"></i>Replay trained pilot</button>
+      </div>
+    </div>
+    <div class="report-grid">
+      <article class="card score-card full"><div class="ship-line"><canvas id="reportCraft"></canvas><div><h3 id="reportName"></h3><p id="reportSub" class="small"></p></div></div><dl id="finalPerf" class="metrics"></dl></article>
+      <article class="card full" id="compareCard" hidden><h3>Before and after</h3><div id="compareContent"></div><canvas class="chart" id="compareChart" role="img" aria-label="Success rates before and after changes"></canvas></article>
+      <article class="card"><h3>What the pilot learned</h3><ul id="learnedList" class="notes"></ul></article>
+      <article class="card"><h3>What went wrong</h3><div id="failureList"></div></article>
+      <article class="card full">
+        <div class="section-head"><h3>Flight highlights</h3><span class="tag">Telemetry replay</span></div>
+        <div id="highlightList"></div>
+        <p class="small" id="visionSummary"></p>
+      </article>
+      <article class="card"><h3>Reward by attempt</h3><canvas id="rewardChart" class="chart" role="img" aria-label="Reward and rolling mean"></canvas></article>
+      <article class="card"><h3>Success rate</h3><canvas id="successChart" class="chart" role="img" aria-label="Rolling success rate"></canvas></article>
+      <article class="card full">
+        <h3>Improve the next flight</h3>
+        <p class="small">Choose changes to test. Your original run stays saved for comparison.</p>
+        <div id="improveList"></div>
+        <button id="applyImproveBtn" class="primary" disabled>Apply and retrain<i data-icon="arrow"></i></button>
+      </article>
+    </div>
+  </section>
+</main>
+
+<dialog id="savedDialog" aria-labelledby="savedTitle">
+  <header><h2 id="savedTitle">Saved runs</h2><button class="icon-btn" aria-label="Close saved runs" data-close><i data-icon="close"></i></button></header>
+  <div class="dialog-content" id="savedList"></div>
+</dialog>
+<dialog id="guideDialog" aria-labelledby="guideTitle">
+  <header><h2 id="guideTitle">How Mission Studio works</h2><button class="icon-btn" aria-label="Close guide" data-close><i data-icon="close"></i></button></header>
+  <div class="dialog-content guide">
+    <h3>1. Describe a flight</h3>
+    <p>Choose a quick start or describe your destination, hazards and number of tries. For example, “Land on the Moon within 50 m, with an engine failure at 20 seconds. Try 36 flights.”</p>
+    <p>When a CommandCode key is configured, only the mission description and parsing instructions go to CommandCode. If it’s unavailable, a local parser reads the same prompt.</p>
+    <h3>2. Customize and preview</h3>
+    <p>Launch starts on Earth. Orbit insertion begins near the destination. Landing means slowing down and reaching the marked pad. Docking starts 20 m from an orbiting station and needs contact below 0.1 m/s.</p>
+    <p>A larger rocket has different stages and engines. Payload is cargo weight. Fuel is the starting tank level. Designs, paint and cameras change only what you see. Altitude and distance are compressed in the 3D view. Use the readings for actual measurements.</p>
+    <p>Asteroids and debris can damage the hull. Engine failures interrupt thrust, leaks drain fuel, wind pushes the rocket, storms damage systems and sensor faults make readings noisy. Select a timed window to control when a hazard occurs.</p>
+    <h3>3. Watch the pilot learn</h3>
+    <p>Every attempt starts fresh. The pilot tries a set of steering and throttle choices, earns points for progress and loses points for damage or failure. After each group of 12, the two highest scores guide the next group. Choose at least 24 tries to see that change.</p>
+    <p>Follow live tracks incoming attempts. Select any earlier flight to replay it. Drag the timeline or select a marker to jump. At 1× the studio condenses an attempt to about 12 seconds. The clock shows simulated time.</p>
+    <p>Vision analyzes pictures on this server using a small detector trained on synthetic scenes. Green boxes mark targets, cyan marks rockets and orange marks hazards. It can miss or misidentify objects. It never steers the pilot. If the model is unavailable, OpenCV looks for shapes and colors.</p>
+    <h3>4. Understand the results</h3>
+    <p>Success rate counts attempts that met the goal. Reward is a score, so even a failed flight can show progress. Read the failure causes, select improvements, then retrain to compare results. The best saved pilot is the highest-scoring success, or the best attempt if none succeeded.</p>
+    <p>Record clip saves the current 3D view and readings as a WebM in supported browsers. Download video saves a flight-map animation made from the recorded measurements. Saved runs include every finished attempt.</p>
+    <h3>Keyboard shortcuts</h3>
+    <dl class="keys">
+      <dt>Ctrl / ⌘ + Enter</dt><dd>Build the mission</dd><dt>1 to 6</dt><dd>Switch camera</dd>
+      <dt>Space</dt><dd>Play or pause</dd><dt>R</dt><dd>Restart replay</dd><dt>V</dt><dd>Toggle vision</dd>
+      <dt>← → ↑ ↓ &nbsp; + −</dt><dd>Rotate and zoom the focused free camera</dd><dt>Home or double-click</dt><dd>Reset orbit view</dd>
+      <dt>Esc</dt><dd>Close a dialog or exit live feed</dd>
+    </dl>
+  </div>
+</dialog>
+<dialog id="confirmDialog" aria-labelledby="confirmTitle">
+  <form method="dialog"><h3 id="confirmTitle"></h3><p id="confirmText"></p>
+    <div class="btn-row"><button class="secondary" value="no" autofocus>Keep it</button><button id="confirmYes" class="danger" value="yes">Delete</button></div>
+  </form>
+</dialog>
+<div id="toast" role="status" hidden></div>
+<script src="/static/vendor/three-bundle.js"></script>
+<script src="/static/js/spacecraft.js"></script>
+<script src="/static/js/environment.js"></script>
+<script src="/static/js/flight-fx.js"></script>
+<script src="/static/scene3d.js"></script>
+<script src="/static/charts.js"></script>
+<script src="/static/js/ui.js"></script>
+<script src="/static/js/media.js"></script>
+<script src="/static/js/review.js"></script>
+<script src="/static/js/player.js"></script>
+<script src="/static/js/results.js"></script>
+<script src="/static/app.js"></script>
+</body>
+</html>
