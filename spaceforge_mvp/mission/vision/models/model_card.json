@@ -1,0 +1,83 @@
+{
+  "name": "SpaceForge Grid-16",
+  "architecture": "anchor-free YOLO-style CNN",
+  "date": "2026-12-22",
+  "sha256": "9efc11d16d8cc842085c6abf7c31a001740300edbf732484bac11ce798bc1ced",
+  "input": [
+    1,
+    3,
+    320,
+    320
+  ],
+  "classes": [
+    "asteroid",
+    "debris",
+    "rocket",
+    "landing_pad",
+    "station"
+  ],
+  "stride": 16,
+  "training": {
+    "seed": 31415,
+    "count": 4096,
+    "validation": 400,
+    "epochs": 16,
+    "batch": 32,
+    "threads": 4,
+    "render_seed": 9182,
+    "render_frames": 3240,
+    "scheduled_epochs": 22
+  },
+  "validation": {
+    "seed": 1031415,
+    "frames": 400,
+    "dataset": "held-out procedural images"
+  },
+  "metrics": {
+    "mAP50": 0.945,
+    "AP50": {
+      "asteroid": 0.9869,
+      "debris": 0.7803,
+      "rocket": 0.9779,
+      "landing_pad": 0.9802,
+      "station": 0.9997
+    },
+    "precision": 0.9499,
+    "recall": 0.9397,
+    "confidence": 0.34,
+    "iou": 0.5,
+    "objects": {
+      "asteroid": 233,
+      "debris": 277,
+      "rocket": 258,
+      "landing_pad": 229,
+      "station": 214
+    }
+  },
+  "limitations": "Synthetic images only. No flight safety or real-world accuracy claims.",
+  "studio_validation": {
+    "frames": 360,
+    "dataset": "held-out WebGL renders",
+    "metrics": {
+      "mAP50": 0.7376,
+      "AP50": {
+        "asteroid": 0.8271,
+        "debris": 0.4969,
+        "rocket": 0.7797,
+        "landing_pad": 0.7262,
+        "station": 0.8583
+      },
+      "precision": 0.7295,
+      "recall": 0.7577,
+      "confidence": 0.34,
+      "iou": 0.5,
+      "objects": {
+        "asteroid": 631,
+        "debris": 357,
+        "rocket": 353,
+        "landing_pad": 93,
+        "station": 93
+      }
+    }
+  }
+}
