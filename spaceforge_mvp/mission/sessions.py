@@ -390,8 +390,11 @@ class SessionManager:
             if self.remote:
                 if not RUN_NAME.fullmatch(session_id):raise KeyError(session_id)
                 path=self.runs_dir / session_id
-                stamp=(path/"session.json").stat().st_mtime_ns if (path/"session.json").is_file() else None
-                if stamp is None:raise KeyError(session_id)
+                status_file = path / "session.json"
+                if not status_file.is_file():
+                    raise KeyError(session_id)
+                st = status_file.stat()
+                stamp = (st.st_ino, st.st_mtime_ns, st.st_size)
                 if session is None or getattr(session,"stamp",None)!=stamp:
                     session=Session.from_disk(path,live=True)
                     session.stamp=stamp

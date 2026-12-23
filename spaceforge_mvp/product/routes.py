@@ -2,8 +2,6 @@
 
 import os
 import secrets
-import json
-from pathlib import Path
 from urllib.parse import urlencode
 from typing import Literal
 import bcrypt
@@ -11,8 +9,9 @@ import httpx
 from fastapi import APIRouter, Request, Response, HTTPException
 from fastapi.responses import RedirectResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
-from sqlalchemy import select
+from sqlalchemy import select, or_
 from . import campaign, db as d
+from . import mail
 from .service import (
     require,
     check,
@@ -78,21 +77,27 @@ def password_hash(value):
     return bcrypt.hashpw(value.encode(), bcrypt.gensalt(rounds=12)).decode()
 
 
-def deliver(c, user, purpose):
-    # The development outbox is operator-only. No credentials go to HTTP responses or logs.
-    folder = Path(os.getenv("MAIL_OUTBOX", "runs/outbox"))
-    folder.mkdir(mode=0o700, parents=True, exist_ok=True)
+_DUMMY_HASH = bcrypt.hashpw(b"spaceforge-dummy-password", bcrypt.gensalt(rounds=12))
+
+
+def _clear_cookie(response, name, secure):
+    response.delete_cookie(name, httponly=True, samesite="lax", secure=secure)
+
+
+def prepare_delivery(c, user, purpose):
+    # Store the single-use token inside the transaction; send after commit so a
+    # slow SMTP server never holds the database advisory lock.
     raw = token(c, user["id"], purpose, 1800)
-    file = folder / d.uid()
-    with os.fdopen(
-        os.open(file, os.O_WRONLY | os.O_EXCL | os.O_CREAT, 0o600), "w"
-    ) as stream:
-        json.dump(
-            dict(
-                email=user["email"], purpose=purpose, token=raw, expires=d.now() + 1800
-            ),
-            stream,
-        )
+    return user["email"], purpose, raw, d.now() + 1800
+
+
+def send_delivery(delivery):
+    try:
+        return mail.deliver_code(*delivery)
+    except mail.DeliveryError:
+        raise HTTPException(
+            503, "Email delivery unavailable. Try again later."
+        ) from None
 
 
 def signin(c, user, r, response):
@@ -132,8 +137,9 @@ def register(r: Request, data: Credentials):
             verified=False,
             settings={},
         )
-        deliver(c, d.get(c, d.users, key), "verify")
+        delivery = prepare_delivery(c, d.get(c, d.users, key), "verify")
         d.log(c, key, "registered", key)
+    send_delivery(delivery)
     return {"verification_required": True}
 
 
@@ -153,10 +159,15 @@ def verify(r: Request, data: Confirm):
 
 @router.post("/auth/forgot")
 def forgot(r: Request, data: Email):
+    delivery = None
     with r.app.state.product.db.tx() as c:
         user = by_email(c, data.email)
         if user:
-            deliver(c, user, "reset" if user["verified"] else "verify")
+            delivery = prepare_delivery(
+                c, user, "reset" if user["verified"] else "verify"
+            )
+    if delivery:
+        send_delivery(delivery)
     return {"requested": True}
 
 
@@ -177,16 +188,17 @@ def login(r: Request, response: Response, data: Credentials):
     db = r.app.state.product.db
     with db.tx() as c:
         user = by_email(c, data.email)
+    stored = user["password"].encode() if user and user["password"] else _DUMMY_HASH
+    matched = bcrypt.checkpw(data.password.encode(), stored)
     check(
-        user
-        and user["password"]
-        and bcrypt.checkpw(data.password.encode(), user["password"].encode()),
+        user and user["password"] and matched,
         401,
         "Invalid credentials.",
     )
     with db.tx() as c:
-        check(d.get(c, d.users, user["id"])["password"] == user["password"], 401)
-        signin(c, user, r, response)
+        current = d.get(c, d.users, user["id"])
+        check(current and current["password"] == user["password"], 401)
+        signin(c, current, r, response)
     return {"signed_in": True}
 
 
@@ -198,7 +210,7 @@ def logout(r: Request, response: Response):
                 d.tokens.c.id == hash_token(r.cookies.get(COOKIE, ""))
             )
         )
-    response.delete_cookie(COOKIE)
+    _clear_cookie(response, COOKIE, r.app.state.product.origin.startswith("https://"))
     return {"signed_in": False}
 
 
@@ -251,6 +263,8 @@ def callback(r: Request, code: str, state: str):
                         client_id=os.environ["GITHUB_CLIENT_ID"],
                         client_secret=os.environ["GITHUB_CLIENT_SECRET"],
                         code=code,
+                        redirect_uri=os.environ["PUBLIC_ORIGIN"].rstrip("/")
+                        + "/api/auth/github/callback",
                     ),
                     headers={"Accept": "application/json"},
                 )
@@ -266,12 +280,19 @@ def callback(r: Request, code: str, state: str):
                 .json()
             )
             email = next(
-                e["email"].casefold() for e in emails if e["verified"] and e["primary"]
+                e["email"].casefold()
+                for e in emails
+                if isinstance(e, dict)
+                and e.get("verified") is True
+                and e.get("primary") is True
+                and isinstance(e.get("email"), str)
             )
     except (httpx.HTTPError, ValueError, KeyError, StopIteration, TypeError):
         raise HTTPException(400, "GitHub did not verify a primary email.") from None
     response = RedirectResponse("/")
-    response.delete_cookie("oauth_state")
+    _clear_cookie(
+        response, "oauth_state", os.environ["PUBLIC_ORIGIN"].startswith("https://")
+    )
     with r.app.state.product.db.tx() as c:
         user = by_email(c, email)
         if not user:
@@ -286,6 +307,16 @@ def callback(r: Request, code: str, state: str):
                 settings={},
             )
             user = d.get(c, d.users, key)
+        elif not user["verified"]:
+            # Prevent pre-registration DoS / pre-account takeover: a verified
+            # GitHub email claim clears any unverified password and verify tokens.
+            d.change(c, d.users, user["id"], password="", verified=True)
+            c.execute(
+                d.tokens.delete().where(
+                    d.tokens.c.owner == user["id"], d.tokens.c.purpose == "verify"
+                )
+            )
+            user = d.get(c, d.users, user["id"])
         signin(c, user, r, response)
     return response
 
@@ -343,7 +374,13 @@ def api_key(r: Request):
 def export(r: Request):
     owner = require(r)
     with r.app.state.product.db.tx() as c:
-        data = {"profile": me_profile(r), "progress": campaign.logbook(c, owner)}
+        data = {
+            "profile": me_profile(r),
+            "progress": campaign.logbook(c, owner),
+            "retention": {
+                "note": "Financial, payout, entitlement and audit records are retained after account deletion under the operator's legal retention policy. Deleted accounts remain referenced only by the random account ID, not by email or password.",
+            },
+        }
         for t in [
             d.claims,
             d.runs,
@@ -358,9 +395,49 @@ def export(r: Request):
             d.scores,
             d.friends,
             d.teams,
-            d.reports,
+            d.videos,
+            d.badges,
         ]:
             data[t.name] = d.rows(c, t, t.c.owner == owner, limit=None)
+        for t in (d.credits, d.progress, d.creators):
+            row = d.get(c, t, owner)
+            data[t.name] = [dict(row)] if row else []
+        order_ids = [x["id"] for x in data["orders"]]
+        data["order_items"] = (
+            d.rows(c, d.items, d.items.c.order_id.in_(order_ids), limit=None)
+            if order_ids
+            else []
+        )
+        listing_ids = [x["id"] for x in data["listings"]]
+        data["listing_versions"] = (
+            d.rows(c, d.versions, d.versions.c.listing.in_(listing_ids), limit=None)
+            if listing_ids
+            else []
+        )
+        data["followers"] = d.rows(c, d.friends, d.friends.c.pilot == owner, limit=None)
+        data["audit_logs"] = d.rows(
+            c,
+            d.audit,
+            or_(d.audit.c.owner == owner, d.audit.c.subject == owner),
+            limit=None,
+        )
+        raw_reports = d.rows(
+            c,
+            d.reports,
+            or_(
+                d.reports.c.owner == owner,
+                d.reports.c.listing.in_(listing_ids) if listing_ids else False,
+            ),
+            limit=None,
+        )
+        # Never disclose another user's account ID on reports targeting the
+        # exporter's listings.
+        data["moderation_reports"] = [
+            row
+            if row["owner"] == owner
+            else {k: v for k, v in row.items() if k != "owner"}
+            for row in raw_reports
+        ]
         return JSONResponse(
             data,
             headers={"Content-Disposition": "attachment; filename=spaceforge.json"},
@@ -381,15 +458,27 @@ def delete_account(r: Request, data: Id, response: Response):
             from ..enterprise.lifecycle import detach
             detach(c,owner)
         keys = [x["id"] for x in d.rows(c, d.runs, d.runs.c.owner == owner, limit=None)]
-        check(
-            not any(r.app.state.manager.get(k).is_running() for k in keys),
-            409,
-            "Stop active training before deleting your account.",
-        )
+        for k in keys:
+            try:
+                running = r.app.state.manager.get(k).is_running()
+            except KeyError:
+                continue
+            check(
+                not running,
+                409,
+                "Stop active training before deleting your account.",
+            )
         for key in keys:
-            r.app.state.manager.delete(key)
+            try:
+                r.app.state.manager.delete(key)
+            except KeyError:
+                pass
             if p.queue:
                 p.queue.enqueue(c, "purge", dict(run=key))
+        # Erase operational and profile data. Financial, entitlement, payout and
+        # audit rows are retained under the documented retention policy; the
+        # random account ID remains as a pseudonymous key after the user row is
+        # removed, with no email or password left in the database.
         for t in [
             d.claims,
             d.runs,
@@ -400,18 +489,33 @@ def delete_account(r: Request, data: Id, response: Response):
             d.tokens,
             d.friends,
             d.teams,
+            d.reports,
         ]:
             c.execute(t.delete().where(t.c.owner == owner))
         c.execute(d.friends.delete().where(d.friends.c.pilot == owner))
         for t in (d.creators, d.users, d.progress):
             c.execute(t.delete().where(t.c.id == owner))
+        owned_listings = [
+            x["id"] for x in d.rows(c, d.listings, d.listings.c.owner == owner, limit=None)
+        ]
         c.execute(
             d.listings.update()
             .where(d.listings.c.owner == owner)
-            .values(status="withdrawn")
+            .values(status="withdrawn", featured=False)
         )
+        if owned_listings:
+            for ver in d.rows(
+                c, d.versions, d.versions.c.listing.in_(owned_listings), limit=None
+            ):
+                if ver["snapshot"].get("status") == "pending":
+                    d.change(
+                        c,
+                        d.versions,
+                        ver["id"],
+                        snapshot={**ver["snapshot"], "status": "withdrawn"},
+                    )
         d.log(c, owner, "closed", owner)
-    response.delete_cookie(COOKIE)
+    _clear_cookie(response, COOKIE, r.app.state.product.origin.startswith("https://"))
     return {"deleted": True}
 
 

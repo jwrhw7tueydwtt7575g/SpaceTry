@@ -9,16 +9,29 @@ from pathlib import Path
 
 import numpy as np
 
+from .. import design as design_tools
 from ..actuators import engine, rcs, wheel_rate
-from ..attitude import derivative
+from ..attitude import derivative, gravity_gradient
 from ..config import Config
 from ..constants import AU, BODIES_3D, G0, SOURCES
-from ..forces import Analytic, air, density, drag, gravity, radiation
-from ..frames import cartesian, elements, matrix
+from ..forces import (
+    Analytic,
+    air,
+    density,
+    drag,
+    gravity,
+    perturbations,
+    radiation,
+    third,
+    total,
+)
+from ..frames import cartesian, elements, matrix, time_scales
 from ..identity import digest, identity
 from ..integrator import Solver
 from ..missions import simulate
 from ..spacecraft import Vehicle
+from .capabilities import capability_matrix
+from .full_force import failure_row, load_external_source, verify_fixture
 
 LOCK = threading.Lock()
 FIXTURE = "d3c5e683214053c18d948b380a96e70c9c94b2de45b5c3e409ab544b46c6b420"
@@ -26,7 +39,22 @@ FIXTURE = "d3c5e683214053c18d948b380a96e70c9c94b2de45b5c3e409ab544b46c6b420"
 
 def validation():
     with LOCK:
-        return suite(digest(identity()))
+        path, expected, raw, file_digest, fixture_error = load_external_source()
+        key = digest(
+            {
+                **identity(),
+                "external_fixture": {
+                    "file": path.name,
+                    "sha256": file_digest,
+                    "expected": expected,
+                    "present": raw is not None or fixture_error is not None,
+                    "error": fixture_error,
+                },
+            }
+        )
+        return _suite_with_source(
+            key, path.name, expected, raw, file_digest, fixture_error
+        )
 
 
 def propagate(y, duration, degree=0, step=120, tol=1e-10, fixed=False):
@@ -46,8 +74,31 @@ def propagate(y, duration, degree=0, step=120, tol=1e-10, fixed=False):
     return np.array(rows)
 
 
+def _suite_with_source(
+    key, path_name, expected_sha256, raw, file_digest, fixture_error
+):
+    result = suite(key)
+    if (
+        result["external_fixture"]["source"] == path_name
+        and result["external_fixture"]["sha256"] == file_digest
+        and result["external_fixture"]["error"] == fixture_error
+    ):
+        return result
+    suite.cache_clear()
+    return _build_suite(
+        key, path_name, expected_sha256, raw, file_digest, fixture_error
+    )
+
+
 @lru_cache(maxsize=2)
 def suite(key):
+    path, expected_sha256, raw, file_digest, fixture_error = load_external_source()
+    return _build_suite(
+        key, path.name, expected_sha256, raw, file_digest, fixture_error
+    )
+
+
+def _build_suite(key, path_name, expected_sha256, raw, file_digest, fixture_error):
     rows = []
 
     def check(name, value, ref, tol, unit_name, source):
@@ -268,6 +319,75 @@ def suite(key):
         "m/s²",
         "assumption",
     )
+    theta = 0.1
+    q_tilt = np.array([math.cos(theta / 2), 0.0, 0.0, math.sin(theta / 2)])
+    inertia_g = np.diag([20.0, 25.0, 30.0])
+    rr = np.array([r, 0.0, 0.0])
+    gg = gravity_gradient(rr, q_tilt, inertia_g, b.mu)
+    expected_gg = (
+        3.0
+        * b.mu
+        / r**3
+        * math.cos(theta)
+        * (-math.sin(theta))
+        * (25.0 - 20.0)
+    )
+    check(
+        "Gravity-gradient restoring torque",
+        gg[2],
+        expected_gg,
+        1e-15,
+        "N m",
+        "gnc",
+    )
+    geo_radius = (b.mu / b.spin**2) ** (1 / 3)
+    check(
+        "Hohmann LEO–GEO delta-v",
+        design_tools.hohmann(b.mu, b.radius + 200000.0, geo_radius)[
+            "result"
+        ]["total_delta_v_mps"],
+        3900.0,
+        60.0,
+        "m/s",
+        "design",
+    )
+    check(
+        "Sun-synchronous inclination at 700 km",
+        design_tools.sun_synchronous_inclination(
+            b.mu, b.radius, b.zonals[0], b.radius + 700000.0
+        )["result"]["inclination_deg"],
+        98.2,
+        0.3,
+        "deg",
+        "design",
+    )
+    quarter_radius = 7000000.0
+    quarter_time = math.pi / 2 * math.sqrt(quarter_radius**3 / b.mu)
+    lambert_leg = design_tools.lambert(
+        b.mu,
+        [quarter_radius, 0.0, 0.0],
+        [0.0, quarter_radius, 0.0],
+        quarter_time,
+    )["result"]
+    check(
+        "Lambert 90° circular velocity",
+        np.linalg.norm(
+            np.array(lambert_leg["v1_mps"])
+            - np.array([0.0, math.sqrt(b.mu / quarter_radius), 0.0])
+        ),
+        0.0,
+        1e-4,
+        "m/s",
+        "design",
+    )
+    check(
+        "FSPL 12 GHz at 35,786 km",
+        design_tools.fspl(12e9, 35786000.0)["result"]["fspl_db"],
+        205.1,
+        0.2,
+        "dB",
+        "link",
+    )
     flight = simulate(Config(duration=period, tolerance=1e-9))
     check(
         "Eclipse crossings",
@@ -458,6 +578,39 @@ def suite(key):
         "m",
         "integrator",
     )
+    # Regression row for Mars third-body composition: Sun + Earth, never the
+    # Earth's Moon. The manual sum uses the same differential formula directly.
+    mars = BODIES_3D["mars"]
+    mr = np.array([mars.radius + 250000.0, 0.0, 0.0])
+    ep = Analytic()
+    mars_third = sum(
+        (
+            third(mr, ep.position(name, "mars", 0.0), BODIES_3D[name].mu)[0]
+            for name in ("sun", "earth")
+        ),
+        np.zeros(3),
+    )
+    mars_acc, _ = total(
+        perturbations("mars", 0, 0, 0, True, 0), 0.0, mr, np.zeros(3), 1.0
+    )
+    check(
+        "Mars third-body composition",
+        np.linalg.norm(mars_acc - gravity(mr, mars)[0] - mars_third),
+        0,
+        1e-12,
+        "m/s²",
+        "ephemeris",
+    )
+    # Provisional post-2017 UTC coverage is an explicit assumption, not a
+    # verified future leap-second schedule.
+    check(
+        "Provisional TAI-UTC offset at 2030",
+        int(time_scales("2030-01-01T00:00:00Z")["TAI"].endswith("37")),
+        1,
+        0,
+        "boolean",
+        "assumption",
+    )
     fixture = Path(__file__).with_name("reference.json")
     if not fixture.exists():
         skip("CSPICE fixture", "Requires external generation")
@@ -501,10 +654,33 @@ def suite(key):
                 "ephemeris",
             )
     skip("Hardware correlation", "Requires independent flight hardware measurements")
-    skip(
-        "External full-force validation",
-        "Requires independent multi-force trajectory data",
-    )
+    if fixture_error is not None:
+        rows.append(failure_row("External full-force fixture", fixture_error))
+    elif raw is None:
+        skip(
+            "External full-force validation",
+            "Requires an independent multi-force trajectory fixture "
+            "(set SPACEFORGE_FULL_FORCE_FIXTURE and reviewed SPACEFORGE_FULL_FORCE_SHA256)",
+        )
+    else:
+        rows.extend(verify_fixture(raw, expected_sha256))
+    capabilities = capability_matrix()
+    open_gaps = [
+        dict(name=row["name"], status=row["status"], reason=row.get("reason", ""))
+        for row in rows
+        if row["status"] in ("SKIPPED", "FAIL")
+    ] + [
+        dict(
+            name=item["id"],
+            status="UNSUPPORTED"
+            if item["support"] == "not_supported"
+            else "EXTERNAL_PENDING",
+            reason=item["limitation"],
+        )
+        for item in capabilities["items"]
+        if item["support"] == "not_supported"
+        or item["verification"] == "external_pending"
+    ]
     return dict(
         checks=rows,
         generated=datetime.now(timezone.utc).isoformat(),
@@ -514,4 +690,17 @@ def suite(key):
         counts={
             s: sum(r["status"] == s for r in rows) for s in ("PASS", "FAIL", "SKIPPED")
         },
+        capabilities=capabilities,
+        open_gaps=open_gaps,
+        external_fixture=dict(
+            source=path_name,
+            present=raw is not None or fixture_error is not None,
+            sha256=file_digest,
+            expected_sha256=expected_sha256 or None,
+            bound_to_expected=bool(expected_sha256)
+            and fixture_error is None
+            and raw is not None
+            and file_digest == expected_sha256,
+            error=fixture_error,
+        ),
     )

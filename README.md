@@ -48,7 +48,7 @@ saved files and browser checks. The original docking simulator and ROS 2 workflo
 
 Open **Analysis** for a separate 3D flight study with rigid-body attitude, configurable perturbations, power and temperature, event telemetry and seeded Monte Carlo trials. Inspect reference errors and download the report, OEM and integrity manifest. **Analysis evidence only. Not flight certification.** The planar trainer and legacy docking simulator remain separate.
 
-[Model assumptions](docs/analysis_core.md) · [API and commands](docs/usage.md#mission-analysis-and-verification) · [Validation results](docs/validation.md) · [SIL and orbit exchange](docs/sil_hil.md) · [Standards mapping](docs/standards_mapping.md)
+[Model assumptions](docs/analysis_core.md) · [API and commands](docs/usage.md#mission-analysis-and-verification) · [Validation results](docs/validation.md) · [Aerospace curriculum review](docs/aerospace_curriculum_review.md) · [Verification roadmap](docs/aerospace_verification_roadmap.md) · [SIL and orbit exchange](docs/sil_hil.md) · [Standards mapping](docs/standards_mapping.md)
 
 ## Verification workspaces
 
@@ -72,7 +72,7 @@ A simulated CubeSat starts with 32 Wh and receives no solar power for 20 minutes
 |---|---|---|
 | Studio docking, seed 7 | 24 of 36 docked. Successes by round were 2, 10 and 12 out of 12. Best flight was attempt 17. | [All attempts](docs/benchmarks/docking.csv) |
 | Orbit propagation | 5,400 simulated seconds in 0.3696 s median, with 206 accepted steps and 55 rejected | [Benchmark script](examples/benchmark_analysis.py) |
-| Analysis validation | 72 passed, 0 failed, 2 skipped | [Measured values and tolerances](docs/benchmarks/validation.json) |
+| Analysis validation | 79 passed, 0 failed, 2 skipped | [Measured values and tolerances](docs/benchmarks/validation.json) |
 | Vision detector | 0.7376 mAP at IoU 0.50 on 360 held-out synthetic WebGL frames | [Per-class metrics](spaceforge_mvp/mission/vision/models/model_card.json) |
 | Regression scenarios | All six succeeded across orbit, transfer, descent, docking, attitude control and validation | [Scenario runner](examples/verification_suite.py) |
 | JavaScript parity | 1,063 checks passed, including 12 complete episodes | [Parity tests](spaceforge_mvp/viz/lab/sim.test.js) |

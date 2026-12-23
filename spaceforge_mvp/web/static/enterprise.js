@@ -266,7 +266,7 @@ pages.Projects = () =>
             ? form("project", "Create project", field("name", "Project name"))
             : ""),
       )
-    : '<p>Sign in and verify your email in <a href="/">Mission Studio</a> under Explore, or use your organization’s identity provider.</p>') +
+    : '<p><a href="/?account=login">Sign in</a> or <a href="/?account=signup">create a Studio account</a> and verify your email. You can also use your organization’s identity provider.</p>') +
   card(
     "Studio account",
     form(

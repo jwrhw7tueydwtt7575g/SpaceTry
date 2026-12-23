@@ -36,6 +36,10 @@
   <section id="promptView" class="view prompt-view" aria-labelledby="headline">
     <div class="sky-art"></div>
     <div class="home-shell">
+      <div class="account-entry">
+        <button type="button" class="secondary" id="accountEntry" aria-haspopup="dialog">Sign in</button>
+        <button type="button" class="primary" id="signupEntry" aria-haspopup="dialog">Sign up</button>
+      </div>
       <div class="intro">
         <p class="kicker">Mission Studio <a id="workspaceLink" hidden href="/static/enterprise.html" style="color:inherit">· Verification workspaces ↗</a></p>
         <h1 id="headline">Design a mission.<br><em>Train an AI pilot.</em></h1>
@@ -394,7 +398,7 @@
           <label>Solver<select name="solver"><option value="adaptive">Adaptive DP5(4)</option><option value="rk4">Fixed RK4</option></select></label>
           <label>Relative tolerance<input name="tolerance" type="number" value="1e-8" min="1e-11" max=".001" step="any" required></label>
         </div>
-        <div class="atoggles"><label><input type="checkbox" name="drag">Drag</label><label><input type="checkbox" name="srp">Solar pressure</label><label><input type="checkbox" name="third_body">Third bodies</label><label><input type="checkbox" name="adcs">Attitude control</label></div>
+        <div class="atoggles"><label><input type="checkbox" name="drag">Drag</label><label><input type="checkbox" name="srp">Solar pressure</label><label><input type="checkbox" name="third_body">Third bodies</label><label><input type="checkbox" name="adcs">Attitude control</label><label><input type="checkbox" name="gravity_gradient">Gravity gradient</label></div>
         <p>Earth drag stops above 100 km. Power assumes Sun-tracking arrays. Hardware values and control laws are engineering assumptions.</p>
       </details>
       <details id="aTrials"><summary>Monte Carlo and faults</summary>
@@ -433,7 +437,9 @@
     <section id="aChecks" hidden>
       <h3 id="aTotals">Running reference checks…</h3>
       <p id="aVersion"></p>
+      <div class="arow"><a id="aPack" href="/api/analysis/evidence" download>Download verification pack</a><small>Hashed evidence, capability matrix and open gaps.</small></div>
       <p>Pass means the measured error is within tolerance. Fail means it exceeded the limit. Skipped checks lack independent evidence. These tests cover reference cases and cannot certify a flight.</p>
+      <details><summary>Capability matrix and open gaps</summary><div id="aGaps"></div><div id="aCapabilities"></div></details>
       <details><summary>Sources and assumptions</summary><div id="aSources"></div></details>
       <div id="aTable"></div>
     </section>

@@ -4,7 +4,7 @@ from dataclasses import asdict, dataclass, field
 from datetime import timedelta
 
 from .forces import gfc
-from .frames import LEAPS, utc
+from .frames import LEAPS, UTC_END_YEAR, utc
 from .spacecraft import PRESETS, Vehicle
 
 KINDS = (
@@ -57,6 +57,7 @@ class Config:
     srp: bool = False
     third_body: bool = False
     adcs: bool = False
+    gravity_gradient: bool = False
     body_engine: bool = False
     gimbal_rad: float = 0.0
     burn_s: float = 10.0
@@ -120,10 +121,17 @@ class Config:
             if type(v) not in (float, int) or not lo <= v <= hi:
                 raise ValueError("Out of range: " + k)
         for k in ("samples", "degree", "seed", "version"):
-            if type(getattr(self, k)) != int:
+            if type(getattr(self, k)) is not int:
                 raise ValueError(k)
-        for k in ("body_engine", "adcs", "drag", "srp", "third_body"):
-            if type(getattr(self, k)) != bool:
+        for k in (
+            "body_engine",
+            "adcs",
+            "gravity_gradient",
+            "drag",
+            "srp",
+            "third_body",
+        ):
+            if type(getattr(self, k)) is not bool:
                 raise ValueError(k)
         if (
             self.mission not in KINDS
@@ -155,8 +163,8 @@ class Config:
         stop = start + timedelta(seconds=self.duration)
         if any(start < date <= stop for date, _ in LEAPS):
             raise ValueError("Split propagation at leap-second boundaries")
-        if stop.year > 2026:
-            raise ValueError("Leap table exceeded")
+        if stop.year > UTC_END_YEAR:
+            raise ValueError("UTC coverage limit exceeded")
         if self.studio_hash and (
             len(self.studio_hash) != 64
             or set(self.studio_hash) - set("0123456789abcdef")

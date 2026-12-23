@@ -81,14 +81,14 @@ class HazardsConfig:
         ef_time = data.get("engine_failure_time_s")
         return cls(
             asteroids=fields,
-            engine_failure=bool(data.get("engine_failure", False)),
+            engine_failure=_flag(data, "engine_failure"),
             engine_failure_time_s=float(ef_time) if ef_time is not None else None,
-            fuel_leak=bool(data.get("fuel_leak", False)),
-            sensor_failure=bool(data.get("sensor_failure", False)),
-            solar_storm=bool(data.get("solar_storm", False)),
+            fuel_leak=_flag(data, "fuel_leak"),
+            sensor_failure=_flag(data, "sensor_failure"),
+            solar_storm=_flag(data, "solar_storm"),
             solar_storm_timing=timing if timing in STORM_TIMINGS else "late",
-            wind=bool(data.get("wind", False)),
-            debris=bool(data.get("debris", False)),
+            wind=_flag(data, "wind"),
+            debris=_flag(data, "debris"),
         )
 
     @property
@@ -126,10 +126,10 @@ class DesignMods:
             fuel_capacity_mult=float(_number(data.get("fuel_capacity_mult"), 1.0)),
             thrust_mult=float(_number(data.get("thrust_mult"), 1.0)),
             hull_mult=float(_number(data.get("hull_mult"), 1.0)),
-            redundant_engines=bool(data.get("redundant_engines", False)),
-            better_sensors=bool(data.get("better_sensors", False)),
-            shield=bool(data.get("shield", False)),
-            soft_capture=bool(data.get("soft_capture", False)),
+            redundant_engines=_flag(data, "redundant_engines"),
+            better_sensors=_flag(data, "better_sensors"),
+            shield=_flag(data, "shield"),
+            soft_capture=_flag(data, "soft_capture"),
         )
 
 
@@ -323,6 +323,24 @@ class MissionSpec:
         return " · ".join(bits)
 
 
+def _flag(data: Mapping[str, Any], key: str, default: bool = False) -> bool:
+    """Parse explicit JSON-style booleans without treating 'false' as truthy."""
+    if key not in data or data[key] is None:
+        return default
+    value = data[key]
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)) and value in (0, 1):
+        return bool(value)
+    if isinstance(value, str):
+        text = value.strip().lower()
+        if text in ("true", "1", "yes", "on"):
+            return True
+        if text in ("false", "0", "no", "off"):
+            return False
+    raise ValueError(f"{key} must be a boolean")
+
+
 def _number(value: Any, default: float) -> float:
     try:
         number = float(value)
@@ -418,7 +436,8 @@ def validate_spec(spec: MissionSpec) -> MissionSpec:
         raise ValueError("Unknown arrival profile")
     if spec.goal_type!="orbit_insertion" or spec.target not in ("moon","mars"):
         spec.arrival_profile="local"
-    if spec.goal_type=="docking":spec.solar_pressure=False
+    if spec.goal_type == "docking":
+        spec.solar_pressure = False
     if spec.engine_profile not in ("design", "rs25"):
         raise ValueError("Unknown propulsion profile")
     spec.target_eccentricity = min(.25, max(0., _number(spec.target_eccentricity, 0))) if spec.goal_type in ("orbit", "orbit_insertion") else 0.

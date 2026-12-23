@@ -42,11 +42,21 @@ def main():
     args = parser.parse_args()
     if args.task == "mail":
         root = Path(os.getenv("MAIL_OUTBOX", "runs/outbox"))
+        target = (args.email or "").strip().casefold()
         for path in sorted(
             root.glob("*"), key=lambda f: f.stat().st_mtime, reverse=True
         ):
-            msg = json.loads(path.read_text())
-            if msg["email"] == args.email and msg["expires"] > d.now():
+            if not path.is_file() or path.is_symlink():
+                continue
+            try:
+                msg = json.loads(path.read_text(encoding="utf8"))
+            except (OSError, ValueError):
+                continue
+            if (
+                isinstance(msg, dict)
+                and msg.get("email") == target
+                and msg.get("expires", 0) > d.now()
+            ):
                 print(msg["purpose"], msg["token"])
                 return
         raise SystemExit("No unexpired delivery for that address")
@@ -54,7 +64,7 @@ def main():
     if args.task == "seed":
         return seed(p)
     with p.db.tx() as c:
-        user = by_email(c, args.email)
+        user = by_email(c, (args.email or "").strip().casefold())
         if not user or not user["verified"]:
             raise SystemExit("Verify the account first")
         if args.task == "admin":

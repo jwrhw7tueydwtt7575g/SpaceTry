@@ -43,7 +43,7 @@ The Docker image uses CPU OpenCV and NumPy training. Legacy PPO and ROS remain h
 
 ## Exposure limits
 
-This is a single-host test stack. MinIO uses a legacy image and internal HTTP. The operator outbox writes verification and reset codes to disk. Before public use replace the outbox with private mail delivery, review image support and vulnerabilities, configure TLS and scoped service credentials, test backup recovery and connect monitored alerts. Keep live billing disabled. See [marketplace operations](marketplace.md).
+This is a single-host test stack. MinIO uses a legacy image and internal HTTP. In development the operator outbox writes verification and reset codes to disk. For public hosted operation configure the SMTP adapter (`SMTP_HOST`, `SMTP_PORT`, `SMTP_FROM`, optional `SMTP_USER`/`SMTP_PASSWORD`, `SMTP_STARTTLS`/`SMTP_SSL`, `MAIL_TRANSPORT=smtp`) through a private secret mount; do not enable outbox fallback in production. Review image support and vulnerabilities, configure TLS and scoped service credentials, test backup recovery and connect monitored alerts. Keep live billing disabled. See [marketplace operations](marketplace.md).
 
 ## Analysis worker
 
@@ -53,7 +53,7 @@ A process accepts six outstanding jobs, at most two per owner. Jobs run serially
 
 The next submission sweeps inactive directories older than seven days. Capacity stops at 256 retained directories. With no submissions the files can remain longer. Account closure prevents authenticated retrieval, while retained evidence and backups follow their own retention schedules. For strict erasure, locate the owner's status records under the private root, quiesce jobs and apply your approved deletion policy to matching evidence and backups. Keep original manifests outside the working volume for tamper detection.
 
-The hosted product requires a verified account for runs and private artifacts. Local guests share a single owner. Analysis adds no billing or paid-asset import. The same-origin guard and per-client limits apply to submissions. A private certificate is available only after completion. No API accepts a local SPICE kernel path. Administrators should restrict ingress, set a WebSocket frame limit, cap CPU and disk resources and isolate the loopback bench before hosting. The default Docker image omits optional extras and serves HTML and JSON evidence.
+The hosted product requires a verified account for runs and private artifacts, and also gates the CPU-bearing preview and vision-detect routes in cloud mode. Local guests share a single owner. Analysis adds no billing or paid-asset import. The same-origin guard and per-client limits apply to submissions. A private certificate and verification pack are available after completion or from the public validation endpoint for the measurement suite. No API accepts a local SPICE kernel path. Administrators should restrict ingress, set a WebSocket frame limit, cap CPU and disk resources and isolate the loopback bench before hosting. The default Docker image omits optional extras and serves HTML and JSON evidence.
 
 ## Enterprise services
 

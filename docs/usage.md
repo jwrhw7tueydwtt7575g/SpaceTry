@@ -209,8 +209,11 @@ Open **Analysis** in Studio to create a separate 3D study or carry selected sett
 ```bash
 mkdir -p runs
 python3 -m spaceforge_mvp.analysis --validate > runs/checks.json
+python3 -m spaceforge_mvp.analysis --evidence-pack runs/verification-evidence.zip
 python3 -m spaceforge_mvp.analysis --config examples/analysis.json --out runs/first-analysis
 ```
+
+To prepare an independent full-force comparison, run `python3 -m spaceforge_mvp.analysis --full-force-plan examples/full_force.json > runs/plan.json`, execute the external tool, assemble the reviewed result with `python3 examples/assemble_full_force_fixture.py runs/plan.json runs/external-result.json --out runs/full_force.json`, then verify with `--full-force-verify fixture.json --sha256 <digest>`. The assembly script validates the plan and schema but never generates or verifies the external state itself. See [validation](validation.md#independent-full-force-fixture) for the schema and review steps.
 
 For browser verification use the [Studio browser setup](mission_studio.md#development-checks) with the server on port 8000 and run `node spaceforge_mvp/tests/analysis_smoke.cjs`. Use an isolated test workspace. The test submits a small job, downloads its artifacts and saves screenshots under runs/analysis-browser.
 
@@ -221,7 +224,26 @@ All routes start with /api/analysis. Run requests are flat version-1 JSON object
 | Method and path | Result |
 |---|---|
 | GET /config | Defaults, vehicle presets, missions and uncertainty names |
-| GET /validation | Measured checks, counts, sources and version hash |
+| GET /validation | Measured checks, counts, sources, capability matrix, open gaps and version hash |
+| GET /capabilities | Static capability matrix, verification status, limitations and standards crosswalk |
+| GET /design | First-order design calculator catalog, equations, assumptions and sources |
+| POST /design/{tool} | Evaluate a design aid such as `j2_rates`, `eclipse_fraction`, `hohmann`, `lambert`, `lambert_multirev`, `lambert_transfer_scan`, `link_budget` or `fspl` |
+| GET /trajectory | Bounded finite-burn duration optimizer contract and assumptions |
+| POST /trajectory/finite-burn | Bisection search for a velocity-aligned two-body finite burn matching an ideal delta-v energy target |
+| POST /trajectory/apoapsis | Bisection search for a two-body finite burn targeting an elliptic apoapsis altitude with Hohmann reference |
+| GET /hil | Deterministic message-adapter loopback harness contract and registered adapters |
+| POST /hil/run | Run a bounded virtual-clock command-link fault-injection study (loss, duplicate, corrupt, delay, jitter, watchdog) |
+| GET /ground | Ground-station pass and contact planner contract, assumptions and request fields |
+| POST /ground/passes | Propagate a bounded mission Config and return sampled station passes |
+| POST /ground/contacts | Combine station passes with free-space link budgets (C/N0, Eb/N0, margin) and estimated data volume |
+| POST /ground/network | Multi-station contact allocation (1–16 stations) with priority/data-volume/earliest scheduling, handover gaps, overlap and coverage-union metrics |
+| GET /estimation | Attitude MEKF and orbit EKF contract, limits and assumptions |
+| POST /estimation/{attitude\|orbit} | Run a bounded deterministic truth-vs-filter experiment with residuals, covariance and optional dropouts |
+| GET /trajectory | Finite-burn optimizer contract, limits and assumptions |
+| POST /trajectory/finite-burn | Optimize one velocity-aligned finite burn for a two-body equivalent delta-v target |
+| GET /hil | Message-adapter contract, fault-injection assumptions and adapter profiles |
+| POST /hil/run | Run a bounded deterministic loopback adapter/fault-injection drill |
+| GET /evidence | Verification evidence ZIP with hashes, capability matrix, open gaps and optional Ed25519 signature |
 | POST /runs | 202 and id. Set mission to sil for the internal reference controller. |
 | POST /montecarlo | Same contract with samples greater than zero |
 | GET /runs/{id} or /montecarlo/{id} | queued, running, complete, cancelled or error, progress percentage and final summary |

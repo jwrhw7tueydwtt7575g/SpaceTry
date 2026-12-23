@@ -1,0 +1,15 @@
+{
+  "mission": "orbit",
+  "body": "earth",
+  "epoch": "2025-01-01T00:00:00Z",
+  "preset": "orbiter",
+  "altitude_km": 20000,
+  "inclination": 51.6,
+  "degree": 2,
+  "drag": false,
+  "srp": true,
+  "third_body": true,
+  "duration": 600,
+  "step": 10,
+  "tolerance": 1e-10
+}

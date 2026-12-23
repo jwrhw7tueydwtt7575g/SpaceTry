@@ -316,7 +316,9 @@ def library(r: Request):
         }
         return dict(
             items=[
-                public(c, x, owner) for x in items if x and x["status"] == "approved"
+                public(c, x, owner)
+                for x in items
+                if x and (x["status"] == "approved" or entitled(c, owner, x["id"]))
             ],
             created=own,
             credits=balance(c, owner),

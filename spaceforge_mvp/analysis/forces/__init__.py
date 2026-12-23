@@ -117,8 +117,10 @@ class Analytic:
         d = days
         eps = radians(23.439 - 0.00000036 * d)
 
-        def vec(l, b, r):
-            x, y, z = r * cos(b) * cos(l), r * cos(b) * sin(l), r * sin(b)
+        def vec(lon_rad, lat_rad, radius):
+            x = radius * cos(lat_rad) * cos(lon_rad)
+            y = radius * cos(lat_rad) * sin(lon_rad)
+            z = radius * sin(lat_rad)
             return np.array(
                 [x, y * cos(eps) - z * sin(eps), y * sin(eps) + z * cos(eps)]
             )
@@ -155,7 +157,21 @@ def third(r, s, mu):
     )
 
 
-def density(key, h):
+def density(key, h, provider=None):
+    """Return atmospheric density, optionally from an operator-supplied provider.
+
+    A provider exposes ``density(body_key, height_m) -> kg/m^3``. Its output is
+    checked for finite nonnegative values so a broken model cannot silently
+    corrupt a propagation.
+    """
+    if provider is not None:
+        fn = getattr(provider, "density", None)
+        if not callable(fn):
+            raise TypeError("Atmosphere provider must define density(body, height_m)")
+        value = float(fn(key, float(h)))
+        if not np.isfinite(value) or value < 0:
+            raise ValueError("Atmosphere provider returned an invalid density")
+        return value
     if key == "earth":
         return earth_density(h)
     b = BODIES[key]
@@ -216,6 +232,7 @@ def perturbations(
     scale=1.0,
     provider=None,
     coeff=None,
+    atmosphere=None,
 ):
     b = BODIES_3D[key]
     ep = provider or Analytic()
@@ -224,7 +241,7 @@ def perturbations(
         models.append(
             lambda t, r, v, m: drag(
                 air(r, v, b),
-                density(key, np.linalg.norm(r) - b.radius) * scale,
+                density(key, np.linalg.norm(r) - b.radius, atmosphere) * scale,
                 drag_area / m,
             )
         )
@@ -235,7 +252,14 @@ def perturbations(
             )
         )
     if third_bodies:
-        for name in ("sun", "earth" if key == "moon" else "moon"):
+        # Mars-centered dynamics includes the Sun and Earth. Earth's Moon is
+        # not a Mars satellite and must not be substituted as a third body.
+        names = {
+            "earth": ("sun", "moon"),
+            "moon": ("sun", "earth"),
+            "mars": ("sun", "earth"),
+        }[key]
+        for name in names:
             models.append(
                 lambda t, r, v, m, name=name: third(
                     r, ep.position(name, key, days + t / 86400), BODIES_3D[name].mu

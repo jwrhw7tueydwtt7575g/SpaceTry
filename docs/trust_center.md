@@ -23,7 +23,7 @@ Confirm the actual operators, regions, data categories, support access, onward t
 | Function | Data that could be handled | Operator action |
 |---|---|---|
 | Hosting, storage and backups | Account details, uploads, scenarios, audit, evidence, recovery copies | Identify legal entities, regions, administrators, encryption keys and deletion schedules |
-| Identity and mail | Email, subject, groups, challenges and verification links | Approve the broker and private delivery channel. Replace the development outbox. |
+| Identity and mail | Email, subject, groups, challenges and verification codes | Approve the identity broker and private SMTP delivery channel for hosted use. The development outbox remains a local-only fallback. |
 | Optional CommandCode | Studio mission description and parsing context | Keep the key unset for restricted workloads. Review terms and data handling before enabling. |
 | Optional Studio GitHub login and Stripe test payments | Account attributes, checkout and transaction metadata | Keep disabled in isolated deployments. Review separate integration boundaries. |
 

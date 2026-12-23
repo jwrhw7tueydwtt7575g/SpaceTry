@@ -179,9 +179,27 @@ def test_listing_order_signature_access_revision_refund(hub):
     success(admin.post("/api/admin/listings/" + key, json={"action": "approve"}))
     assert success(buyer.get(path + "/asset"))["version"] == 2
     assert seller.get("/api/billing/receipt/" + order["id"]).status_code == 404
+    # Purchased license persists through moderation takedown; only refund or
+    # dispute reverses the entitlement and revokes access.
+    success(
+        admin.post(
+            path.replace("/api/listings/", "/api/admin/listings/"),
+            json={"action": "takedown", "reason": "Policy review"},
+        )
+    )
+    assert buyer.get(path).status_code == 404
+    assert success(buyer.get(path + "/asset"))["version"] == 2
+    assert any(x["id"] == key for x in success(buyer.get("/api/library"))["items"])
     success(admin.post("/api/billing/refund", json=dict(id=order["id"])))
-    assert not success(buyer.get(path))["reviews"]
     assert buyer.get(path + "/asset").status_code == 403
+    assert not any(x["id"] == key for x in success(buyer.get("/api/library"))["items"])
+    with hub.state.product.db.tx() as c:
+        assert not d.rows(
+            c,
+            d.reviews,
+            d.reviews.c.owner == buyer.owner,
+            d.reviews.c.listing == key,
+        )
     assert sum(x["amount"] for x in success(seller.get("/api/library"))["payouts"]) == 0
 
 
@@ -243,3 +261,199 @@ def test_verified_progress_ownership_and_determinism(hub):
     assert len(entries) == int(first["success"])
     if entries:
         assert entries[0]["score"] == round(first["reward"] * 1000)
+
+
+def test_export_complete_and_deletion_policy(hub):
+    a = client(hub)
+    owner = a.owner
+    order = success(a.post("/api/billing/checkout", json={"item": "credits-100"}))
+    success(webhook(hub, a, order, order["amount"], "evt-export"))
+    with hub.state.product.db.tx() as c:
+        hub.state.product.meter(c, owner, "hd_video", 1, True)
+    exported = success(a.get("/api/me/export"))
+    for key in (
+        "profile",
+        "progress",
+        "retention",
+        "orders",
+        "order_items",
+        "entitlements",
+        "subscriptions",
+        "credit_ledger",
+        "usage_events",
+        "usage_credits",
+        "audit_logs",
+        "videos",
+        "achievements",
+        "followers",
+        "moderation_reports",
+    ):
+        assert key in exported, key
+    assert exported["usage_credits"][0]["balance"] == 95
+    assert exported["orders"] and exported["order_items"]
+    assert exported["retention"]["note"]
+    assert "password" not in exported["profile"]
+    assert "$2b$" not in json.dumps(exported)
+
+    success(a.post("/api/me/delete", json={"id": owner}))
+    with hub.state.product.db.tx() as c:
+        assert not d.get(c, d.users, owner)
+        assert not d.rows(c, d.runs, d.runs.c.owner == owner)
+        assert not d.rows(c, d.tokens, d.tokens.c.owner == owner)
+        # Retained financial/payout/credit and audit records are pseudonymous.
+        assert d.rows(c, d.orders, d.orders.c.owner == owner)
+        assert d.rows(c, d.ledger, d.ledger.c.owner == owner)
+        assert d.get(c, d.credits, owner)
+        assert d.rows(c, d.audit, d.audit.c.owner == owner)
+        retained = d.rows(c, d.orders, d.orders.c.owner == owner)[0]
+        assert retained["owner"] == owner
+        assert "@example.test" not in json.dumps(retained)
+
+
+def test_smtp_delivery_adapter_and_fallback(tmp_path, monkeypatch):
+    calls = []
+    fail = {"send": False}
+
+    class FakeSMTP:
+        def __init__(self, host, port, timeout):
+            calls.append(("connect", host, port))
+
+        def ehlo(self):
+            return None
+
+        def starttls(self, context):
+            return None
+
+        def login(self, user, password):
+            calls.append(("login", user))
+
+        def send_message(self, message):
+            if fail["send"]:
+                raise OSError("smtp down")
+            calls.append(("send", message["To"], message["Subject"], message.get_content()))
+
+        def quit(self):
+            return None
+
+    from spaceforge_mvp.product import mail
+
+    monkeypatch.setattr(mail.smtplib, "SMTP", FakeSMTP)
+    for k, v in {
+        "SPACEFORGE_CLOUD": "0",
+        "PAYMENT_MODE": "disabled",
+        "MISSION_TRAIN_PACE": "0",
+        "SMTP_HOST": "smtp.example.test",
+        "SMTP_PORT": "2525",
+        "SMTP_FROM": "no-reply@example.test",
+        "MAIL_TRANSPORT": "smtp",
+        "MAIL_FAILURE_FALLBACK": "0",
+        "MAIL_OUTBOX": str(tmp_path / "outbox"),
+    }.items():
+        monkeypatch.setenv(k, v)
+    app = create_app(SessionManager(tmp_path / "runs"), Product(d.Database("sqlite://")))
+    api = TestClient(app)
+    credentials = dict(email="smtp@example.test", password=secrets.token_hex(12))
+    assert api.post("/api/auth/register", json=credentials).is_success
+    sent = [c for c in calls if c[0] == "send"]
+    assert len(sent) == 1 and sent[0][1] == credentials["email"]
+    assert "verify" in sent[0][2].lower()
+    assert not (tmp_path / "outbox").exists() or not list((tmp_path / "outbox").iterdir())
+
+    fail["send"] = True
+    delivery = dict(email="again@example.test", purpose="reset", token="x", expires=d.now())
+    from spaceforge_mvp.product.mail import DeliveryError, deliver_code
+
+    with pytest.raises(DeliveryError):
+        deliver_code(*delivery.values())
+    monkeypatch.setenv("MAIL_FAILURE_FALLBACK", "1")
+    assert deliver_code(*delivery.values()) == "outbox"
+    assert (tmp_path / "outbox").is_dir() and list((tmp_path / "outbox").iterdir())
+
+
+def test_cloud_mode_requires_account_for_hosted_cpu_routes(tmp_path):
+    app = create_app(SessionManager(tmp_path / "runs"))
+    app.state.product.cloud = True
+    api = TestClient(app)
+    assert api.post("/api/preview", json={"spec": {"goal_type": "docking"}}).status_code == 401
+    assert (
+        api.post("/api/vision/detect", json={"image_base64": "AAAA"}).status_code == 401
+    )
+
+
+def test_paid_listing_withdrawal_policy_privacy_and_delete_resilience(hub):
+    seller, admin, buyer = (client(hub, k) for k in ("creator", "admin", "buyer"))
+    listing = success(
+        seller.post(
+            "/api/listings",
+            json=dict(
+                kind="mission",
+                title="Persistent orbit",
+                description="Paid mission to verify post-takedown access policy.",
+                specs=[dict(goal_type="landing", target="moon")],
+                price_minor=5000,
+            ),
+        )
+    )["id"]
+    success(admin.post(f"/api/admin/listings/{listing}", json={"action": "approve"}))
+    success(admin.post(f"/api/admin/listings/{listing}", json={"action": "feature"}))
+    order = success(buyer.post("/api/billing/checkout", json={"item": listing}))
+    success(webhook(hub, buyer, order, order["amount"], "evt-persist"))
+
+    # Buyer files a moderation report; creator export must not disclose reporter ID.
+    success(
+        buyer.post(
+            f"/api/listings/{listing}/report",
+            json={"body": "Checking privacy handling of reporter metadata."},
+        )
+    )
+    seller_export = success(seller.get("/api/me/export"))
+    creator_reports = [
+        r for r in seller_export["moderation_reports"] if r["listing"] == listing
+    ]
+    assert creator_reports and all("owner" not in r for r in creator_reports)
+
+    # Takedown removes public visibility, but paid entitlement persists until refund.
+    success(
+        admin.post(
+            f"/api/admin/listings/{listing}",
+            json={"action": "takedown", "reason": "Policy review"},
+        )
+    )
+    assert buyer.get(f"/api/listings/{listing}/asset").status_code == 200
+    lib_ids = [x["id"] for x in success(buyer.get("/api/library"))["items"]]
+    assert listing in lib_ids
+
+    # Refund revokes entitlement and blocks asset access.
+    success(admin.post("/api/billing/refund", json={"id": order["id"]}))
+    assert buyer.get(f"/api/listings/{listing}/asset").status_code == 403
+
+    # Account deletion tolerates a missing run directory and unfeatures/withdraws pending drafts.
+    with hub.state.product.db.tx() as c:
+        d.put(
+            c,
+            d.runs,
+            "missing-run-dir-01",
+            owner=seller.owner,
+            spec_hash="0" * 64,
+            listing="",
+            challenge="",
+        )
+        d.change(c, d.listings, listing, status="approved", featured=True)
+    draft_id = success(
+        seller.post(
+            "/api/listings",
+            json=dict(
+                kind="mission",
+                title="Pending draft",
+                description="Draft awaiting review when creator closes account.",
+                specs=[dict(goal_type="landing", target="moon")],
+                price_minor=0,
+            ),
+        )
+    )["id"]
+    success(seller.post("/api/me/delete", json={"id": seller.owner}))
+    with hub.state.product.db.tx() as c:
+        assert d.get(c, d.listings, listing)["featured"] is False
+        assert d.get(c, d.listings, listing)["status"] == "withdrawn"
+        vers = d.rows(c, d.versions, d.versions.c.listing == draft_id, limit=None)
+        assert vers and vers[0]["snapshot"]["status"] == "withdrawn"

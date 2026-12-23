@@ -143,13 +143,15 @@ class Product:
 
     def access(self, c, owner, key):
         item = d.get(c, d.listings, key)
-        return item and (
-            item["owner"] == owner
-            or (
-                item["status"] == "approved"
-                and (not item["price_minor"] or entitled(c, owner, key))
-            )
-        )
+        if not item:
+            return False
+        if item["owner"] == owner:
+            return True
+        # Paid licenses persist through moderation takedown/withdrawal; a
+        # refund or dispute deactivates the entitlement and revokes access.
+        if entitled(c, owner, key):
+            return True
+        return item["status"] == "approved" and not item["price_minor"]
 
     def visible(self, owner, sessions):
         with self.db.tx() as c:
@@ -220,6 +222,8 @@ class Product:
         self.authenticate(r)
         if r.method not in ("GET", "HEAD"):
             check(self.origin_ok(r), 403, "Cross-site request blocked.")
+        if self.cloud and r.url.path in ("/api/preview", "/api/vision/detect"):
+            require(r)
         path = r.url.path.split("/")
         if path[2:3] in (["sessions"], ["models"]):
             if self.cloud:

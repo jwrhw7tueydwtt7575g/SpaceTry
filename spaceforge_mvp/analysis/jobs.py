@@ -4,6 +4,7 @@ import json
 import os
 import re
 import shutil
+import tempfile
 import threading
 import time
 import uuid
@@ -14,14 +15,26 @@ from .missions import Cancelled
 from .montecarlo import campaign
 
 ID = re.compile("[0-9a-f]{32}")
+MAX_JOBS_TOTAL = 256
+MAX_JOBS_PER_OWNER = 32
+RETENTION_S = 7 * 86400
+TERMINAL_STATES = ("complete", "cancelled", "error")
 
 
 def write(path, data):
-    tmp = path.with_suffix(".tmp")
-    tmp.write_text(
-        json.dumps(data, allow_nan=False, separators=(",", ":")), encoding="utf8"
-    )
-    os.replace(tmp, path)
+    fd, tmp_name = tempfile.mkstemp(dir=path.parent, prefix=".sf-", suffix=".tmp")
+    try:
+        with os.fdopen(fd, "w", encoding="utf8") as stream:
+            stream.write(json.dumps(data, allow_nan=False, separators=(",", ":")))
+            stream.flush()
+            os.fsync(stream.fileno())
+        os.replace(tmp_name, path)
+    except Exception:
+        try:
+            os.unlink(tmp_name)
+        except OSError:
+            pass
+        raise
 
 
 class Jobs:
@@ -39,33 +52,62 @@ class Jobs:
         self.lock = threading.RLock()
         self.pending = {}
 
-    def cleanup(self):
+    def _read_marker(self, p):
+        marker = p / "status.json"
+        if not marker.is_file() or marker.is_symlink() or marker.stat().st_size > 65536:
+            return None
+        try:
+            saved = json.loads(marker.read_text(encoding="utf8"))
+        except (OSError, ValueError):
+            return None
+        if (
+            isinstance(saved, dict)
+            and saved.get("id") == p.name
+            and isinstance(saved.get("owner"), str)
+            and saved.get("owner")
+        ):
+            return saved
+        return None
+
+    def cleanup(self, owner=None):
         now = time.time()
+        candidates = []
+        owner_candidates = []
+        total_dirs = 0
         for p in self.root.iterdir():
-            if (
-                ID.fullmatch(p.name)
-                and p.name not in self.pending
-                and not p.is_symlink()
-                and p.is_dir()
-                and now - p.stat().st_mtime > 7 * 86400
-            ):
-                marker = p / "status.json"
-                if (
-                    not marker.is_file()
-                    or marker.is_symlink()
-                    or marker.stat().st_size > 65536
-                ):
-                    continue
-                try:
-                    saved = json.loads(marker.read_text())
-                except (OSError, ValueError):
-                    continue
-                if (
-                    isinstance(saved, dict)
-                    and saved.get("id") == p.name
-                    and saved.get("owner")
-                ):
-                    shutil.rmtree(p)
+            if not (ID.fullmatch(p.name) and not p.is_symlink() and p.is_dir()):
+                continue
+            total_dirs += 1
+            if p.name in self.pending:
+                continue
+            saved = self._read_marker(p)
+            if saved is None:
+                continue
+            try:
+                mtime = p.stat().st_mtime
+            except OSError:
+                continue
+            if now - mtime > RETENTION_S:
+                shutil.rmtree(p, ignore_errors=True)
+                total_dirs -= 1
+                continue
+            if saved.get("status") in TERMINAL_STATES:
+                candidates.append((mtime, p, saved["owner"]))
+                if owner is not None and saved["owner"] == owner:
+                    owner_candidates.append((mtime, p))
+        # Evict oldest terminal runs for the submitting owner first, then globally,
+        # so one tenant cannot exhaust shared capacity for 7 days.
+        if owner is not None and len(owner_candidates) >= MAX_JOBS_PER_OWNER:
+            owner_candidates.sort(key=lambda item: item[0])
+            for _, victim in owner_candidates[: len(owner_candidates) - MAX_JOBS_PER_OWNER + 1]:
+                shutil.rmtree(victim, ignore_errors=True)
+                total_dirs -= 1
+                candidates = [c for c in candidates if c[1] != victim]
+        if total_dirs >= MAX_JOBS_TOTAL:
+            candidates.sort(key=lambda item: item[0])
+            excess = total_dirs - MAX_JOBS_TOTAL + 1
+            for _, victim, _ in candidates[:excess]:
+                shutil.rmtree(victim, ignore_errors=True)
 
     def submit(self, owner, config):
         with self.lock:
@@ -75,22 +117,32 @@ class Jobs:
             ):
                 raise OverflowError
             self.root.mkdir(parents=True, exist_ok=True, mode=0o700)
-            self.cleanup()
-            if sum(1 for p in self.root.iterdir() if ID.fullmatch(p.name)) >= 256:
+            self.cleanup(owner)
+            owner_count = 0
+            total_count = 0
+            for p in self.root.iterdir():
+                if not (ID.fullmatch(p.name) and not p.is_symlink() and p.is_dir()):
+                    continue
+                total_count += 1
+                saved = self._read_marker(p)
+                if saved is not None and saved["owner"] == owner:
+                    owner_count += 1
+            if total_count >= MAX_JOBS_TOTAL or owner_count >= MAX_JOBS_PER_OWNER:
                 raise OverflowError
             key = uuid.uuid4().hex
             path = self.root / key
             path.mkdir(mode=0o700)
             event = threading.Event()
-            write(
-                path / "status.json",
-                dict(id=key, owner=owner, status="queued", progress=0),
-            )
-            self.pending[key] = (owner, event)
             try:
+                write(
+                    path / "status.json",
+                    dict(id=key, owner=owner, status="queued", progress=0),
+                )
+                self.pending[key] = (owner, event)
                 self.pool.submit(self.work, path, owner, event, config)
-            except RuntimeError:
+            except Exception:
                 self.pending.pop(key, None)
+                shutil.rmtree(path, ignore_errors=True)
                 raise
             return key
 
@@ -160,9 +212,11 @@ class Jobs:
             raise KeyError
         with self.lock:
             try:
-                s = json.loads((p / "status.json").read_text())
-            except OSError:
+                s = json.loads((p / "status.json").read_text(encoding="utf8"))
+            except (OSError, ValueError):
                 raise KeyError from None
+            if not isinstance(s, dict) or "owner" not in s or "status" not in s:
+                raise KeyError
             if s.pop("owner") != owner:
                 raise KeyError
             if s["status"] in ("running", "queued"):

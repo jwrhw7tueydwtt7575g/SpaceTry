@@ -1,19 +1,35 @@
 # Verification evidence and uncertainty
 
-**Not flight certification.** A pass tests a particular property of an implementation. A run can violate a mission constraint with every reference test passing. A physically wrong environment can conserve numerical energy. Read the [model scope](analysis_core.md) before using the results.
+**Not flight certification.** A pass tests a particular property of an implementation. A run can violate a mission constraint with every reference test passing. A physically wrong environment can conserve numerical energy. Read the [model scope](analysis_core.md) and the [verification roadmap](aerospace_verification_roadmap.md) before making external claims.
 
 ## Repeat and inspect
 
 ```bash
 mkdir -p runs
 python3 -m spaceforge_mvp.analysis --validate > runs/checks.json
+python3 -m spaceforge_mvp.analysis --evidence-pack runs/verification-evidence.zip
 pytest -q spaceforge_mvp/tests/test_analysis_*.py
 python3 -m examples.benchmark_analysis
 ```
 
-The CLI returns nonzero if a measured check fails. A missing external fixture produces SKIPPED. Its unexpected digest produces FAIL. CI also requires the shipped fixture checks. The public validation endpoint runs the same implementation, cached per version hash in one process. Each row records measured and reference values, absolute delta, unit, tolerance and a source key or an explicit omission. In Studio use **Analysis → Physics verification** and expand the source list.
+The CLI returns nonzero if a measured check fails. A missing external fixture produces SKIPPED. Its unexpected digest produces FAIL. CI also requires the shipped fixture checks. The public validation endpoint runs the same implementation, cached per version/input identity in one process. Each row records measured and reference values, absolute delta, unit, tolerance and a source key or an explicit omission. In Studio use **Analysis → Physics verification** and expand the source list.
 
-On Python 3.12.3 with NumPy 1.26.4, the measured suite returned 72 PASS, 0 FAIL and 2 SKIPPED. The two gaps are hardware correlation and independent validation of the combined forces. Neither counts as a success. The same counts were reproduced in a Python process with only NumPy exposed among third-party packages.
+On Python 3.12.3 with NumPy 1.26.4, the measured suite returned 79 PASS, 0 FAIL and 2 SKIPPED. The two gaps are hardware correlation and independent validation of the combined forces. Neither counts as a success. Rows added in the recent review cover Mars third-body composition (Sun + Earth), provisional 2030 TAI−UTC, gravity-gradient torque, Hohmann LEO–GEO delta-v, sun-synchronous inclination, Lambert circular transfer and FSPL. The same counts were reproduced in a Python process with only NumPy exposed among third-party packages. See the [aerospace curriculum review](aerospace_curriculum_review.md) for the theory, university-course mapping, ground-pass planner, atmosphere-provider interface and design-calculator add-ons.
+
+## Capability matrix and verification pack
+
+`GET /api/analysis/capabilities` returns the explicit capability matrix with support status, verification level, scope, limitation and evidence for each item. `GET /api/analysis/evidence` returns a stored-ZIP verification pack containing `README.md`, `validation.json`, `capabilities.json`, `standards.json`, `open_gaps.json`, `sources.json`, `identity.json`, `manifest.json` and `sha256sums.txt`, plus an optional `signature.ed25519` when `ANALYSIS_SIGNING_KEY_FILE` is configured. In Studio the **Analysis → Physics verification** tab offers **Download verification pack**. The pack never turns skipped or external-pending items into passes. It records them in `open_gaps.json` and the README. Hashes bind the archive to its files; signer authentication still needs an independently distributed public key.
+
+## Independent full-force fixture
+
+The combined-force trajectory row remains SKIPPED until an operator supplies an external fixture. The harness is an import-and-compare contract, not an internal claim of external validation.
+
+1. Generate a bounded plan with `python3 -m spaceforge_mvp.analysis --full-force-plan examples/full_force.json > runs/full-force-plan.json`. The plan fixes the initial state, epoch, force configuration, ephemeris knots and output contract. It supports unforced orbital cases (`leo`, `meo`, `geo`, `orbit`) with point-mass/zonal gravity, SRP and third bodies. Drag is excluded because matching the 5 km USSA table requires a separately controlled density implementation.
+2. Run an independent tool such as Orekit, GMAT or Basilisk with the same central body, zonals, initial state, solar-pressure area, cylindrical shadow and ephemeris vectors. Use a tight integrator tolerance and record the tool version, command and model settings.
+3. Assemble a fixture matching the schema documented in `spaceforge_mvp/analysis/validation/full_force.py`: an `independent` metadata block, `model` declaration, and 1–4 cases with `config`, `initial_state`, `final_state`, `ephemeris` knots and bounded tolerances. The helper `examples/assemble_full_force_fixture.py` takes the plan plus an operator-owned result JSON (tool name/version, command, model settings, final state and tolerances). It validates the plan and schema but never computes or validates the external state. Compute `sha256sum` of the reviewed fixture file.
+4. Verify with `python3 -m spaceforge_mvp.analysis --full-force-verify fixture.json --sha256 <digest>`, or set `SPACEFORGE_FULL_FORCE_FIXTURE` and `SPACEFORGE_FULL_FORCE_SHA256` before validation. A matching digest and comparison produce PASS rows; a missing digest or changed fixture produces FAIL. A fixture produced by SpaceForge itself is rejected as non-independent and is only a regression harness test.
+
+Acceptance bounds are intentionally finite (position ≤ 100 m, velocity ≤ 0.1 m/s per case, at most four cases and two days total). Tighten them only with a dated rationale. An external fixture does not validate the other skipped hardware row or remove the model limitations in the capability matrix.
 
 | Reference case | Observed | Acceptance |
 |---|---:|---:|

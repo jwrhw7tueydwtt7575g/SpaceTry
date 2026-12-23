@@ -33,6 +33,17 @@
         fmt(r.measured)+' '+r.unit+' · reference '+fmt(r.reference)+' · Δ '+fmt(r.delta)+' · tolerance '+fmt(r.tolerance)+' · '+r.source));
       return row;
     }));
+    if($('aGaps')){
+      $('aGaps').replaceChildren(...(data.open_gaps||[]).map(g=>el('p','',g.status+' · '+g.name+' · '+(g.reason||''))));
+    }
+    if($('aCapabilities')&&data.capabilities){
+      $('aCapabilities').replaceChildren(...data.capabilities.items.map(item=>{
+        const row=el('div','atest '+(item.support==='implemented'?'PASS':'SKIPPED'));
+        row.append(el('b','',item.verification),item.area+' · '+item.id,
+          el('small','',item.scope+' · Limitation: '+item.limitation+' · Evidence: '+item.evidence.join('; ')));
+        return row;
+      }));
+    }
   }
   function controls(){
     const value=fields.mission.value,earth=['leo','meo','geo'].includes(value);

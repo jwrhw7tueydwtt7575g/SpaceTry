@@ -9,6 +9,7 @@ from spaceforge_mvp.analysis.attitude import derivative
 from spaceforge_mvp.analysis.constants import AU, BODIES_3D, C0
 from spaceforge_mvp.analysis.integrator import Solver
 from spaceforge_mvp.analysis.state import State
+from spaceforge_mvp.mission.params import HazardsConfig
 
 b = BODIES_3D["earth"]
 
@@ -28,8 +29,17 @@ def test_frames():
         assert np.allclose(axes @ axes.T, np.eye(3))
         assert State(r, v, 40, 1).vector().size == 19
     assert f.time_scales("2025-01-01T00:00:00Z")["TAI"].endswith("37")
+    # 2017–2100 uses the latest known offset provisionally; document and test
+    # the explicit boundary rather than silently failing all post-2026 dates.
+    assert f.utc("2035-01-01T00:00:00Z").year == 2035
+    assert f.time_scales("2030-01-01T00:00:00Z")["TAI"].endswith("37")
     with pytest.raises(ValueError):
-        f.utc("2035-01-01T00:00:00Z")
+        f.utc("2101-01-01T00:00:00Z")
+    for hazard in ("wind", "fuel_leak"):
+        parsed = HazardsConfig.from_dict({hazard: "false"})
+        assert getattr(parsed, hazard) is False
+    with pytest.raises(ValueError):
+        HazardsConfig.from_dict({"wind": "maybe"})
 
 
 def test_gravity_and_files():
@@ -72,6 +82,20 @@ def test_gravity_and_files():
         )
         == 5
     )
+    # Mars third-body composition is Sun + Earth. The Earth's Moon must never
+    # be selected as a Mars-centered perturber.
+    mars = BODIES_3D["mars"]
+    mr = np.array([mars.radius + 250000.0, 0.0, 0.0])
+    ep = a.Analytic()
+    expected = sum(
+        (
+            a.third(mr, ep.position(name, "mars", 0.0), BODIES_3D[name].mu)[0]
+            for name in ("sun", "earth")
+        ),
+        np.zeros(3),
+    )
+    acc, _ = a.total(a.perturbations("mars", 0, 0, 0, True, 0), 0, mr, np.zeros(3), 1)
+    assert np.allclose(acc - a.gravity(mr, mars)[0], expected, atol=1e-15)
 
 
 def test_adaptive_orbit():

@@ -1,6 +1,6 @@
 # Standards and evidence boundaries
 
-**Not flight certification.** This is a conceptual crosswalk for review. No standards body, independent assessor or customer has approved this implementation. The project makes no conformance, readiness or safety-integrity claim.
+**Not flight certification.** This is a conceptual crosswalk for review. No standards body, independent assessor or customer has approved this implementation. The project makes no conformance, readiness or safety-integrity claim. The same crosswalk and the capability matrix are available as machine-readable JSON at `GET /api/analysis/capabilities`, inside the verification pack at `GET /api/analysis/evidence`, and in Studio under **Analysis → Physics verification**.
 
 | Reference | Evidence available | Remaining gap |
 |---|---|---|
@@ -20,4 +20,4 @@
 | Can another operator verify the run? | analysis_report.py, identity.py, test_analysis_api.py | Exact bytes, manifest, dependency and source hashes, result hash and command |
 | Can a controller exchange data? | io, sil, test_analysis_io.py | Packet recording, interface configuration and deterministic playback comparison |
 
-Before extending the intended use, define a specific decision, independent reference data, acceptable discrepancy and reviewer. Keep a dated rationale for every changed threshold. Record missing data as skipped and failed comparisons as failures.
+Before extending the intended use, define a specific decision, independent reference data, acceptable discrepancy and reviewer. Keep a dated rationale for every changed threshold. Record missing data as skipped and failed comparisons as failures. The [verification roadmap](aerospace_verification_roadmap.md) turns these gaps into phased deliverables and exit criteria.

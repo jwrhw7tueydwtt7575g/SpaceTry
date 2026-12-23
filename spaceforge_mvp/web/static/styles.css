@@ -782,3 +782,12 @@ dialog h2 {font-size:24px}
 @media(max-width:365px) {
   .top-inner .brand {font-size:0;gap:0}
 }
+
+.account-entry {position:absolute;top:14px;right:var(--page);display:flex;gap:8px;z-index:1}
+.account-entry button {min-height:36px;font-size:14px;padding:7px 15px}
+.account-access {width:min(100%,470px);margin:0 auto;padding:clamp(16px,3vw,28px);gap:15px}
+.account-access .hub-row {gap:4px;justify-content:center}
+.account-access .quiet {font-size:13px;padding:7px 10px}
+.account-access [role=alert] {color:#ffad95}
+.account-access [role=status]:empty,.account-access [role=alert]:empty {display:none}
+.account-access code {font-size:13px;overflow-wrap:anywhere;user-select:all}

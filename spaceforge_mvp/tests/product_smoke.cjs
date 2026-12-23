@@ -34,17 +34,33 @@ async function main(){
     page.on('pageerror',e=>errors.push(e.message));
     page.on('console',m=>{if(m.type()==='error')errors.push(m.text());});
     await page.goto(url);
-    await click(page,'Explore');await nav(page,'Account');
+    await click(page,'Sign up');
+    await page.locator('#hubBody form').waitFor();
     const email=name+'@example.test';
     await page.getByLabel('Email',{exact:true}).fill(email);
-    await page.getByLabel('Password',{exact:true}).fill(randomBytes(15).toString('hex'));
+    const password=randomBytes(15).toString('hex');
+    await page.getByLabel('Password',{exact:true}).fill(password);
     await page.getByLabel('Pilot name').fill(name);
     await click(page,'Create account');
-    await page.waitForFunction(()=>document.querySelector('#toast').textContent.includes('verification code'));
+    await page.getByLabel('Verification code',{exact:true}).waitFor();
+    assert.equal(await page.getByLabel('Password',{exact:true}).count(),0);
     const mail=fs.readdirSync(env.MAIL_OUTBOX).map(f=>JSON.parse(fs.readFileSync(path.join(env.MAIL_OUTBOX,f)))).find(m=>m.email===email);
-    await page.getByLabel('Verification or reset code').fill(mail.token);
+    assert.ok(manage('mail',email.toUpperCase()).toString().includes(mail.token));
+    await page.getByLabel('Verification code',{exact:true}).fill(mail.token);
     await click(page,'Verify and sign in');
     await page.locator('#saveMode').filter({hasText:name}).waitFor();
+    if(name==='author'){
+      await click(page,'My account');await click(page,'Sign out');
+      await page.setViewportSize(mobile);
+      await click(page,'Sign in');
+      await page.getByLabel('Email',{exact:true}).fill(email.toUpperCase());
+      const pw=page.getByLabel('Password',{exact:true});
+      await pw.fill('short');await pw.press('Enter');
+      await page.locator('#hubBody [role=alert]').filter({hasText:'10 characters'}).waitFor();
+      await pw.fill(password);await pw.press('Enter');
+      await page.locator('#saveMode').filter({hasText:name}).waitFor();
+      await page.setViewportSize(desktop);
+    }
     if(name==='operator')manage('admin',email);
     await click(page,'Explore');
     return page;

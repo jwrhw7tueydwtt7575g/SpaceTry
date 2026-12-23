@@ -141,7 +141,7 @@ lists what they cover.
 
 | Suite | Command | Result |
 |---|---|---|
-| Python | `pytest -q` | 94 passed |
+| Python | `pytest -q` | 209 passed |
 | ROS packages without ROS | see the `python` job in `.github/workflows/ci.yml` | 217 passed, 1 skipped (live Gemini call, needs a key) |
 | ROS workspace | `docker/ros.sh test` (Ubuntu 22.04 + Humble + Harmonic, same as the `ros` CI job) | 227 tests, 0 failures, 3 skipped |
 

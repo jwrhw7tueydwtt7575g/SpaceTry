@@ -33,6 +33,8 @@
   const navigation={Flights:flights,Store:store,Create:create,Library:library,Account:account,Admin:admin};
   async function refresh(){
     me=await api('/api/me');
+    $('accountEntry').textContent=me.account?'My account':'Sign in';
+    $('signupEntry').hidden=!!me.account;
     $('saveMode').textContent=(me.cloud?'Cloud studio':'Local studio')+' · '+(me.account?.name||'Guest')+' · '+me.progress.xp+' XP';
     $('hubNotice').textContent=me.payment==='disabled'?'Checkout disabled':(me.payment==='sandbox'?'Local sandbox':'Stripe test mode')+' · No real payments';
     $('hubNotice').classList.toggle('test',me.payment!=='disabled');
@@ -254,21 +256,114 @@
     for(const o of data.usage_events.filter(e=>!e.meter.startsWith('view:')))body.append(note(date(o.created)+' · '+o.meter+' × '+o.units+' · '+o.cost+' credits'));
     for(const sub of data.subscriptions)body.append(note(sub.plan+' · '+(sub.active?'Ends '+date(sub.expiry):'Reversed')));
   }
-  async function account(body){
-    const user=me.account;
-    if(!user){
-      const email=field('Email','','email'),password=field('Password','','password'),name=field('Pilot name'),code=field('Verification or reset code');
-      const credentials=()=>({email:email.input.value,password:password.input.value,name:name.input.value});
-      const login=async()=>{await api('/api/auth/login',credentials());location.reload();};
-      body.append(title('Pilot account'),note('Use at least 10 characters. A new account must verify its email. Development codes go to the server’s private mail outbox.'),
-        email,password,name,row(btn('Sign in',login,'primary'),btn('Create account',async()=>{
-          await api('/api/auth/register',credentials());toast('Enter your verification code.');code.input.focus();
-        }),btn('Reset or resend',async()=>{await api('/api/auth/forgot',{email:email.input.value});toast('Check delivery for your account.');})),
-        code,row(btn('Verify and sign in',async()=>{await api('/api/auth/verify',{token:code.input.value});await login();}),
-          btn('Set new password',async()=>{await api('/api/auth/reset',{token:code.input.value,password:password.input.value});await login();})));
-      if(me.github)body.append(link('Continue with GitHub','/api/auth/github'));
-      return;
+  function accountAccess(body,initial){
+    const email=field('Email','','email'),password=field('Password','','password');
+    const name=field('Pilot name'),code=field('Verification code');
+    email.input.autocomplete='username';email.input.maxLength=254;
+    name.input.autocomplete='nickname';name.input.maxLength=60;
+    code.input.autocomplete='one-time-code';code.input.spellcheck=false;
+    const modes={login:'Sign in',signup:'Create account',verify:'Verify and sign in',
+      forgot:'Request a code',reset:'Set new password'};
+    const login=async()=>{
+      await api('/api/auth/login',{email:email.input.value.trim(),password:password.input.value});
+      location.reload();
+    };
+    function show(mode,message=''){
+      const signup=mode==='signup',verify=mode==='verify',reset=mode==='reset',forgot=mode==='forgot';
+      const form=el('form','hub-card account-access');
+      const status=note(message),error=el('p','notice');
+      status.setAttribute('role','status');error.setAttribute('role','alert');
+      const action=el('button','primary',modes[mode]);action.type='submit';
+      const switchTo=(text,next)=>button(text,()=>show(next),'quiet');
+      const links=row();
+      const address=()=>email.input.value.trim();
+      const send=()=>api('/api/auth/forgot',{email:address()});
+      const delivery=me.cloud?'Ask your administrator about code delivery.':
+        'Local mode uses a private mail outbox. On the server, run the command below with your email and the same MAIL_OUTBOX setting.';
+      const credentialRequired=!forgot&&(!verify||!password.input.value);
+      email.input.required=true;
+      password.input.required=true;
+      password.input.autocomplete=signup||reset?'new-password':'current-password';
+      password.firstChild.textContent=reset?'New password':'Password';
+      code.input.value='';code.input.required=true;
+      code.firstChild.textContent=reset?'Reset code':'Verification code';
+      form.append(title(verify?'Verify your email':forgot?'Recover your account':reset?'Reset password':signup?'Create your pilot account':'Sign in to SpaceForge'),status);
+      if(verify&&password.input.value)form.append(note(address()));
+      else form.append(email);
+      if(signup)form.append(name);
+      if(verify||reset){
+        form.append(note(delivery));
+        if(!me.cloud)form.append(el('code','mail-help','python3 -m spaceforge_mvp.product.manage mail YOUR_EMAIL'));
+        form.append(note('Paste only the code. It expires in 30 minutes.'),code);
+      }
+      if(credentialRequired)form.append(password);
+      if(signup||reset)form.append(note('Use at least 10 characters and no more than 72 bytes.'));
+      if(forgot)form.append(note('Verified accounts receive a password reset code. Pending accounts receive an email verification code.'));
+      form.append(error,action);
+      if(mode==='login'){
+        links.append(switchTo('Sign up','signup'),switchTo('Forgot password?','forgot'),switchTo('Verify email','verify'));
+      }else{
+        links.append(switchTo('Back to sign in','login'));
+        if(reset)links.append(switchTo('Use verification code','verify'));
+        if(verify||reset)links.append(btn('Resend code',async()=>{
+          error.textContent='';
+          if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address())){
+            if(email.isConnected)email.input.reportValidity();
+            else error.textContent='Enter a valid email address.';
+            return;
+          }
+          try{
+            await send();status.textContent='If the address is registered, a new code has been issued.';
+          }catch(err){
+            error.textContent=err.message;
+          }
+        },'quiet'));
+      }
+      if(me.github&&(signup||mode==='login'))form.append(link('Continue with GitHub','/api/auth/github'));
+      form.append(links);
+      form.onsubmit=e=>{
+        e.preventDefault();
+        if(action.disabled)return;
+        error.textContent='';status.textContent='';
+        busy(action,'Working…',async()=>{
+          try{
+            if(!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(address()))throw Error('Enter a valid email address.');
+            if(forgot){
+              await send();password.input.value='';
+              return show('reset','If registered, use the code for your account. For a pending signup, choose Use verification code.');
+            }
+            const secret=password.input.value.trim();
+            if(secret.length<10||new TextEncoder().encode(secret).length>72)
+              throw Error('Use at least 10 characters and no more than 72 bytes.');
+            if(signup){
+              await api('/api/auth/register',{email:address(),password:secret,name:name.input.value.trim()});
+              return show('verify','Account created. Enter your verification code.');
+            }
+            if(verify||reset){
+              const token=code.input.value.trim();
+              if(!/^[A-Za-z0-9_-]{43}$/.test(token))throw Error('Paste the full code without the delivery label.');
+              if(reset)await api('/api/auth/reset',{token,password:secret});
+              else await api('/api/auth/verify',{token});
+            }
+            await login();
+          }catch(err){
+            if(mode==='login'&&err.message==='Verify your email before signing in.')return show('verify',err.message);
+            if((verify||reset)&&err.message==='Invalid credentials.'){
+              password.input.value='';
+              return show('login','Code accepted. Sign in with your current email and password.');
+            }
+            error.textContent=err.message;
+          }
+        });
+      };
+      body.replaceChildren(form);
+      if(body.isConnected){dlg.scrollTop=0;(verify||reset?code:email).input.focus();}
     }
+    show(initial==='signup'?'signup':'login');
+  }
+  async function account(body,mode){
+    const user=me.account;
+    if(!user)return accountAccess(body,mode);
     const name=field('Pilot name',user.name);
     body.append(row(title(user.name),tag(user.role),tag(me.plan)),note(user.email),name,row(btn('Save profile',async()=>{
       await api('/api/me/profile',{name:name.input.value});await open('Account');
@@ -289,7 +384,7 @@
     }
     if(me.plan==='studio'){
       const token=field('New API key');
-      token.input.readOnly=true;
+      token.input.readOnly=true;token.input.autocomplete='off';
       body.append(btn('Rotate 30-day API key',async()=>{token.input.value=(await api('/api/me/key',{})).api_key;}),token);
     }
     body.append(row(link('Export account data','/api/me/export'),btn('Delete account',async()=>{
@@ -348,7 +443,12 @@
   }
   SF.product={debrief,selection:()=>selection,select:parsed=>{selection={challenge:parsed.challenge||'',listing:parsed.listing||''};},open};
   $('hubBtn').onclick=$('challengeBtn').onclick=()=>open();
-  if(new URLSearchParams(location.search).get('billing')){
+  $('accountEntry').onclick=()=>open('Account');
+  $('signupEntry').onclick=()=>open('Account','signup');
+  const entry=new URLSearchParams(location.search).get('account');
+  if(entry==='login'||entry==='signup'){
+    history.replaceState(null,'','/');open('Account',entry);
+  }else if(new URLSearchParams(location.search).get('billing')){
     history.replaceState(null,'','/');open('Library');
   }else refresh().catch(()=>{$('saveMode').textContent='Account service unavailable';});
 })();

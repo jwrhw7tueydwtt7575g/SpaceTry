@@ -6,7 +6,7 @@ from dataclasses import replace
 import numpy as np
 
 from .actuators import engine, jet, magnetic_torque, wheel_rate
-from .attitude import derivative
+from .attitude import derivative, gravity_gradient
 from .constants import BODIES_3D, G0
 from .forces import Analytic, air, density, gfc, magnetic, perturbations, shadow, total
 from .frames import J2000, cartesian, gmst, matrix, rz, unit, utc
@@ -67,9 +67,17 @@ def launch_state(c, b, craft, offset):
 
 
 def simulate(
-    c, offset=None, cancel=lambda: False, progress=lambda fraction: None, provider=None
+    c,
+    offset=None,
+    cancel=lambda: False,
+    progress=lambda fraction: None,
+    provider=None,
+    atmosphere=None,
+    history_samples=360,
 ):
     offset = offset or {}
+    if type(history_samples) is not int or not 2 <= history_samples <= 20000:
+        raise ValueError("history_samples must be an integer in [2, 20000]")
     b = BODIES_3D[c.body]
     craft = c.craft()
     craft = replace(
@@ -99,6 +107,7 @@ def simulate(
         scale,
         ep,
         gfc(c.gravity_file) if c.gravity_file else None,
+        atmosphere,
     )
     solver = Solver(c.tolerance, c.max_step(), c.solver == "rk4")
     inertia = np.array(craft.inertia)
@@ -113,7 +122,7 @@ def simulate(
     mode = "coast"
     maxq = (0.0, 0.0)
     closest = math.inf
-    sample = c.duration / 360
+    sample = c.duration / history_samples
     next_sample = sample
     min_bat = x[17]
     low = high = x[18]
@@ -141,7 +150,7 @@ def simulate(
 
     def dynamic(t, y):
         rel = air(y[:3], y[3:6], b)
-        return 0.5 * density(c.body, altitude(t, y)) * scale * (rel @ rel)
+        return 0.5 * density(c.body, altitude(t, y), atmosphere) * scale * (rel @ rel)
 
     def separation(t, y):
         p, _ = target(t)
@@ -208,9 +217,12 @@ def simulate(
             else np.zeros(3)
         )
         torque = np.zeros(3)
+        if c.gravity_gradient:
+            torque += gravity_gradient(r, y[6:10], inertia, b.mu)
         if c.body_engine and active:
-            body_force, torque, _ = engine(craft, c.gimbal_rad, 1.0)
+            body_force, engine_torque, _ = engine(craft, c.gimbal_rad, 1.0)
             force = matrix(y[6:10]) @ body_force
+            torque += engine_torque
         flow = np.linalg.norm(force) / (craft.isp * G0)
         if c.rcs_duty and pulse:
             force += matrix(y[6:10]) @ jet_force
@@ -323,12 +335,12 @@ def simulate(
                 )
             )
         for fn, down, up in crossings:
-            l = fn(t, x)
-            u = fn(end, y)
-            if down == "apoapsis" and max(abs(l), abs(u)) < 10:
+            left = fn(t, x)
+            right = fn(end, y)
+            if down == "apoapsis" and max(abs(left), abs(right)) < 10:
                 continue
-            if l < 0 <= u or l > 0 >= u:
-                event(down if l > 0 else up, seg.root(fn))
+            if left < 0 <= right or left > 0 >= right:
+                event(down if left > 0 else up, seg.root(fn))
         # Search a bracketed interior pressure maximum on the dense polynomial.
         mid = (t + end) / 2
         qmid = dynamic(mid, seg.at(mid))
@@ -339,12 +351,12 @@ def simulate(
         ):
             lo, hi = t, end
             for _ in range(24):
-                l = (2 * lo + hi) / 3
-                u = (lo + 2 * hi) / 3
-                if dynamic(l, seg.at(l)) < dynamic(u, seg.at(u)):
-                    lo = l
+                left = (2 * lo + hi) / 3
+                right = (lo + 2 * hi) / 3
+                if dynamic(left, seg.at(left)) < dynamic(right, seg.at(right)):
+                    lo = left
                 else:
-                    hi = u
+                    hi = right
             peak = (lo + hi) / 2
             maxq = max(maxq, (dynamic(peak, seg.at(peak)), peak))
         while next_sample < end - 1e-8:

@@ -30,6 +30,9 @@ SOURCES = {
     "j2_rate": "https://ai-solutions.com/_freeflyeruniversityguide/j2_perturbation.htm",
     "oracle": "https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/FORTRAN/spicelib/prop2b.html",
     "ephemeris": "https://naif.jpl.nasa.gov/pub/naif/generic_kernels/spk/planets/",
+    "external_fixture": "Operator-supplied independent full-force fixture; see full_force.py metadata and SHA-256",
+    "design": "https://science.nasa.gov/learn/basics-of-space-flight/chapter3-3/",
+    "link": "https://www.itu.int/rec/R-REC-P.525/en",
     "assumption": "Engineering assumption (unverified). See docs/analysis_core.md.",
 }
 AU = 149597870700.0
