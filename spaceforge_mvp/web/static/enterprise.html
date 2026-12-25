@@ -8,6 +8,7 @@
     <script src="/static/enterprise.js" defer></script>
   </head>
   <body>
+    <a class="skip" href="#main">Skip to workspace</a>
     <header>
       <a href="/"><img src="/static/mark.svg" width="34" alt="" /> SpaceForge</a
       ><strong>Verification</strong>
@@ -17,14 +18,16 @@
     </header>
     <div class="layout">
       <nav aria-label="Verification" id="nav"></nav>
-      <main>
+      <main id="main" tabindex="-1">
+        <div class="boundary">
+          Decision support only. Not flight certification.
+        </div>
+        <div id="permission"></div>
+        <div role="status" id="loading"></div>
         <div role="alert" id="alert"></div>
         <div id="notice" role="status"></div>
         <section id="view"></section>
-        <footer>
-          Decision support only · Independent review required · No flight
-          certification
-        </footer>
+        <footer>Decision support only. Not flight certification.</footer>
       </main>
     </div>
   </body>

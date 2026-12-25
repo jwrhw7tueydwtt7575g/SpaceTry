@@ -1,8 +1,14 @@
 """Bounded, flat evidence archives. No ZIP extraction or client-selected path."""
 
-import hashlib, io, json, os, zipfile, re, struct
+import hashlib
+import io
+import json
+import os
+import zipfile
+import re
+import struct
 from pathlib import Path
-from fastapi import Request, APIRouter, HTTPException, Body
+from fastapi import Query, Request, APIRouter, HTTPException, Body
 from fastapi.responses import StreamingResponse
 from pydantic import Field
 from sqlalchemy import select
@@ -10,9 +16,10 @@ from ..product import db as d
 from ..product.routes import Data
 from ..analysis.validation import validation
 from . import schema as s
-from .access import PREFIX, tx, check, audit, scoped, csv_text, attachment
-from .campaigns import getjob
-from .traceability import BASE
+from .access import one, PREFIX, tx, check, audit, scoped, csv_text, attachment
+from .campaigns import getjob, review_for
+from .benches import boundary, NOTICE
+from .traceability import BASE, append
 
 router = APIRouter()
 LIMIT = 8 * 1024 * 1024
@@ -85,7 +92,17 @@ def bundle(job, logs, checks):
         ).encode(),
     }
     manifest = dict(
-        schema=1,
+        schema=2,
+        created=d.now(),
+        review=job["review"],
+        baseline=job["config"]["plan"]["baseline"],
+        boundaries={
+            k: boundary(job["config"]["snapshot"]["scenarios"][k])
+            for k in job["config"]["specs"]
+        },
+        validation_counts=checks["counts"],
+        capability_counts=checks["capabilities"]["counts"],
+        open_gaps=checks["open_gaps"],
         org=job["org"],
         project=job["project"],
         job=job["id"],
@@ -145,7 +162,7 @@ def verify_bundle(raw, public=None):
             or i.comment
             or i.filename != i.orig_filename
             or i.compress_size != i.file_size
-            or i.external_attr >> 28 == 10
+            or i.external_attr >> 28 not in (0, 8)
             for i in infos
         ):
             raise ValueError("Unsafe archive")
@@ -169,7 +186,9 @@ def verify_bundle(raw, public=None):
         raise ValueError("Trusted public key required")
     manifest = json.loads(parts.pop("manifest.json"))
     if (
-        manifest["schema"] != 1
+        type(manifest["schema"]) is not int
+        or manifest["schema"] not in (1, 2)
+        or manifest["notice"] != NOTICE
         or manifest["signature"] != ("Ed25519" if signature else "unsigned")
         or manifest["files"] != {k: sha(v) for k, v in parts.items()}
     ):
@@ -187,7 +206,48 @@ def verify_bundle(raw, public=None):
         or result["manifest_sha256"] != sha(encode(manifest["config"]))
     ):
         raise ValueError("Invalid result digest")
+    cfg = manifest["config"]
+    checks = json.loads(parts["validation.json"])
+    if (
+        cfg["snapshot_sha256"] != sha(encode(cfg["snapshot"]))
+        or cfg["input_sha256"]
+        != sha(encode({k: v for k, v in cfg.items() if k != "input_sha256"}))
+        or manifest["validation_runtime_matches"]
+        != (checks["identity"] == cfg["identity"])
+    ):
+        raise ValueError("Invalid validation or snapshot binding")
+    if manifest["schema"] == 2:
+        review = manifest["review"]
+        if (
+            manifest["boundaries"]
+            != {k: boundary(cfg["snapshot"]["scenarios"][k]) for k in cfg["specs"]}
+            or review["decision"] not in ("approve", "reject", "pending")
+            or checks["counts"]
+            != {
+                status: sum(row["status"] == status for row in checks["checks"])
+                for status in ("PASS", "FAIL", "SKIPPED")
+            }
+            or manifest["baseline"] != cfg["plan"]["baseline"]
+            or manifest["validation_counts"] != checks["counts"]
+            or manifest["capability_counts"] != checks["capabilities"]["counts"]
+            or manifest["open_gaps"] != checks["open_gaps"]
+            or (
+                review["decision"] != "pending"
+                and (
+                    review["gate"] != result["gate"]
+                    or review["snapshot_sha256"] != cfg["snapshot_sha256"]
+                    or review["baseline"] != manifest["baseline"]
+                    or review["result_sha256"] != manifest["result_sha256"]
+                    or review["manifest_sha256"] != result["manifest_sha256"]
+                )
+            )
+        ):
+            raise ValueError("Invalid report binding")
     return dict(
+        notice=NOTICE,
+        review=manifest.get("review"),
+        validation_counts=checks["counts"],
+        validation_runtime_matches=manifest["validation_runtime_matches"],
         verified=True,
         signature=manifest["signature"],
         sha256=sha(raw),
@@ -200,7 +260,9 @@ def location(row):
     if not all(re.fullmatch(r"[A-Za-z0-9_-]{1,128}", x) for x in parts):
         raise ValueError("Invalid object ID")
     name = "/".join(parts) + ".zip"
-    root = Path(os.getenv("ENTERPRISE_DIR") or "runs/enterprise").resolve()
+    root = Path(os.getenv("ENTERPRISE_DIR") or "runs/enterprise").absolute()
+    if root.resolve() != root:
+        raise ValueError("Invalid storage root")
     path = root / name
     if path.resolve() != path:
         raise ValueError("Symlink rejected")
@@ -235,7 +297,12 @@ def load(queue, row):
             obj.close()
             obj.release_conn()
     else:
-        with path.open("rb") as f:
+        check(
+            path.is_file() and path.stat().st_size <= LIMIT,
+            409,
+            "Invalid stored evidence",
+        )
+        with os.fdopen(os.open(path, os.O_RDONLY | os.O_NOFOLLOW), "rb") as f:
             data = f.read(LIMIT + 1)
     check(
         len(data) == row["size"] and sha(data) == row["sha256"],
@@ -257,21 +324,36 @@ class Build(Data):
     job: str = Field(min_length=1, max_length=128)
 
 
+def existing_package(c, org, project, job):
+    # Preserve pre-review evidence while allowing a separate reviewed package.
+    if job["review"]["decision"] == "pending":
+        return one(c, s.artifacts, org, project=project, job=job["id"])
+    marker = one(
+        c, s.records, org, project=project, kind="reviewed_package", code=job["id"]
+    )
+    if marker:
+        return scoped(
+            c,
+            s.artifacts,
+            org,
+            project=project,
+            job=job["id"],
+            id=marker["content"]["id"],
+        )
+
+
 @router.post(BASE + "/evidence")
 def build(org: str, project: str, r: Request, data: Build):
     with tx(r, org, "run", project) as c:
-        job = getjob(c, org, project, data.job)
+        job = dict(
+            getjob(c, org, project, data.job),
+            review=review_for(c, org, project, data.job),
+        )
         check(job["state"] == "completed", 409)
         logs = d.rows(
             c, s.events, s.events.c.org == org, s.events.c.resource == data.job
         )
-        old = (
-            c.execute(
-                select(s.artifacts).filter_by(org=org, project=project, job=data.job)
-            )
-            .mappings()
-            .first()
-        )
+        old = existing_package(c, org, project, job)
         if old:
             return dict(old)
     raw = bundle(job, logs, validation())
@@ -288,33 +370,45 @@ def build(org: str, project: str, r: Request, data: Build):
     )
     with tx(r, org, "run", project) as c:
         getjob(c, org, project, data.job)
-        old = (
-            c.execute(
-                select(s.artifacts).filter_by(org=org, project=project, job=data.job)
-            )
-            .mappings()
-            .first()
+        check(
+            review_for(c, org, project, data.job) == job["review"],
+            409,
+            "Review changed. Build again.",
         )
+        old = existing_package(c, org, project, job)
         if old:
             return dict(old)
         store(r.app.state.product.queue, row, raw)
         fields = row.copy()
         key = fields.pop("id")
         d.put(c, s.artifacts, key, **fields)
+        if job["review"]["decision"] != "pending":
+            append(c, org, project, "reviewed_package", data.job, dict(id=key))
         audit(c, org, "evidence.created", key, r)
     return row
 
 
 @router.get(BASE + "/evidence")
-def evidence(org: str, project: str, r: Request):
+def evidence(
+    org: str,
+    project: str,
+    r: Request,
+    offset: int = Query(0, ge=0, le=1000000),
+    limit: int = Query(200, ge=1, le=200),
+):
     with tx(r, org, "evidence", project) as c:
-        return d.rows(
-            c,
-            s.artifacts,
-            s.artifacts.c.org == org,
-            s.artifacts.c.project == project,
-            s.artifacts.c.expires > d.now(),
-        )
+        t = s.artifacts
+        return [
+            dict(x)
+            for x in c.execute(
+                select(t)
+                .filter_by(org=org, project=project)
+                .where(t.c.expires > d.now())
+                .order_by(t.c.created.desc(), t.c.id.desc())
+                .offset(offset)
+                .limit(limit)
+            ).mappings()
+        ]
 
 
 @router.get(BASE + "/evidence/{key}")
@@ -323,7 +417,13 @@ def download(org: str, project: str, key: str, r: Request):
         row = scoped(c, s.artifacts, org, project=project, id=key)
         check(row["expires"] > d.now(), 410)
         audit(c, org, "evidence.download", key, r)
-    data = load(r.app.state.product.queue, row)
+    try:
+        data = load(r.app.state.product.queue, row)
+        verify_bundle(data, trusted())
+    except Exception:
+        raise HTTPException(
+            409, "Stored package failed integrity or signature policy"
+        ) from None
     return StreamingResponse(
         (data[i : i + 65536] for i in range(0, len(data), 65536)),
         media_type="application/zip",

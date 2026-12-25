@@ -1,6 +1,8 @@
 """Replay an exported, trusted campaign manifest without a running web service."""
 
-import argparse, json, hashlib
+import argparse
+import json
+import hashlib
 from pathlib import Path
 from .campaigns import replay
 
@@ -10,6 +12,11 @@ def main():
     p.add_argument("manifest", type=Path)
     p.add_argument("--sha256", help="Expected digest from a trusted campaign report")
     args = p.parse_args()
+    if (
+        args.manifest.absolute() != args.manifest.resolve()
+        or not args.manifest.is_file()
+    ):
+        p.error("Expected a regular manifest file without symbolic links")
     if args.manifest.stat().st_size > 1048576:
         raise ValueError("Manifest too large")
     raw = args.manifest.read_bytes()

@@ -56,3 +56,15 @@ Retention defaults to 30 days after scheduled start, adjustable from 1–3,650 d
 Closure requires owner confirmation through POST `{org}/close` with the matching workspace ID in the JSON field `id`. Export first and stop running campaigns. Closure immediately revokes access and schedules evidence and definition removal. Audit events and artifact metadata remain, including actor IDs, IP addresses and hashes. Backups, downloaded copies and personal records follow separate policies. Resolve legal holds and retention obligations before closure. A local owner must close owned workspaces before deleting their account.
 
 See [deployment and recovery](deployment.md), [Trust Center](trust_center.md) and [control evidence](compliance_mapping.md).
+
+## Independent campaign review
+
+Decision support only. Not flight certification.
+
+Open **Traceability → Review queue** and expand a gate. Check the frozen requirements, measured values, model limitations and result digest before recording a decision. A signed-in auditor, admin or owner other than the submitting account can approve or reject once. Bearer keys cannot sign off. A review records an account decision and leaves the computed gate unchanged. A rejected or failed study needs follow-up even when the other indicator is favorable. Repeat the campaign for another decision.
+
+POST `campaigns/{id}/review` with `decision` set to `approve` or `reject`, a nonempty `comment` of at most 1,500 characters and the exact `result_sha256`. The server supplies actor, time, gate, frozen baseline and hashes. The UI queue lists campaigns linked to current matrix rows. Review other completed jobs through the API using the independently checked digest.
+
+Preview a plan with POST `campaigns?preview=true`. Submit the same plan with `expected_snapshot` set to the returned snapshot SHA-256 to reject intervening edits. An optional `Idempotency-Key` header accepts 1–64 letters, digits, underscores or hyphens. Reusing it for the same actor, project and plan returns the existing ID. Use a fresh key for intentional reruns.
+
+Records and history support `offset` and `limit` up to 1,000 rows per page. Campaigns allow 100 per page and evidence allows 200. Use an explicit offset for subsequent pages. Audit filters include `action`, `actor_id`, `resource`, `search` and `since` (Unix seconds). Request up to 500 latest matches with `limit`, then set `before` to the smallest returned sequence number. The UI requests 50 events at a time. Each request still checks the entire chain. Omit the limit for streaming audit exports.

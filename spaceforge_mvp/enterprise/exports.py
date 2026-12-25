@@ -1,6 +1,9 @@
 """One representation across downloadable tables, with explicit PDF capability."""
 
-import io, json, html, textwrap
+import io
+import json
+import html
+import textwrap
 from fastapi import HTTPException
 from .access import attachment, csv_text
 
@@ -38,7 +41,7 @@ def report(title, rows, columns, fmt):
     y = 752
     for line in [
         title,
-        "Not flight certification. See JSON for original Unicode.",
+        "Decision support only. Not flight certification. See JSON for original Unicode.",
         "",
     ] + [
         item

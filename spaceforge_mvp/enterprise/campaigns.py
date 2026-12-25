@@ -1,11 +1,18 @@
 """Bounded, durable SQL work queue shared by the local server and cloud worker."""
 
-import hashlib, math, os, json, time, threading, logging
+import hashlib
+import math
+import os
+import json
+import time
+import threading
+import logging
 from pathlib import Path
 from concurrent.futures import ThreadPoolExecutor
 from xml.etree import ElementTree as ET
-from fastapi import Request, APIRouter
-from pydantic import Field
+from typing import Literal
+from fastapi import Query, Request, APIRouter
+from pydantic import Field, StrictFloat
 from sqlalchemy import select, func
 from ..analysis.identity import digest, identity
 from ..analysis.config import Config
@@ -18,6 +25,7 @@ from . import schema as s
 from .access import tx, check, audit, scoped, attachment, one
 from .traceability import BASE, Code, Metric, current, matrix, append
 from .exports import report
+from .benches import PROFILES, bench, boundary, NOTICE
 
 router = APIRouter(prefix=BASE + "/campaigns")
 
@@ -25,13 +33,13 @@ router = APIRouter(prefix=BASE + "/campaigns")
 class Run(Data):
     name: Code
     scenarios: list[Code] = Field(min_length=1, max_length=12)
-    baseline: str = ""
-    compare: str = ""
-    limits: dict[Metric, float] = Field(default_factory=dict)
-    workers: int = Field(1, ge=1, le=2)
-    timeout: float = Field(300.0, ge=0.01, le=1800)
-    retries: int = Field(0, ge=0, le=2)
-    delay: int = Field(0, ge=0, le=604800)
+    baseline: str = Field("", pattern="^(?:[a-f0-9]{32})?$")
+    compare: str = Field("", pattern="^(?:[a-f0-9]{32})?$")
+    limits: dict[Metric, StrictFloat] = Field(default_factory=dict)
+    workers: int = Field(1, strict=True, ge=1, le=2)
+    timeout: float = Field(300.0, strict=True, ge=0.01, le=1800)
+    retries: int = Field(0, strict=True, ge=0, le=2)
+    delay: int = Field(0, strict=True, ge=0, le=604800)
 
 
 def filehash(p):
@@ -66,6 +74,11 @@ def manifest(snapshot, data, reference=None):
         git_revision=os.getenv("SPACEFORGE_REVISION") or None,
     )
 
+    if any(snapshot["scenarios"][k]["kind"] == "apophis" for k in data.scenarios):
+        cfg["encounter_files"] = {
+            name: filehash(root / "mission" / name)
+            for name in ("encounters.py", "apophis.json")
+        }
     return dict(cfg, input_sha256=digest(cfg))
 
 
@@ -75,6 +88,20 @@ def validate_manifest(cfg):
     ):
         raise ValueError("Changed manifest")
     plan = Run(**cfg["plan"])
+    from .traceability import Scenario
+
+    if (
+        len(set(plan.scenarios)) != len(plan.scenarios)
+        or any(v < 0 for v in plan.limits.values())
+        or (plan.limits and not plan.compare)
+    ):
+        raise ValueError("Invalid replay plan")
+    for name in plan.scenarios:
+        scenario = cfg["snapshot"]["scenarios"][name]
+        Scenario.model_validate(
+            {k: v for k, v in scenario.items() if k not in ("version", "digest")},
+            strict=True,
+        )
     if manifest(cfg["snapshot"], plan, cfg["reference"]) != cfg:
         raise ValueError("Changed manifest or runtime")
     return plan
@@ -88,6 +115,8 @@ def execute(case, cancel, progress, live=None):
             validation_failures=payload["counts"]["FAIL"],
             success=int(payload["counts"]["FAIL"] == 0),
         )
+    elif case["kind"] in PROFILES:
+        payload, metrics = bench(case["kind"], case["config"])
     elif case["kind"] == "sil":
         from ..analysis.flight_software import Hardware, exercise
 
@@ -134,6 +163,8 @@ def execute(case, cancel, progress, live=None):
     return dict(
         metrics=dict(metrics, runtime_s=time.monotonic() - start),
         data=payload,
+        boundary=boundary(case),
+        notice=NOTICE,
         sha256=digest(payload),
     )
 
@@ -148,6 +179,10 @@ def compare(results, reference, limits, trace):
         if any(x != "PASS" for x in checks) or not checks
         else "PASS"
     )
+    if verdict == "PASS" and any(
+        i.get("data", {}).get("counts", {}).get("SKIPPED") for i in results.values()
+    ):
+        verdict = "REVIEW"
     rows = []
     for name, item in results.items():
         other = reference.get(name, {})
@@ -166,7 +201,7 @@ def compare(results, reference, limits, trace):
                 )
                 if k == "probability" and status == "FAIL":
                     a, b = (z["data"]["monte_carlo"]["wilson95"] for z in (item, other))
-                    if max(a[0], b[0]) <= min(a[1], b[1]):
+                    if a is None or b is None or max(a[0], b[0]) <= min(a[1], b[1]):
                         status = "REVIEW"
             elif reference and not other:
                 status = "REVIEW"
@@ -358,6 +393,7 @@ class Workbench:
                     raise Cancelled
                 result = dict(
                     scenarios=results,
+                    notice=NOTICE,
                     attempts=attempt + 1,
                     manifest_sha256=digest(cfg),
                     reproduce="python3 -m spaceforge_mvp.enterprise.replay manifest.json --sha256 "
@@ -416,6 +452,14 @@ def intact(c, x, anchor=None):
             c, s.records, x["org"], project=x["project"], kind="verdict", code=x["id"]
         )["content"]
     )
+    submission = scoped(
+        c, s.records, x["org"], project=x["project"], kind="submission", code=x["id"]
+    )["content"]
+    if (
+        submission != dict(manifest_sha256=digest(x["config"]), actor=x["actor"])
+        or x["result"].get("manifest_sha256") != anchor["manifest_sha256"]
+    ):
+        return False
     return anchor["manifest_sha256"] == digest(x["config"]) and anchor[
         "result_sha256"
     ] == x["result"].get("result_sha256") == digest(
@@ -440,8 +484,35 @@ def getjob(c, org, project, key):
 
 
 @router.post("", status_code=202)
-def submit(org: str, project: str, r: Request, data: Run):
+def submit(
+    org: str,
+    project: str,
+    r: Request,
+    data: Run,
+    preview: bool = False,
+    expected_snapshot: str = Query("", pattern="^(?:[a-f0-9]{64})?$"),
+):
     with tx(r, org, "run", project) as c:
+        token = r.headers.get("Idempotency-Key")
+        if token is not None:
+            import re
+
+            check(
+                re.fullmatch(r"[A-Za-z0-9_-]{1,64}", token),
+                422,
+                "Invalid idempotency key",
+            )
+            request_id = digest([r.state.workspace_actor, token])
+            prior = one(
+                c, s.records, org, project=project, kind="request", code=request_id
+            )
+            if prior and not preview:
+                check(
+                    prior["content"]["plan"] == digest(data.model_dump()),
+                    409,
+                    "Key reused with different plan",
+                )
+                return dict(id=prior["content"]["job"])
         tenant = d.get(c, s.orgs, org)
         check(tenant["used"] < tenant["quota"], 429, "Submission quota exhausted")
         check(
@@ -485,6 +556,15 @@ def submit(org: str, project: str, r: Request, data: Run):
                 )
         cfg = manifest(snap, data, reference)
         check(len(json.dumps(cfg)) <= 1048576, 413)
+        check(
+            not expected_snapshot or expected_snapshot == cfg["snapshot_sha256"],
+            409,
+            "Definitions changed. Preview again.",
+        )
+        if preview:
+            return dict(
+                snapshot_sha256=cfg["snapshot_sha256"], scenarios=data.scenarios
+            )
         key = d.put(
             c,
             s.jobs,
@@ -508,12 +588,27 @@ def submit(org: str, project: str, r: Request, data: Run):
             dict(manifest_sha256=digest(cfg), actor=r.state.workspace_actor),
         )
         d.change(c, s.orgs, org, used=tenant["used"] + 1)
+        if token:
+            append(
+                c,
+                org,
+                project,
+                "request",
+                request_id,
+                dict(job=key, plan=digest(data.model_dump())),
+            )
         audit(c, org, "campaign.queued", key, r)
         return dict(id=key)
 
 
 @router.get("")
-def jobs(org: str, project: str, r: Request):
+def jobs(
+    org: str,
+    project: str,
+    r: Request,
+    offset: int = Query(0, ge=0, le=1000000),
+    limit: int = Query(100, ge=1, le=100),
+):
     with tx(r, org, "read", project) as c:
         t = s.jobs
         q = (
@@ -527,8 +622,9 @@ def jobs(org: str, project: str, r: Request):
             )
             .filter_by(org=org, project=project)
             .where(t.c.expires > d.now())
-            .order_by(t.c.created.desc())
-            .limit(100)
+            .order_by(t.c.created.desc(), t.c.id)
+            .offset(offset)
+            .limit(limit)
         )
         return list(map(dict, c.execute(q).mappings()))
 
@@ -549,12 +645,59 @@ def stop(org: str, project: str, key: str, r: Request):
         return dict(cancel=True)
 
 
+class Decision(Data):
+    decision: Literal["approve", "reject"]
+    comment: str = Field(min_length=1, max_length=1500)
+    result_sha256: str = Field(pattern="^[a-f0-9]{64}$")
+
+
+def review_for(c, org, project, key):
+    item = one(c, s.records, org, project=project, kind="decision", code=key)
+    return item["content"] if item else {"decision": "pending"}
+
+
+@router.post("/{key}/review")
+def decide(org: str, project: str, key: str, r: Request, data: Decision):
+    with tx(r, org, "audit", project) as c:
+        check(
+            not r.headers.get("authorization"),
+            403,
+            "Use an interactive reviewer session",
+        )
+        x = getjob(c, org, project, key)
+        check(
+            x["state"] == "completed"
+            and x["result"]["result_sha256"] == data.result_sha256,
+            409,
+            "Refresh the completed result",
+        )
+        check(
+            x["actor"] != r.state.workspace_actor,
+            403,
+            "An independent reviewer is required",
+        )
+        cfg = x["config"]
+        record = dict(
+            **data.model_dump(),
+            reviewed_by=r.state.workspace_actor,
+            created=d.now(),
+            baseline=cfg["plan"]["baseline"],
+            snapshot_sha256=cfg["snapshot_sha256"],
+            manifest_sha256=digest(cfg),
+            gate=x["result"]["gate"],
+            notice=NOTICE,
+        )
+        append(c, org, project, "decision", key, record)
+        audit(c, org, "campaign." + data.decision, key, r)
+        return record
+
+
 @router.get("/{key}")
 def fetch(org: str, project: str, key: str, r: Request, format: str = "json"):
     with tx(r, org, "read", project) as c:
         x = getjob(c, org, project, key)
         if format == "json":
-            return dict(x)
+            return dict(x, review=review_for(c, org, project, key), notice=NOTICE)
         if format == "manifest":
             return attachment(
                 json.dumps(
@@ -565,9 +708,28 @@ def fetch(org: str, project: str, key: str, r: Request, format: str = "json"):
             )
         check(x["state"] == "completed", 409)
         result = x["result"]
-        rows = result["comparison"]
+        review = review_for(c, org, project, key)
+        rows = [
+            dict(
+                row,
+                boundary=boundary(x["config"]["snapshot"]["scenarios"][row["scenario"]])
+                if row["scenario"] in x["config"]["specs"]
+                else "Missing scenario",
+                decision=review["decision"],
+                reviewed_by=review.get("reviewed_by"),
+                notice=NOTICE,
+            )
+            for row in result["comparison"]
+        ]
         if format == "junit":
             suite = ET.Element("testsuite", name="SpaceForge")
+            ET.SubElement(suite, "system-out").text = json.dumps(
+                dict(
+                    notice=NOTICE,
+                    review=review,
+                    boundaries=sorted({r["boundary"] for r in rows}),
+                )
+            )
             for name, verdict in [("Gate", result["gate"])] + [
                 (row["key"], row["status"]) for row in result["trace"]["rows"]
             ]:

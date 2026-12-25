@@ -54,3 +54,25 @@ Download the **Manifest** from **Runs / Reports** and run the printed command, i
 The input manifest binds the plan, baseline snapshot, reference metrics, seeds, detector, source, dependency versions and requirements-file hash where available. The requirements file is not a complete transitive lock. Optional revision and image values are operator-supplied. Preserve the build inventory and immutable image separately. Compare fixed-step packets and trajectory hashes for reproducibility. Wall time, CPU utilization, validation timestamps, ZIP metadata and real-time jitter can vary.
 
 A completed campaign produces one package on request. It contains campaign results with event summaries and timing captures where applicable, frozen matrix, hazards, matching job audit events, validation results from package generation, and SHA-256 checksums. Inspect `validation_runtime_matches` before associating the checks with the run. The package keeps the first 200 analysis events per scenario, Monte Carlo summaries and trajectory hashes. Use the standalone Analysis workflow for full telemetry. Follow the [verification procedure](security.md#evidence-integrity).
+
+## Record changes and model limits
+
+Decision support only. Not flight certification.
+
+Use **Preview import** or send `preview: true` in the import envelope. Counts show proposed creations and revisions. No rows are written during preview. Invalid or duplicate records fail the batch. Enable `revise` for existing keys. Fetch `?metadata=true` to inspect versions and digests, then send `expected_version` in the envelope for a single-record revision. Export without metadata for reimport. Numeric JSON fields require finite numbers. CSV numeric cells use JSON number syntax.
+
+Requirement units are descriptive. Keep thresholds and tolerances in native metric units. Record rationale, source, assumptions and priority with the criterion. Each requirement's scenario key determines its measured result. Scenario requirement lists are supplemental references. Describe expected evidence, assumptions and limitations in the scenario. Hazard owners and reviewers are descriptive fields, separate from authenticated gate review.
+
+### Bounded software profiles
+
+Select a runner and start with `{}`. These fixed studies supplement analysis, validation and SIL. The frozen scenario stores expanded configuration. The report includes the built-in model boundary and operator notes.
+
+| Runner | JSON settings | Measurements and success condition |
+|---|---|---|
+| ground | latitude_deg ±90, longitude_deg ±180, mask_deg 0–80 | pass_count and access_duration_s over 6,000 s of sampled LEO geometry. Requires a visible pass. Zero passes can be a valid result. RF closure is outside this check. |
+| estimation | sample_count 10–120, seed | position_error_m and covariance_psd. Final synthetic GNSS position error must decrease and covariance must remain positive semidefinite. |
+| thermal | internal_w 0–500, max_k 250–400 | max_temperature_k for the payload in a two-node, 600 s study. Both nodes must remain within configured limits. |
+| trajectory | target_mps 1–50 | delta_v_error_mps and fuel_used_kg. Requires convergence without reported violations in the 80 s finite-burn study. |
+| hil | cycles 2–60, seed, loss, duplicate, corrupt | watchdog_cycles and rejected_commands. Fault probabilities range from zero to one. Uses the software loopback verdict. No hardware or RTOS timing is measured. |
+
+A validation scenario with skipped checks keeps an otherwise passing gate in REVIEW. Check the skipped rows in validation.json before using evidence. Local gravity file references are disabled in workspace scenarios.

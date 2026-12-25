@@ -42,3 +42,11 @@ Each outline is a **template — legal review required**. No commitment arises f
 * **Data processing agreement (DPA)** — Define roles, purpose, duration, data subjects and categories. Specify written instructions, confidentiality, safeguards, subprocessors, cross-border transfers, incident notice, rights assistance, audit evidence, return and deletion exceptions.
 * **Master services agreement (MSA)** — Define permitted decision-support uses, service boundaries, customer model validation, IP and data rights, export responsibilities, payment terms, confidentiality, warranty exclusions, liability, termination, governing law and dispute handling.
 * **Service level agreement (SLA)** — Agree on the monitored service boundary, measurement window, uptime formula, exclusions, maintenance notice, support channels, severity definitions, response and recovery targets, escalation, reporting and remedies. Establish values from measured service history and recovery exercises.
+
+## Evidence and review boundary
+
+Decision support only. Not flight certification. External audit required.
+
+Schema 2 packages include creation time, job and project identifiers, frozen inputs, model boundaries, validation runtime comparison, capability counts, open gaps and review state. Inspect validation.json for individual failures and skipped checks. A runtime mismatch means the packaged checks describe a different analysis environment. A package created before review remains unchanged. Build again after sign-off for a separate reviewed ZIP.
+
+Downloads recheck the stored digest and archive against the current verification policy. A configured verification key requires an Ed25519 signature. When only the signing key is configured the server can check its own signatures. Independently establish the expected issuer key through a separate trusted channel. Unsigned checksums cannot authenticate an issuer. Preserve key history and independently retained package hashes before rotating verification keys.

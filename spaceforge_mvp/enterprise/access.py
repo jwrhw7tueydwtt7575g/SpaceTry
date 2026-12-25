@@ -1,7 +1,10 @@
-import csv, io, json, secrets
+import csv
+import io
+import json
+import secrets
 from contextlib import contextmanager
 from typing import Literal
-from fastapi import APIRouter, Request, Response
+from fastapi import Query, APIRouter, Request, Response
 from fastapi.responses import StreamingResponse
 from pydantic import Field
 from sqlalchemy import select
@@ -39,13 +42,13 @@ class Member(Id):
 
 
 class Policy(Data):
-    retention: int = Field(ge=1, le=3650)
-    quota: int = Field(ge=1, le=10000)
+    retention: int = Field(strict=True, ge=1, le=3650)
+    quota: int = Field(strict=True, ge=1, le=10000)
 
 
 class Key(Name):
     scopes: list[Scope] = Field(min_length=1, max_length=7)
-    hours: int = Field(ge=1, le=8760)
+    hours: int = Field(strict=True, ge=1, le=8760)
 
 
 class Team(Name):
@@ -416,7 +419,16 @@ def remove_key(org: str, key: str, r: Request):
 
 @router.get("/{org}/audit")
 def history(
-    org: str, r: Request, format: Literal["json", "csv"] = "json", search: str = ""
+    org: str,
+    r: Request,
+    format: Literal["json", "csv"] = "json",
+    search: str = Query("", max_length=256),
+    before: int = Query(0, ge=0, le=2**63 - 1),
+    limit: int | None = Query(None, ge=1, le=500),
+    action: str = Query("", max_length=128),
+    actor_id: str = Query("", max_length=128),
+    resource: str = Query("", max_length=128),
+    since: int = Query(0, ge=0, le=2**63 - 1),
 ):
     with tx(r, org, "audit") as c:
         tenant = d.get(c, s.orgs, org)
@@ -426,6 +438,9 @@ def history(
 
     def stream():
         # Snapshot the head once. Never hold the database lock while sending bytes.
+        from collections import deque
+
+        latest: deque[dict] = deque(maxlen=limit)
         cursor = count = 0
         previous = ""
         valid = True
@@ -449,8 +464,25 @@ def history(
                 valid = valid_event(event, count, previous) and valid
                 previous = event["hash"]
                 cursor = event["seq"]
+                if (
+                    before
+                    and event["seq"] >= before
+                    or event["created"] < since
+                    or any(
+                        value and value.casefold() not in event[key].casefold()
+                        for key, value in (
+                            ("action", action),
+                            ("actor", actor_id),
+                            ("resource", resource),
+                        )
+                    )
+                ):
+                    continue
                 if not needle or needle in json.dumps(event).casefold():
                     hits.append(event)
+            if limit:
+                latest.extend(hits)
+                continue
             if not hits:
                 continue
             if format == "csv":
@@ -458,6 +490,12 @@ def history(
             else:
                 yield separator + ",".join(json.dumps(row) for row in hits)
                 separator = ","
+        if latest:
+            yield (
+                csv_text(latest, columns, header=False)
+                if format == "csv"
+                else ",".join(json.dumps(row) for row in latest)
+            )
         if format == "json":
             intact = valid and count == end and previous == head
             yield '],"valid":' + json.dumps(intact) + "}"

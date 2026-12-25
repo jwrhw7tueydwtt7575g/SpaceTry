@@ -1,4 +1,5 @@
-import copy, time
+import copy
+import time
 import pytest
 from sqlalchemy.exc import IntegrityError
 from fastapi.testclient import TestClient
@@ -136,7 +137,8 @@ def test_factor(bench, monkeypatch):
 
 @pytest.mark.parametrize("protocol", ["oidc", "saml"])
 def test_sso(bench, monkeypatch, protocol):
-    import base64, json
+    import base64
+    import json
     from datetime import datetime, timedelta, timezone
 
     signxml = pytest.importorskip("signxml")
@@ -453,7 +455,8 @@ def test_sil_case(bench):
 
 @pytest.mark.parametrize("signed", [False, True])
 def test_package(bench, signed, monkeypatch, tmp_path):
-    import zipfile, io
+    import zipfile
+    import io
 
     app, client, a, org, path = bench
     if signed:
@@ -591,7 +594,8 @@ def test_rate(bench):
 
 def test_release_assets():
     from pathlib import Path
-    import subprocess, shutil
+    import subprocess
+    import shutil
 
     base = Path(__file__).resolve().parents[2]
     assert "SPACEFORGE_ENTERPRISE" in (base / ".env.example").read_text()
@@ -808,3 +812,213 @@ def test_paged_audit_export_verifies_unfiltered_chain(bench):
         d.change(c, s.orgs, org, head="corrupt")
     empty = ok(a.get(url, params={"search": "unmatched phrase"}))
     assert empty == {"events": [], "valid": False}
+
+
+def test_strict_import_preview_and_conflicts(bench):
+    _, _, a, _, path = bench
+    url = path + "/records/requirements"
+    row = dict(
+        key="A",
+        title="<img onerror=alert(1)>",
+        metric="fuel_kg",
+        threshold=1,
+        units="kg",
+        assumptions="nominal",
+    )
+    for invalid in [
+        dict(threshold=True),
+        dict(threshold="1"),
+        dict(unknown=2),
+        dict(units="x" * 41),
+    ]:
+        assert (
+            a.post(
+                url, json=dict(data=[row, dict(row, key="B", **invalid)])
+            ).status_code
+            == 422
+        )
+    for value in ("NaN", "Infinity", "-Infinity", "true"):
+        assert (
+            a.post(
+                url,
+                json=dict(
+                    format="csv",
+                    data="key,title,threshold,metric\nA,T," + value + ",fuel_kg",
+                ),
+            ).status_code
+            == 422
+        )
+    assert ok(a.post(url, json=dict(data=[row], preview=True)))["created"] == 1
+    assert ok(a.get(url)) == []
+    ok(a.post(url, json=dict(data=[row])))
+    assert "<img" not in a.get(url + "?format=html").text
+    patch = dict(data=[row], revise=True, expected_version=1)
+    assert ok(a.post(url, json=patch))["updated"] == 1
+    assert a.post(url, json=patch).status_code == 409
+    assert ok(a.get(url + "?metadata=true"))[0]["version"] == 2
+    assert a.get(url + "?limit=1001").status_code == 422
+    assert a.post(url, content=b'{"data":[').status_code == 422
+    assert a.post(url, content=b"x" * 70000).status_code == 413
+
+
+def test_profiles_and_campaign_validation(bench):
+    _, _, a, org, path = bench
+    kinds = dict(
+        apophis="range_difference_m",
+        ground="pass_count",
+        estimation="covariance_psd",
+        thermal="max_temperature_k",
+        trajectory="delta_v_error_mps",
+        hil="watchdog_cycles",
+    )
+    url = path + "/records/scenarios"
+    cases = [
+        dict(
+            key=k,
+            title=k,
+            kind=k,
+            assumptions="synthetic",
+            expected_evidence="metrics",
+            requirements=["R1"],
+        )
+        for k in kinds
+    ]
+    for case in cases:
+        assert (
+            a.post(url, json=dict(data=[dict(case, config={"unknown": 1})])).status_code
+            == 422
+        )
+    ok(a.post(url, json=dict(data=cases)))
+    plan = dict(name="bench", scenarios=list(kinds))
+    endpoint = path + "/campaigns"
+    for opts in [
+        dict(workers=True),
+        dict(timeout="5"),
+        dict(retries=-1),
+        dict(delay=604801),
+        dict(limits={"success": True}),
+        dict(scenarios=["hil", "hil"]),
+        dict(scenarios=["missing"]),
+    ]:
+        assert a.post(endpoint, json=dict(plan, **opts)).status_code == 422
+    for key in ("baseline", "compare"):
+        assert a.post(endpoint, json=dict(plan, **{key: "a" * 32})).status_code == 404
+    ok(a.post(endpoint + "?preview=true", json=plan))
+    assert not ok(a.get(endpoint))
+    job = finish(a, path, plan)
+    for k, m in kinds.items():
+        result = job["result"]["scenarios"][k]
+        assert m in result["metrics"] and "synthetic" in result["boundary"]
+    assert job["result"]["gate"] == "FAIL"
+    headers = {"Idempotency-Key": "single"}
+    first = ok(a.post(endpoint, json=dict(plan, delay=200), headers=headers))
+    assert first == ok(a.post(endpoint, json=dict(plan, delay=200), headers=headers))
+    assert a.post(endpoint, json=plan, headers=headers).status_code == 409
+
+
+@pytest.mark.parametrize("decision", ["approve", "reject"])
+def test_review_binding(bench, decision):
+    import io
+    import json
+    import zipfile
+
+    _, client, a, org, path = bench
+    baseline = definitions(a, path)
+    job = finish(a, path, dict(name="review", baseline=baseline, scenarios=["LEO"]))
+    url = path + "/campaigns/" + job["id"]
+    pending = ok(a.post(path + "/evidence", json=dict(job=job["id"])))
+    body = dict(
+        decision=decision,
+        result_sha256=job["result"]["result_sha256"],
+        comment="<script>unsafe</script>",
+    )
+    assert a.post(url + "/review", json=body).status_code == 403
+    b = client("inspector")
+    assert b.post(url + "/review", json=body).status_code == 404
+    join(a, b, org, "inspector", "auditor")
+    assert (
+        b.post(url + "/review", json=dict(body, result_sha256="0" * 64)).status_code
+        == 409
+    )
+    review = ok(b.post(url + "/review", json=body))
+    assert review["baseline"] == baseline and review["reviewed_by"] == "inspector"
+    assert b.post(url + "/review", json=body).status_code == 409
+    assert (
+        ok(a.get(url))["review"]
+        == ok(b.get(path + "/matrix"))["rows"][0]["review"]
+        == review
+    )
+    assert "campaign." + decision in a.get(org + "/audit").text
+    package = ok(a.post(path + "/evidence", json=dict(job=job["id"])))
+    assert pending["id"] != package["id"]
+    assert (
+        package["id"] == ok(a.post(path + "/evidence", json=dict(job=job["id"])))["id"]
+    )
+    with zipfile.ZipFile(
+        io.BytesIO(a.get(path + "/evidence/" + package["id"]).content)
+    ) as archive:
+        manifest = json.loads(archive.read("manifest.json"))
+        assert manifest["review"] == review
+        assert (
+            manifest["validation_counts"]
+            == json.loads(archive.read("validation.json"))["counts"]
+        )
+
+
+def test_scoped_previews_paging_and_storage(bench, tmp_path):
+    from concurrent.futures import ThreadPoolExecutor
+    from spaceforge_mvp.enterprise.evidence import location
+
+    app, client, a, org, path = bench
+    baseline = definitions(a, path)
+    plan = dict(name="preview", scenarios=["LEO"])
+    endpoint = path + "/campaigns"
+    preview = ok(a.post(endpoint + "?preview=true", json=plan))
+    scenario = ok(a.get(path + "/records/scenarios"))[0]
+    patch = dict(
+        data=[dict(scenario, description="changed")], revise=True, expected_version=1
+    )
+    with ThreadPoolExecutor(2) as pool:
+        results = list(
+            pool.map(
+                lambda _: a.post(path + "/records/scenarios", json=patch).status_code,
+                range(2),
+            )
+        )
+    assert sorted(results) == [200, 409]
+    assert (
+        a.post(
+            endpoint + "?expected_snapshot=" + preview["snapshot_sha256"], json=plan
+        ).status_code
+        == 409
+    )
+    other = (
+        org + "/projects/" + ok(a.post(org + "/projects", json={"name": "Other"}))["id"]
+    )
+    assert (
+        a.post(other + "/campaigns", json=dict(plan, baseline=baseline)).status_code
+        == 404
+    )
+    job = finish(a, path, plan)
+    assert a.get(other + "/campaigns/" + job["id"]).status_code == 404
+    assert a.post(other + "/evidence", json=dict(job=job["id"])).status_code == 404
+    package = ok(a.post(path + "/evidence", json=dict(job=job["id"])))
+    assert a.get(other + "/evidence/" + package["id"]).status_code == 404
+    _, file = location(package)
+    original = file.rename(tmp_path / "stored")
+    file.symlink_to(original)
+    assert a.get(path + "/evidence/" + package["id"]).status_code == 409
+    audit = ok(a.get(org + "/audit?limit=2&action=campaign"))
+    assert audit["valid"] and len(audit["events"]) == 2
+    assert all("campaign" in r["action"] for r in audit["events"])
+    assert not ok(a.get(path + "/records/scenarios?offset=1"))
+    assert not ok(a.get(endpoint + "?offset=1"))
+    for val in ("NaN", "Infinity", "true"):
+        assert (
+            a.post(
+                endpoint,
+                content='{"name":"a","scenarios":["LEO"],"timeout":' + val + "}",
+                headers={"Content-Type": "application/json"},
+            ).status_code
+            == 422
+        )
