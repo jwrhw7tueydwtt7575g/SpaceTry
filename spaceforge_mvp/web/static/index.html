@@ -385,14 +385,25 @@
   <nav id="aNav" aria-label="Analysis workspace">
     <button class="quiet" data-pane="aSetup" aria-pressed="true">Setup</button>
     <button class="quiet" data-pane="aResults" disabled>Results</button>
+    <button class="quiet" data-pane="aResearch">Engineering tools</button>
     <button class="quiet" data-pane="aChecks">Physics verification</button>
   </nav>
   <div class="acontent">
     <p id="aStatus" role="status"></p>
     <progress id="aProgress" max="100" value="0" hidden aria-label="Analysis progress"></progress>
     <button id="aCancel" class="danger" hidden>Cancel run</button>
+    <form id="aResearch" hidden>
+      <h3>Engineering tools</h3>
+      <p>Decision support only. Not flight certification.</p>
+      <label>Calculation<select id="researchTool"></select></label>
+      <p id="researchBoundary"></p>
+      <div class="agrid" id="researchInputs"></div>
+      <button id="researchRun" disabled>Calculate</button>
+      <p id="researchStatus" role="status"></p>
+      <pre id="researchOutput"></pre>
+    </form>
     <form id="aSetup">
-      <div class="aintro"><strong>High-fidelity mode</strong><p>Propagate position and attitude in 3D. Check resource limits and repeat the flight with uncertain inputs. This separate simulation leaves your training run unchanged.</p></div>
+      <div class="aintro"><strong>3D engineering study</strong><p>Propagate position and attitude in 3D. Check resource limits and repeat the flight with uncertain inputs. This separate simulation leaves your training run unchanged.</p></div>
       <p id="aOrigin"></p>
       <div class="agrid">
         <label>Mission<select name="mission">
@@ -408,19 +419,21 @@
       <details open><summary>Forces and integration</summary>
         <div class="agrid">
           <label>Gravity<select name="degree"><option value="0">Point mass</option><option value="2">J2</option><option value="6">J2–J6</option></select></label>
-          <label>Solver<select name="solver"><option value="adaptive">Adaptive DP5(4)</option><option value="rk4">Fixed RK4</option></select></label>
+          <label>Force profile<select name="version"><option value="1">1 · Legacy cylinder</option><option value="2">2 · Earth penumbra + IGRF-14 (before 2030)</option></select></label>
+          <label>Solver<select name="solver"><option value="adaptive">Adaptive DP5(4)</option><option value="rk4">Fixed RK4</option><option value="dop853">DOP853 · requires SciPy</option></select></label>
           <label>Relative tolerance<input name="tolerance" type="number" value="1e-8" min="1e-11" max=".001" step="any" required></label>
         </div>
         <div class="atoggles"><label><input type="checkbox" name="drag">Drag</label><label><input type="checkbox" name="srp">Solar pressure</label><label><input type="checkbox" name="third_body">Third bodies</label><label><input type="checkbox" name="adcs">Attitude control</label><label><input type="checkbox" name="gravity_gradient">Gravity gradient</label></div>
         <p>Earth drag stops above 100 km. Power assumes Sun-tracking arrays. Hardware values and control laws are engineering assumptions.</p>
       </details>
       <details id="aTrials"><summary>Monte Carlo and faults</summary>
-        <p>Trials vary initial speed and dry mass using seeded, clipped normal draws. Zero trials runs only the nominal flight and any selected sensitivity pairs.</p>
+        <p>Trials vary initial speed and dry mass with a fixed seed. Spread means σ for clipped normal draws and half-range for uniform designs. Zero trials runs only the nominal flight and any selected sensitivity pairs.</p>
         <div class="agrid">
+          <label>Sampling<select name="distribution"><option value="normal">Clipped normal</option><option value="uniform">Uniform</option><option value="lhs">Latin hypercube · uniform</option></select></label>
           <label>Trials<input type="number" name="samples" min="0" max="128" value="0" required></label>
           <label>Seed<input type="number" name="seed" min="0" max="4294967295" value="7" required></label>
-          <label>Speed σ (m/s)<input type="number" name="speed_mps" min="0" max="500" value="0" step="any" required></label>
-          <label>Dry mass σ (%)<input type="number" name="dry" min="0" max="30" value="0" step="any" required></label>
+          <label>Speed spread (m/s)<input type="number" name="speed_mps" min="0" max="500" value="0" step="any" required></label>
+          <label>Dry mass spread (%)<input type="number" name="dry" min="0" max="30" value="0" step="any" required></label>
           <label>IMU fault (%)<input type="number" name="sensor_fault" min="0" max="100" value="0" step="any" required></label>
           <label>Actuator fault (%)<input type="number" name="actuator_fault" min="0" max="100" value="0" step="any" required></label>
         </div>
@@ -435,7 +448,7 @@
         <label>Vehicle JSON overrides<textarea name="vehicle" rows="3" maxlength="8192">{}</textarea></label>
         <p>Use SI properties such as dry, fuel, thrust, isp, cd and drag_area. The preset supplies omitted values.</p>
       </details>
-      <div class="arow"><button class="primary" id="aRun">Run high-fidelity analysis</button><small>Analysis evidence only. Not flight certification.</small></div>
+      <div class="arow"><button class="primary" id="aRun">Run 3D analysis</button><small>Decision support only. Not flight certification.</small></div>
     </form>
     <section id="aResults" hidden>
       <div class="arow"><h3 id="aOutcome"></h3><button class="quiet" id="aTrack" aria-pressed="false">Ground track</button></div>
@@ -446,6 +459,8 @@
       <details><summary>Event timeline</summary><div id="aEvents"></div></details>
       <details><summary>Assumptions and reproducibility</summary><div id="aEvidence"></div><button id="aCopy" class="secondary">Copy command</button></details>
       <h3>Download evidence</h3><div class="arow" id="aFiles"></div>
+      <button id="aScenario" class="secondary" type="button">Export workspace scenario</button>
+      <p>Import the JSON in Verification → Requirements → Import scenarios. Review the model limits and set acceptance criteria before rerunning.</p>
     </section>
     <section id="aChecks" hidden>
       <h3 id="aTotals">Running reference checks…</h3>

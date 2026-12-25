@@ -36,3 +36,5 @@
 @media(max-width:700px){.agrid {grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.acontent {padding:0 14px 18px}#aNav {padding:6px 10px}#aNav button {font-size:13px;padding:7px}.top-inner nav {gap:1px}.top-inner nav button {padding-inline:6px}}
 @media(max-width:535px){.top-inner .brand {font-size:0;gap:0}.top-inner nav button {font-size:12px;padding-inline:5px}.top-inner nav i {display:none}}
 @media(max-width:365px){#aNav button {padding:3px;font-size:12px}.top-inner nav button {padding-inline:3px;font-size:11px}.agrid {grid-template-columns:1fr}}
+#researchInputs .researchVector { grid-column:1/-1; }
+#researchInputs input { min-height:44px; padding:10px; font:14px var(--mono); border:1px solid var(--line); border-radius:8px; color:inherit; background:#0a101b; }

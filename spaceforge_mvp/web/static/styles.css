@@ -791,3 +791,25 @@ dialog h2 {font-size:24px}
 .account-access [role=alert] {color:#ffad95}
 .account-access [role=status]:empty,.account-access [role=alert]:empty {display:none}
 .account-access code {font-size:13px;overflow-wrap:anywhere;user-select:all}
+.study-actions,.study-actions label {display:flex;align-items:center;flex-wrap:wrap;gap:12px;min-height:44px}
+.study-actions {margin:14px 0 6px}
+.study-actions label {color:var(--muted);font-size:14px}
+#studyContent {display:grid;grid-template-columns:minmax(0,1fr);gap:14px;margin-top:18px;overflow-wrap:anywhere}
+#studyContent svg,#studyContent input {width:100%;display:block}
+#studyContent svg {background:var(--inset);border-radius:12px}
+#studyContent output {font:14px/1.6 var(--mono);color:var(--ice)}
+#studyContent input,#studyContent summary,.study-actions button {min-height:44px}
+#studyContent details p {margin-top:10px}
+.flyby-metrics {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(184px,100%),1fr));gap:10px}
+.flyby-metrics div {background:var(--layer);padding:14px;border-radius:10px}
+.flyby-metrics dd {font:600 16px/1.6 var(--mono);color:var(--mint)}
+
+.pilot-comparison {margin-top:22px;display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(220px,100%),1fr))}
+.pilot-comparison>h3,.pilot-comparison>p {grid-column:1/-1}
+.pilot-case {background:var(--inset);padding:15px;border-radius:10px;border:1px solid var(--line)}
+.pilot-case p {margin-top:6px}
+
+#researchOutput { white-space:pre-wrap; overflow-wrap:anywhere; max-width:100%; }
+#researchInputs :is(input,select), #researchTool { min-width:0; width:100%; }
+#researchInputs label { min-width:0; }
+#aNav { flex-wrap:wrap; }

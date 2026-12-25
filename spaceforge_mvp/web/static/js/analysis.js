@@ -13,8 +13,68 @@
     }
     dialog.scrollTop=0;
     if(id==='aResults')draw();
+    if(id==='aResearch')loadTools();
   }
   for(const tab of tabs)tab.onclick=()=>pane(tab.dataset.pane);
+  const tool=$('researchTool'), inputs=$('researchInputs'), output=$('researchOutput');
+  const runTool=$('researchRun'), toolStatus=$('researchStatus');
+  let catalog, pending=false, revision=0;
+  function resetTool(){
+    revision++;
+    output.textContent='';
+    toolStatus.textContent='Edit the example values, then calculate.';
+  }
+  function selectTool(){
+    resetTool();
+    const entry=catalog[tool.value];
+    $('researchBoundary').textContent=entry.boundary;
+    inputs.replaceChildren();
+    for(const [name,value] of Object.entries(entry.example)){
+      const labels={r_rel_m:'Relative position (m)',v_rel_mps:'Relative velocity (m/s)',cov_combined_m2:'Combined covariance (m²)',hbr_m:'Hard-body radius (m)',r_ecef_m:'Earth-fixed position (m)',n:'Draws',cov:'Covariance',xp_arcsec:'Polar x (arcsec)',yp_arcsec:'Polar y (arcsec)',dut1_s:'UT1 minus UTC (s)',dof_per_sample:'Degrees of freedom',epoch:'Epoch (UTC)',alpha:'Significance level'};
+      const label=el('label','',labels[name]||name[0].toUpperCase()+name.slice(1).replaceAll('_',' '));
+      const field=document.createElement(name==='model'?'select':'input');
+      if(name==='model'){
+        field.add(new Option('Legacy · no nutation','legacy'));
+        field.add(new Option('IAU 2006/2000A · requires ERFA','iau2006'));
+      }else if(typeof value==='number'){
+        field.type='number';field.step='any';
+      }
+      if(Array.isArray(value))label.className='researchVector';
+      field.required=true;field.name=name;
+      field.value=typeof value==='string'?value:JSON.stringify(value);
+      label.append(field);inputs.append(label);
+    }
+  }
+  async function loadTools(){
+    if(catalog||pending)return;
+    pending=true;toolStatus.textContent='Loading engineering tools…';
+    try{
+      catalog=await api(root+'research');
+      for(const [key,entry] of Object.entries(catalog))tool.add(new Option(entry.title,key));
+      selectTool();runTool.disabled=false;
+    }catch(err){toolStatus.textContent=err.message;}
+    finally{pending=false;}
+  }
+  tool.onchange=selectTool;
+  inputs.oninput=resetTool;
+  $('aResearch').onsubmit=async e=>{
+    e.preventDefault();
+    if(runTool.disabled)return;
+    const stamp=revision, data={};
+    runTool.disabled=true;output.textContent='';toolStatus.textContent='Calculating…';
+    try{
+      for(const field of inputs.querySelectorAll('input,select')){
+        const value=catalog[tool.value].example[field.name];
+        data[field.name]=typeof value==='string'?field.value:JSON.parse(field.value);
+      }
+      const response=await api(root+'research/'+tool.value,data);
+      if(stamp!==revision)return;
+      output.textContent=JSON.stringify(response.result,null,2);
+      toolStatus.textContent='Calculation complete. '+response.notice;
+    }catch(err){
+      if(stamp===revision)toolStatus.textContent=err instanceof SyntaxError?'Use JSON arrays for vectors and matrices.':err.message;
+    }finally{runTool.disabled=false;}
+  };
   $('aClose').onclick=()=>dialog.close();
   const fmt=n=>Number(n.toPrecision(6)).toString();
   function checks(data){
@@ -69,7 +129,7 @@
     api(root+'validation').then(checks).catch(err=>$('aTotals').textContent=err.message);
     if(busy)return;
     const view=document.body.dataset.view;
-    const spec=view==='params'?SF.review.collect():SF.player.session?.spec;
+    const spec=view==='params'?SF.review.collect():SF.player.session?.spec||SF.player.scene?.spec;
     if(view==='prompt'||!spec||!spec.goal_type)return;
     $('aRun').disabled=true;
     try{
@@ -83,7 +143,7 @@
       fields.altitude_km.value=s.goal_type==='landing'?1:scene.goal.target_altitude_m/1000||400;
       fields.duration.value=s.time_limit_s||300;fields.seed.value=s.seed;
       fields.srp.checked=!!s.solar_pressure;
-      $('aOrigin').textContent='From Studio · goal, body, seed, duration and solar pressure copied. Descent starts at 1 km. Other flights use the target altitude. Choose a generic vehicle separately. Game hazards and upgrades are excluded.';
+      $('aOrigin').textContent='From Studio · goal, body, seed, duration and sunlight pressure copied. Descent starts at 1 km. Review the generic vehicle and force settings. Fuel, payload, pilot, upgrades and obstacle fields are excluded. Source SHA-256 · '+source;
       controls();pane('aSetup');
     }catch(err){status(err.message);}finally{$('aRun').disabled=false;}
   };
@@ -91,7 +151,7 @@
     const c={studio_hash:source,dispersions:{}};
     for(const f of form.elements){
       if(!f.name||f.disabled)continue;
-      const n=f.name,v=f.type==='checkbox'?f.checked:f.type==='number'||n==='degree'?Number(f.value):f.value;
+      const n=f.name,v=f.type==='checkbox'?f.checked:f.type==='number'||n==='degree'||n==='version'?Number(f.value):f.value;
       if(['dry','speed_mps'].includes(n)){if(v)c.dispersions[n]=n==='dry'?v/100:v;}
       else if(n==='vehicle')c.vehicle=JSON.parse(v);
       else c[n]=n.endsWith('_fault')?v/100:v;
@@ -135,7 +195,7 @@
     const dist=$('aDistribution');dist.replaceChildren();
     if(mc){
       const pct=n=>number(n*100,1)+'%',env=mc.altitude_envelope;
-      dist.append(el('h3','','Monte Carlo · '+mc.succeeded+' / '+mc.n+' within limits'),el('p','',pct(mc.probability)+' · 95% Wilson interval '+mc.wilson95.map(pct).join(' – ')),
+      dist.append(el('h3','','Monte Carlo · '+mc.succeeded+' / '+mc.n+' within limits'),el('p','',pct(mc.probability)+(mc.wilson95?' · 95% Wilson interval '+mc.wilson95.map(pct).join(' – '):' · Stratified sample, no binomial interval')),
         el('p','','Altitude P05 / median / P95 at '+number(env.time_s.at(-1),2)+' s · '+[env.p05,env.p50,env.p95].map(x=>number(x.at(-1)/1000,3)).join(' / ')+' km'));
       for(const [k,v] of Object.entries(mc.failure_modes))dist.append(el('p','',k+' · '+v+' trials'));
     }
@@ -148,6 +208,18 @@
     if(d.pdf)links.PDF='report?format=pdf';
     $('aFiles').replaceChildren(...Object.entries(links).map(([k,v])=>{const link=el('a','',k);link.href=url+'/'+v;link.download='';return link;}));
   }
+  $('aScenario').onclick=()=>{
+    if(!report)return;
+    const record={kind:'analysis',key:'analysis-'+report.spec_sha256.slice(0,16),
+      title:report.config.body+' · '+report.config.mission,config:report.config,
+      description:'Source analysis SHA-256 '+report.spec_sha256,
+      assumptions:report.assumptions.join(' '),
+      limitations:'Decision support only. Not flight certification. Independent campaign rerun required.',
+      expected_evidence:'Campaign metrics and manifest with model identity'};
+    const url=URL.createObjectURL(new Blob([JSON.stringify([record],null,2)],{type:'application/json'}));
+    const link=el('a');link.href=url;link.download=record.key+'.json';link.click();
+    setTimeout(()=>URL.revokeObjectURL(url),1000);
+  };
   function draw(){
     const canvas=$('aOrbit'),w=canvas.clientWidth,h=canvas.clientHeight;
     if(!report||!w)return;
