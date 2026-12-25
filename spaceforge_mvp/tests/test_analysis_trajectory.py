@@ -302,6 +302,153 @@ def test_full_force_fixture_assembly_tool(tmp_path, monkeypatch):
     ).returncode != 0
 
 
+def test_full_force_multi_case_and_sample_epochs(tmp_path):
+    import hashlib
+    import json
+    import subprocess
+    import sys
+
+    from spaceforge_mvp.analysis.config import Config
+    from spaceforge_mvp.analysis.missions import simulate
+    from spaceforge_mvp.analysis.validation.full_force import (
+        _SampledEphemeris,
+        _propagate_sample_states,
+        assemble_multi_fixture,
+        plan,
+        verify_fixture,
+    )
+
+    def build_pair(name, alt_km, duration):
+        cfg = Config(
+            mission="orbit",
+            duration=duration,
+            altitude_km=alt_km,
+            degree=2,
+            srp=True,
+            third_body=True,
+            tolerance=1e-10,
+            epoch="2025-01-01T00:00:00Z",
+        )
+        planned = plan(cfg)
+        provider = _SampledEphemeris(cfg.epoch, planned["ephemeris_knots"])
+        epochs = [duration / 2.0, duration]
+        sampled = _propagate_sample_states(cfg, provider, epochs)
+        last = simulate(cfg, provider=provider)["history"][-1]
+        result = dict(
+            name=name,
+            tool="TestReferenceTool",
+            tool_version="1.0",
+            source="synthetic multi-case test only",
+            command="pytest test_full_force_multi_case_and_sample_epochs",
+            generated_at="2026-12-25T00:00:00Z",
+            gravity="zonal degree 2",
+            ephemeris="fixture knots",
+            integrator="test",
+            final_state=last["r"] + last["v"],
+            sample_states=[
+                dict(t_s=t_s, state=st.tolist()) for t_s, st in zip(epochs, sampled)
+            ],
+            tolerance=dict(position_m=5.0, velocity_mps=0.005),
+        )
+        return planned, result
+
+    p1, r1 = build_pair("leo_case", 400.0, 60.0)
+    p2, r2 = build_pair("meo_case", 20000.0, 120.0)
+    fixture = assemble_multi_fixture([(p1, r1), (p2, r2)])
+    raw = json.dumps(fixture, indent=2, sort_keys=True).encode()
+    rows = verify_fixture(raw, hashlib.sha256(raw).hexdigest())
+    assert any("max epoch position" in r["name"] for r in rows)
+    assert all(r["status"] == "PASS" for r in rows)
+
+    # Mid-arc corruption must fail even when final_state matches exactly.
+    bad_mid = json.loads(json.dumps(fixture))
+    bad_mid["cases"][0]["sample_states"][0]["state"][0] += 50.0
+    bad_raw = json.dumps(bad_mid, sort_keys=True).encode()
+    bad_rows = verify_fixture(bad_raw, hashlib.sha256(bad_raw).hexdigest())
+    assert any(r["status"] == "FAIL" and "max epoch position" in r["name"] for r in bad_rows)
+
+    # Invalid sample_states and duplicate names rejected.
+    with pytest.raises(ValueError):
+        assemble_multi_fixture([(p1, r1), (p1, r1)])
+    with pytest.raises(ValueError):
+        assemble_multi_fixture(
+            [(p1, {**r1, "sample_states": [{"t_s": 0.0, "state": r1["final_state"]}]})]
+        )
+    with pytest.raises(ValueError):
+        assemble_multi_fixture(
+            [
+                (
+                    p1,
+                    {
+                        **r1,
+                        "sample_states": [
+                            {"t_s": 40.0, "state": r1["final_state"]},
+                            {"t_s": 20.0, "state": r1["final_state"]},
+                        ],
+                    },
+                )
+            ]
+        )
+    with pytest.raises(ValueError):
+        assemble_multi_fixture([(p1, r1), (p2, {**r2, "tool": "OtherTool"})])
+
+    # CLI --multi assembly works cleanly
+    p1f, r1f = tmp_path / "p1.json", tmp_path / "r1.json"
+    p2f, r2f = tmp_path / "p2.json", tmp_path / "r2.json"
+    manifest = tmp_path / "manifest.json"
+    out_file = tmp_path / "multi.json"
+    for path, obj in (
+        (p1f, p1),
+        (r1f, r1),
+        (p2f, p2),
+        (r2f, r2),
+        (
+            manifest,
+            [
+                {"plan": "p1.json", "result": "r1.json"},
+                {"plan": "p2.json", "result": "r2.json"},
+            ],
+        ),
+    ):
+        path.write_text(json.dumps(obj))
+    completed = subprocess.run(
+        [
+            sys.executable,
+            "examples/assemble_full_force_fixture.py",
+            "--multi",
+            str(manifest),
+            "--out",
+            str(out_file),
+        ],
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+    summary = json.loads(completed.stdout)
+    assert summary["sha256"] == hashlib.sha256(out_file.read_bytes()).hexdigest()
+
+    # External operator templates must fail explicitly without silent fallback
+    for script in (
+        "examples/external_vv/run_orekit_plan.py",
+        "examples/external_vv/run_basilisk_plan.py",
+    ):
+        proc = subprocess.run(
+            [
+                sys.executable,
+                script,
+                str(p1f),
+                "--name",
+                "leo_case",
+                "--out",
+                str(tmp_path / "unused.json"),
+            ],
+            capture_output=True,
+            text=True,
+        )
+        assert proc.returncode != 0
+        assert not (tmp_path / "unused.json").exists()
+
+
 def test_hil_api(tmp_path, monkeypatch):
     monkeypatch.setenv("ANALYSIS_DIR", str(tmp_path / "analysis"))
     api = TestClient(

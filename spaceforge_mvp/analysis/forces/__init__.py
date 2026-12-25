@@ -198,8 +198,33 @@ def shadow(r, s, radius):
     return max(r @ u, np.linalg.norm(r - u * (r @ u)) - radius)
 
 
-def radiation(r, s, radius, area_mass):
+def solar_discs(r, s, radius):
+    """Apparent angular radii of Sun and body, and separation of their centers."""
+    to_sun = s - r
+    a = np.arcsin(min(1., BODIES_3D["sun"].radius / np.linalg.norm(to_sun)))
+    b = np.arcsin(min(1., radius / np.linalg.norm(r)))
+    d = np.arccos(np.clip(-unit(r) @ unit(to_sun), -1., 1.))
+    return a, b, d
+
+
+def illumination(r, s, radius):
+    """Visible fraction for uniform circular apparent discs, no limb darkening."""
+    a,b,d = solar_discs(r,s,radius)
+    if d >= a+b:
+        return 1.
+    if d <= abs(a-b):
+        return max(0., 1.-(b/a)**2)
+    x = (d*d+a*a-b*b)/(2*d)
+    area = (a*a*np.arccos(np.clip(x/a,-1,1)) +
+            b*b*np.arccos(np.clip((d-x)/b,-1,1)) - d*sqrt(max(0., a*a-x*x)))
+    return float(np.clip(1.-area/(np.pi*a*a),0.,1.))
+
+
+def radiation(r, s, radius, area_mass, conical=False):
     delta = r - s
+    if conical:
+        return Contribution(illumination(r,s,radius) * FLUX/C * area_mass * AU**2 *
+                            delta/np.linalg.norm(delta)**3, "assumption")
     return Contribution(
         np.zeros(3)
         if shadow(r, s, radius) < 0
@@ -233,6 +258,8 @@ def perturbations(
     provider=None,
     coeff=None,
     atmosphere=None,
+    conical=False,
+    density_fn=None,
 ):
     b = BODIES_3D[key]
     ep = provider or Analytic()
@@ -241,14 +268,14 @@ def perturbations(
         models.append(
             lambda t, r, v, m: drag(
                 air(r, v, b),
-                density(key, np.linalg.norm(r) - b.radius, atmosphere) * scale,
+                (density_fn(t,r) if density_fn else density(key, np.linalg.norm(r) - b.radius, atmosphere)) * scale,
                 drag_area / m,
             )
         )
     if srp_area:
         models.append(
             lambda t, r, v, m: radiation(
-                r, ep.position("sun", key, days + t / 86400), b.radius, srp_area / m
+                r, ep.position("sun", key, days + t / 86400), b.radius, srp_area / m, conical
             )
         )
     if third_bodies:

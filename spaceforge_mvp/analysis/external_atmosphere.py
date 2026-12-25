@@ -263,3 +263,26 @@ class NRLMSISE00Adapter:
             validated_by_spaceforge=False,
             notice=NOTICE,
         )
+
+
+class DynamicNRLMSISE00:
+    """UTC and WGS-84 position at each evaluation. Optional weather callback."""
+
+    def __init__(self, adapter: NRLMSISE00Adapter):
+        self.adapter = adapter
+
+    def density_at(self, body, r_ecef_m, epoch_utc, weather=None):
+        from .atmosphere import SpaceWeather
+        from .earth_orientation import ecef_to_geodetic
+
+        if body != "earth":
+            raise ValueError("NRLMSISE-00 requires Earth")
+        lat, lon, height = ecef_to_geodetic(r_ecef_m)
+        a = self.adapter
+        if weather is None:
+            return a.density_at(epoch_utc, height, lat, lon)
+        if not isinstance(weather, SpaceWeather):
+            raise ValueError("Expected SpaceWeather")
+        height = _num(height, "height_m", ALTITUDE_MIN_M, ALTITUDE_MAX_M)
+        return a._checked_density(a._evaluator(utc(epoch_utc), height, lat, lon,
+                                               weather.f107a, weather.f107, weather.ap))

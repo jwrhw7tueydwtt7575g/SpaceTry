@@ -1,0 +1,2123 @@
+{
+  "notice": "Decision support only. Not flight certification.",
+  "kernels": {
+    "de440s.bsp": "c1c7feeab882263fc493a9d5a5b2ddd71b54826cdf65d8d17a76126b260a49f2",
+    "naif0012.tls": "678e32bdb5a744117a467cd9601cd6b373f0e9bc9bbde1371d5eee39600a039b"
+  },
+  "frame": "J2000",
+  "aberration": "NONE",
+  "rows": [
+    {
+      "epoch": "2020-01-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 982.4472638011703,
+      "analytic_error_m": 700652158.7339469
+    },
+    {
+      "epoch": "2020-01-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 2696.9468839300634,
+      "analytic_error_m": 5528989.391864153
+    },
+    {
+      "epoch": "2020-02-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 976.6791258343063,
+      "analytic_error_m": 697890742.6400383
+    },
+    {
+      "epoch": "2020-02-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 3158.1923354936703,
+      "analytic_error_m": 6170059.849867517
+    },
+    {
+      "epoch": "2020-03-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 976.3725455325434,
+      "analytic_error_m": 701649430.4523052
+    },
+    {
+      "epoch": "2020-03-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 3894.019441346537,
+      "analytic_error_m": 7924531.288800284
+    },
+    {
+      "epoch": "2020-04-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 980.4143852371201,
+      "analytic_error_m": 710548993.3460912
+    },
+    {
+      "epoch": "2020-04-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 7031.0573895485495,
+      "analytic_error_m": 13724105.014913462
+    },
+    {
+      "epoch": "2020-05-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 986.6329984292465,
+      "analytic_error_m": 721007468.0881315
+    },
+    {
+      "epoch": "2020-05-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 1.3021839187554957e-11,
+      "reader_error_m": 2.9802322387695312e-08,
+      "analytic_angle_arcsec": 7955.404742891314,
+      "analytic_error_m": 15136381.582224466
+    },
+    {
+      "epoch": "2020-06-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 995.0571100495159,
+      "analytic_error_m": 731825242.3037695
+    },
+    {
+      "epoch": "2020-06-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 7632.313376380274,
+      "analytic_error_m": 13809535.991393594
+    },
+    {
+      "epoch": "2020-07-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1003.6889660564779,
+      "analytic_error_m": 740083685.0500141
+    },
+    {
+      "epoch": "2020-07-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 1.3531369217021192e-11,
+      "reader_error_m": 3.332000937312528e-08,
+      "analytic_angle_arcsec": 5276.956683891797,
+      "analytic_error_m": 9882170.61024908
+    },
+    {
+      "epoch": "2020-08-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1011.4849824546106,
+      "analytic_error_m": 744583799.0191909
+    },
+    {
+      "epoch": "2020-08-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 3.1843957244246834e-12,
+      "reader_error_m": 7.450580596923828e-09,
+      "analytic_angle_arcsec": 5045.034189265086,
+      "analytic_error_m": 9575020.712054398
+    },
+    {
+      "epoch": "2020-09-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1016.9026430564239,
+      "analytic_error_m": 744328770.5440015
+    },
+    {
+      "epoch": "2020-09-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 2.3576836380851735e-11,
+      "reader_error_m": 5.960464477539063e-08,
+      "analytic_angle_arcsec": 4529.601456227801,
+      "analytic_error_m": 8785929.377954556
+    },
+    {
+      "epoch": "2020-10-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1021.319766922697,
+      "analytic_error_m": 741609678.42199
+    },
+    {
+      "epoch": "2020-10-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 9.149629611401646e-12,
+      "reader_error_m": 1.666000468656264e-08,
+      "analytic_angle_arcsec": 2399.319824961732,
+      "analytic_error_m": 4819288.5685814265
+    },
+    {
+      "epoch": "2020-11-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1029.4006822545227,
+      "analytic_error_m": 741008070.8407516
+    },
+    {
+      "epoch": "2020-11-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 7.081615392531201e-12,
+      "reader_error_m": 1.4901161193847656e-08,
+      "analytic_angle_arcsec": 702.7226168422378,
+      "analytic_error_m": 1486203.8536682224
+    },
+    {
+      "epoch": "2020-12-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1035.2347421828583,
+      "analytic_error_m": 740368365.4579445
+    },
+    {
+      "epoch": "2020-12-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 2721.7780553822513,
+      "analytic_error_m": 5304798.938598794
+    },
+    {
+      "epoch": "2021-01-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1038.6884357713925,
+      "analytic_error_m": 740762838.936218
+    },
+    {
+      "epoch": "2021-01-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 1.2351782402688353e-11,
+      "reader_error_m": 2.9802322387695312e-08,
+      "analytic_angle_arcsec": 3281.516497293533,
+      "analytic_error_m": 6311201.3237425005
+    },
+    {
+      "epoch": "2021-02-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 4.977517594910672e-12,
+      "reader_error_m": 1.52587890625e-05,
+      "analytic_angle_arcsec": 1040.9945963027394,
+      "analytic_error_m": 743927017.7666757
+    },
+    {
+      "epoch": "2021-02-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 6.694490944161217e-12,
+      "reader_error_m": 1.3431725187092979e-08,
+      "analytic_angle_arcsec": 3931.5205948677726,
+      "analytic_error_m": 7394110.49428051
+    },
+    {
+      "epoch": "2021-03-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1042.5831405991908,
+      "analytic_error_m": 749185232.6779147
+    },
+    {
+      "epoch": "2021-03-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 3.079829631343688e-12,
+      "reader_error_m": 3.725290298461914e-09,
+      "analytic_angle_arcsec": 4540.842787189219,
+      "analytic_error_m": 8454317.012535146
+    },
+    {
+      "epoch": "2021-04-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1051.0019073296091,
+      "analytic_error_m": 761644173.2145026
+    },
+    {
+      "epoch": "2021-04-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 6113.030257302144,
+      "analytic_error_m": 10874719.556408986
+    },
+    {
+      "epoch": "2021-05-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1058.0214391770764,
+      "analytic_error_m": 773113840.854773
+    },
+    {
+      "epoch": "2021-05-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 5732.827076406374,
+      "analytic_error_m": 10319135.416455887
+    },
+    {
+      "epoch": "2021-06-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1065.6162748665063,
+      "analytic_error_m": 783682883.7329487
+    },
+    {
+      "epoch": "2021-06-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 3690.3004173790027,
+      "analytic_error_m": 6860392.069049216
+    },
+    {
+      "epoch": "2021-07-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1072.02104595307,
+      "analytic_error_m": 790464119.7783275
+    },
+    {
+      "epoch": "2021-07-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1750.6463381370675,
+      "analytic_error_m": 3363858.7462537913
+    },
+    {
+      "epoch": "2021-08-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1075.7548670290014,
+      "analytic_error_m": 791919291.6477439
+    },
+    {
+      "epoch": "2021-08-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 610.8062250369292,
+      "analytic_error_m": 1759211.8577817054
+    },
+    {
+      "epoch": "2021-09-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1075.275093496327,
+      "analytic_error_m": 787101152.9805565
+    },
+    {
+      "epoch": "2021-09-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 2.633809645392819e-12,
+      "reader_error_m": 3.725290298461914e-09,
+      "analytic_angle_arcsec": 944.7974847218845,
+      "analytic_error_m": 2849877.73511328
+    },
+    {
+      "epoch": "2021-10-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1076.5042520607221,
+      "analytic_error_m": 781747850.092945
+    },
+    {
+      "epoch": "2021-10-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 2057.6904904097023,
+      "analytic_error_m": 4433013.051020535
+    },
+    {
+      "epoch": "2021-11-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1083.4337251657707,
+      "analytic_error_m": 779997950.7586104
+    },
+    {
+      "epoch": "2021-11-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 3832.7984059164987,
+      "analytic_error_m": 7633624.050898371
+    },
+    {
+      "epoch": "2021-12-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1094.6299731176455,
+      "analytic_error_m": 782930943.0591072
+    },
+    {
+      "epoch": "2021-12-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 1.558261174049689e-11,
+      "reader_error_m": 6.143906154658885e-08,
+      "analytic_angle_arcsec": 6580.510207754086,
+      "analytic_error_m": 12184191.899300534
+    },
+    {
+      "epoch": "2022-01-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1102.995157762257,
+      "analytic_error_m": 786666779.7507193
+    },
+    {
+      "epoch": "2022-01-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 7053.928220076953,
+      "analytic_error_m": 13414801.996584404
+    },
+    {
+      "epoch": "2022-02-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1106.3140610788043,
+      "analytic_error_m": 790592802.2081712
+    },
+    {
+      "epoch": "2022-02-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 1.3885556947936088e-11,
+      "reader_error_m": 2.9802322387695312e-08,
+      "analytic_angle_arcsec": 5665.597544508874,
+      "analytic_error_m": 11436612.56831827
+    },
+    {
+      "epoch": "2022-03-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1108.9211005953907,
+      "analytic_error_m": 796802361.7267278
+    },
+    {
+      "epoch": "2022-03-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 7715.3871993186995,
+      "analytic_error_m": 13950965.620688217
+    },
+    {
+      "epoch": "2022-04-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 2.4392545195613456e-12,
+      "reader_error_m": 1.9073486328125e-06,
+      "analytic_angle_arcsec": 1102.9746130383426,
+      "analytic_error_m": 799247883.8509018
+    },
+    {
+      "epoch": "2022-04-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 6.486925141636925e-12,
+      "reader_error_m": 1.6083862668993457e-08,
+      "analytic_angle_arcsec": 6264.360792048062,
+      "analytic_error_m": 11809480.088508977
+    },
+    {
+      "epoch": "2022-05-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1095.8098077726197,
+      "analytic_error_m": 800673084.3776263
+    },
+    {
+      "epoch": "2022-05-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 5534.690319601078,
+      "analytic_error_m": 10668331.992782809
+    },
+    {
+      "epoch": "2022-06-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1089.4415331141602,
+      "analytic_error_m": 801173664.2461402
+    },
+    {
+      "epoch": "2022-06-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 3581.6811866723324,
+      "analytic_error_m": 7045506.528075397
+    },
+    {
+      "epoch": "2022-07-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1090.25435615888,
+      "analytic_error_m": 803919352.6604896
+    },
+    {
+      "epoch": "2022-07-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 1.4190144730576936e-11,
+      "reader_error_m": 2.9802322387695312e-08,
+      "analytic_angle_arcsec": 1228.362430979032,
+      "analytic_error_m": 2765629.1842783787
+    },
+    {
+      "epoch": "2022-08-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1093.7109673865207,
+      "analytic_error_m": 805187205.6589226
+    },
+    {
+      "epoch": "2022-08-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 933.1873173584673,
+      "analytic_error_m": 4022962.2174549275
+    },
+    {
+      "epoch": "2022-09-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1097.6225921059477,
+      "analytic_error_m": 803533330.1248925
+    },
+    {
+      "epoch": "2022-09-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 3.4531186458112226e-11,
+      "reader_error_m": 6.664001874625056e-08,
+      "analytic_angle_arcsec": 1364.4809530053838,
+      "analytic_error_m": 5785636.850394479
+    },
+    {
+      "epoch": "2022-10-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 4.8283571712162855e-12,
+      "reader_error_m": 3.814697265625e-06,
+      "analytic_angle_arcsec": 1104.2480776952775,
+      "analytic_error_m": 801984792.6774093
+    },
+    {
+      "epoch": "2022-10-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 1.3270277885514166e-11,
+      "reader_error_m": 1.4901161193847656e-08,
+      "analytic_angle_arcsec": 1357.2866988522348,
+      "analytic_error_m": 5634255.857169316
+    },
+    {
+      "epoch": "2022-11-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1116.7616489962597,
+      "analytic_error_m": 804052425.8151627
+    },
+    {
+      "epoch": "2022-11-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 2139.9048201843048,
+      "analytic_error_m": 6952544.347152426
+    },
+    {
+      "epoch": "2022-12-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1133.2385741881092,
+      "analytic_error_m": 810571592.8489786
+    },
+    {
+      "epoch": "2022-12-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 1.1793751004264594e-11,
+      "reader_error_m": 1.4901161193847656e-08,
+      "analytic_angle_arcsec": 3729.8185408955196,
+      "analytic_error_m": 8976281.05027274
+    },
+    {
+      "epoch": "2023-01-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1148.481943065285,
+      "analytic_error_m": 819077599.2651148
+    },
+    {
+      "epoch": "2023-01-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 2266.4582472533966,
+      "analytic_error_m": 6933162.0854516225
+    },
+    {
+      "epoch": "2023-02-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1158.6763854045846,
+      "analytic_error_m": 827958502.4941524
+    },
+    {
+      "epoch": "2023-02-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1036.4892561337342,
+      "analytic_error_m": 3530714.662393476
+    },
+    {
+      "epoch": "2023-03-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1160.9948751952797,
+      "analytic_error_m": 834166555.2607142
+    },
+    {
+      "epoch": "2023-03-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1212.2650402155768,
+      "analytic_error_m": 2674204.538319622
+    },
+    {
+      "epoch": "2023-04-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1158.7121114506003,
+      "analytic_error_m": 839604774.1038637
+    },
+    {
+      "epoch": "2023-04-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 543.3517134230335,
+      "analytic_error_m": 1545541.4303378644
+    },
+    {
+      "epoch": "2023-05-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1150.71912938401,
+      "analytic_error_m": 840780002.3138747
+    },
+    {
+      "epoch": "2023-05-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1194.9799809618994,
+      "analytic_error_m": 3267024.817774675
+    },
+    {
+      "epoch": "2023-06-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1144.5027281228852,
+      "analytic_error_m": 841656215.4837922
+    },
+    {
+      "epoch": "2023-06-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 2631.547831006751,
+      "analytic_error_m": 6117775.750480652
+    },
+    {
+      "epoch": "2023-07-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1144.6094808031812,
+      "analytic_error_m": 843982935.5144295
+    },
+    {
+      "epoch": "2023-07-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 1.3308923332823944e-11,
+      "reader_error_m": 2.9802322387695312e-08,
+      "analytic_angle_arcsec": 3665.5409254506594,
+      "analytic_error_m": 8197315.390535128
+    },
+    {
+      "epoch": "2023-08-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1152.784518090101,
+      "analytic_error_m": 848677403.9410163
+    },
+    {
+      "epoch": "2023-08-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1635.6233002838467,
+      "analytic_error_m": 7491563.582349577
+    },
+    {
+      "epoch": "2023-09-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1163.0156492839474,
+      "analytic_error_m": 851427918.8869942
+    },
+    {
+      "epoch": "2023-09-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1832.891194486125,
+      "analytic_error_m": 7462127.236953454
+    },
+    {
+      "epoch": "2023-10-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 4.9693444355624514e-12,
+      "reader_error_m": 3.932099938981686e-06,
+      "analytic_angle_arcsec": 1170.4203620180613,
+      "analytic_error_m": 850060520.9899567
+    },
+    {
+      "epoch": "2023-10-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 2060.997242317515,
+      "analytic_error_m": 6638319.042479898
+    },
+    {
+      "epoch": "2023-11-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1179.168571206172,
+      "analytic_error_m": 848985389.9230155
+    },
+    {
+      "epoch": "2023-11-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 2186.7680602837245,
+      "analytic_error_m": 5421452.034881078
+    },
+    {
+      "epoch": "2023-12-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1186.5403355888675,
+      "analytic_error_m": 848676547.6475922
+    },
+    {
+      "epoch": "2023-12-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 3.6834744052563944e-11,
+      "reader_error_m": 6.664001874625056e-08,
+      "analytic_angle_arcsec": 3128.149319137467,
+      "analytic_error_m": 6639922.355295442
+    },
+    {
+      "epoch": "2024-01-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 5.587415480742028e-12,
+      "reader_error_m": 3.814697265625e-06,
+      "analytic_angle_arcsec": 1194.796464522792,
+      "analytic_error_m": 852093804.0792329
+    },
+    {
+      "epoch": "2024-01-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 1.038679654604553e-11,
+      "reader_error_m": 1.4901161193847656e-08,
+      "analytic_angle_arcsec": 2833.7030006646423,
+      "analytic_error_m": 5693539.377061726
+    },
+    {
+      "epoch": "2024-02-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1203.91375641849,
+      "analytic_error_m": 860260711.8804771
+    },
+    {
+      "epoch": "2024-02-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 1.0282254602545779e-11,
+      "reader_error_m": 1.4901161193847656e-08,
+      "analytic_angle_arcsec": 3745.7432281616534,
+      "analytic_error_m": 7427879.042138941
+    },
+    {
+      "epoch": "2024-03-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1212.3716273830175,
+      "analytic_error_m": 871236220.9397199
+    },
+    {
+      "epoch": "2024-03-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 3814.8350642859455,
+      "analytic_error_m": 8140612.738335876
+    },
+    {
+      "epoch": "2024-04-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1219.4130915423914,
+      "analytic_error_m": 883744201.4647378
+    },
+    {
+      "epoch": "2024-04-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 5667.075312507075,
+      "analytic_error_m": 11812286.644786369
+    },
+    {
+      "epoch": "2024-05-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1220.152333725652,
+      "analytic_error_m": 891633993.5651938
+    },
+    {
+      "epoch": "2024-05-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 1.3088204417500795e-11,
+      "reader_error_m": 2.9802322387695312e-08,
+      "analytic_angle_arcsec": 5349.883505392594,
+      "analytic_error_m": 11239277.614346653
+    },
+    {
+      "epoch": "2024-06-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1218.2118468889817,
+      "analytic_error_m": 895931908.770366
+    },
+    {
+      "epoch": "2024-06-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 6.993508792552671e-12,
+      "reader_error_m": 1.1926748300777466e-08,
+      "analytic_angle_arcsec": 5293.343232032146,
+      "analytic_error_m": 10483136.550293649
+    },
+    {
+      "epoch": "2024-07-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1218.5692965102255,
+      "analytic_error_m": 898527240.894099
+    },
+    {
+      "epoch": "2024-07-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 3660.2248970656765,
+      "analytic_error_m": 8198581.029049481
+    },
+    {
+      "epoch": "2024-08-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1220.4578230434927,
+      "analytic_error_m": 898431097.5354797
+    },
+    {
+      "epoch": "2024-08-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 3362.665422807707,
+      "analytic_error_m": 7531870.670584784
+    },
+    {
+      "epoch": "2024-09-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1222.5257481222347,
+      "analytic_error_m": 894866518.1429781
+    },
+    {
+      "epoch": "2024-09-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 2705.2134686632426,
+      "analytic_error_m": 5777759.538505646
+    },
+    {
+      "epoch": "2024-10-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 4.8297346033750654e-12,
+      "reader_error_m": 3.814697265625e-06,
+      "analytic_angle_arcsec": 1226.7163002975917,
+      "analytic_error_m": 890794969.6932837
+    },
+    {
+      "epoch": "2024-10-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1050.3038631761776,
+      "analytic_error_m": 2451976.2241409724
+    },
+    {
+      "epoch": "2024-11-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1231.6951074929316,
+      "analytic_error_m": 886673282.9939705
+    },
+    {
+      "epoch": "2024-11-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 7.1258005838147675e-12,
+      "reader_error_m": 1.4901161193847656e-08,
+      "analytic_angle_arcsec": 1364.3154764315575,
+      "analytic_error_m": 2679484.0680292835
+    },
+    {
+      "epoch": "2024-12-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1237.3063357041312,
+      "analytic_error_m": 884921435.4218608
+    },
+    {
+      "epoch": "2024-12-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 3042.575511838564,
+      "analytic_error_m": 5883474.9446202805
+    },
+    {
+      "epoch": "2025-01-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 4.997182063850491e-12,
+      "reader_error_m": 3.814697265625e-06,
+      "analytic_angle_arcsec": 1240.5891009284167,
+      "analytic_error_m": 884790676.928333
+    },
+    {
+      "epoch": "2025-01-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 4331.838946286885,
+      "analytic_error_m": 8029311.967961291
+    },
+    {
+      "epoch": "2025-02-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1246.8512460788293,
+      "analytic_error_m": 891093498.7266339
+    },
+    {
+      "epoch": "2025-02-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 6.808425431734442e-12,
+      "reader_error_m": 1.666000468656264e-08,
+      "analytic_angle_arcsec": 4828.361045141229,
+      "analytic_error_m": 8621792.899840776
+    },
+    {
+      "epoch": "2025-03-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1260.449846437925,
+      "analytic_error_m": 905808692.3818909
+    },
+    {
+      "epoch": "2025-03-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 3029.385644309557,
+      "analytic_error_m": 7018642.668788363
+    },
+    {
+      "epoch": "2025-04-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1270.4972372358573,
+      "analytic_error_m": 920739859.0993791
+    },
+    {
+      "epoch": "2025-04-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 1.7909553400620754e-11,
+      "reader_error_m": 4.470348358154297e-08,
+      "analytic_angle_arcsec": 3963.547273820419,
+      "analytic_error_m": 7906434.331523426
+    },
+    {
+      "epoch": "2025-05-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1273.5971872166974,
+      "analytic_error_m": 930634194.5713263
+    },
+    {
+      "epoch": "2025-05-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 3439.209073774729,
+      "analytic_error_m": 7043730.373568479
+    },
+    {
+      "epoch": "2025-06-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1268.1712981848088,
+      "analytic_error_m": 932638741.772368
+    },
+    {
+      "epoch": "2025-06-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 2.8559435191918526e-11,
+      "reader_error_m": 6.143906154658885e-08,
+      "analytic_angle_arcsec": 2874.8764021761444,
+      "analytic_error_m": 5559399.60430339
+    },
+    {
+      "epoch": "2025-07-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1261.1403785042576,
+      "analytic_error_m": 929917428.1582812
+    },
+    {
+      "epoch": "2025-07-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 2080.9098208306023,
+      "analytic_error_m": 4365546.658576635
+    },
+    {
+      "epoch": "2025-08-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1253.4966355317601,
+      "analytic_error_m": 922776846.4494588
+    },
+    {
+      "epoch": "2025-08-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1676.500138078794,
+      "analytic_error_m": 3721176.842537244
+    },
+    {
+      "epoch": "2025-09-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1248.0452598811642,
+      "analytic_error_m": 913576285.7587292
+    },
+    {
+      "epoch": "2025-09-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 5.735237980246974e-12,
+      "reader_error_m": 1.4901161193847656e-08,
+      "analytic_angle_arcsec": 1820.0041024840236,
+      "analytic_error_m": 3864149.6843513586
+    },
+    {
+      "epoch": "2025-10-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 2.410013391349526e-12,
+      "reader_error_m": 9.5367431640625e-07,
+      "analytic_angle_arcsec": 1248.6291174959524,
+      "analytic_error_m": 906738702.2042841
+    },
+    {
+      "epoch": "2025-10-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 3667.3997476863237,
+      "analytic_error_m": 7021776.2186887525
+    },
+    {
+      "epoch": "2025-11-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1258.5523936920308,
+      "analytic_error_m": 906037742.9304439
+    },
+    {
+      "epoch": "2025-11-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 7030.562646068397,
+      "analytic_error_m": 12920716.52460431
+    },
+    {
+      "epoch": "2025-12-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1272.4525214015223,
+      "analytic_error_m": 910073158.407621
+    },
+    {
+      "epoch": "2025-12-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 1.2248107417247836e-11,
+      "reader_error_m": 1.4901161193847656e-08,
+      "analytic_angle_arcsec": 9222.321039186509,
+      "analytic_error_m": 16495988.119673546
+    },
+    {
+      "epoch": "2026-01-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1287.4005436455352,
+      "analytic_error_m": 918140163.8654819
+    },
+    {
+      "epoch": "2026-01-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 8435.610516451747,
+      "analytic_error_m": 15173446.878914587
+    },
+    {
+      "epoch": "2026-02-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1302.0782896896128,
+      "analytic_error_m": 930467336.337304
+    },
+    {
+      "epoch": "2026-02-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 6644.782180475254,
+      "analytic_error_m": 12437062.136659464
+    },
+    {
+      "epoch": "2026-03-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 9.923017032267301e-12,
+      "reader_error_m": 7.62939453125e-06,
+      "analytic_angle_arcsec": 1312.2704782265355,
+      "analytic_error_m": 942910469.3571019
+    },
+    {
+      "epoch": "2026-03-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 6993.300413982426,
+      "analytic_error_m": 12715743.473307485
+    },
+    {
+      "epoch": "2026-04-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1325.028315348746,
+      "analytic_error_m": 960141850.5721188
+    },
+    {
+      "epoch": "2026-04-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 6827.172802924768,
+      "analytic_error_m": 12902430.47469955
+    },
+    {
+      "epoch": "2026-05-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1329.127318962597,
+      "analytic_error_m": 971148394.1887382
+    },
+    {
+      "epoch": "2026-05-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 5258.028473197366,
+      "analytic_error_m": 10216668.307470093
+    },
+    {
+      "epoch": "2026-06-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1328.0354090374517,
+      "analytic_error_m": 976655144.0439504
+    },
+    {
+      "epoch": "2026-06-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 2050.8218893920343,
+      "analytic_error_m": 4062826.2314936738
+    },
+    {
+      "epoch": "2026-07-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1322.896791357922,
+      "analytic_error_m": 975488629.2183355
+    },
+    {
+      "epoch": "2026-07-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 839.509640657786,
+      "analytic_error_m": 1894671.2402722894
+    },
+    {
+      "epoch": "2026-08-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1317.5209410107013,
+      "analytic_error_m": 969969430.6189148
+    },
+    {
+      "epoch": "2026-08-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 2304.8776791887617,
+      "analytic_error_m": 5008234.4408791
+    },
+    {
+      "epoch": "2026-09-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 9.561002920698155e-12,
+      "reader_error_m": 7.62939453125e-06,
+      "analytic_angle_arcsec": 1312.5866588421552,
+      "analytic_error_m": 960887832.9997785
+    },
+    {
+      "epoch": "2026-09-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 2116.54601570488,
+      "analytic_error_m": 5345447.441812984
+    },
+    {
+      "epoch": "2026-10-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1312.5881331648675,
+      "analytic_error_m": 953253483.8517843
+    },
+    {
+      "epoch": "2026-10-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 1.7084721743820454e-11,
+      "reader_error_m": 2.9802322387695312e-08,
+      "analytic_angle_arcsec": 4370.853053931275,
+      "analytic_error_m": 8457453.42560879
+    },
+    {
+      "epoch": "2026-11-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1322.6353819860435,
+      "analytic_error_m": 952244650.8434402
+    },
+    {
+      "epoch": "2026-11-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 5508.176772720169,
+      "analytic_error_m": 10913442.75709932
+    },
+    {
+      "epoch": "2026-12-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1335.6901562052935,
+      "analytic_error_m": 955351244.3605633
+    },
+    {
+      "epoch": "2026-12-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 5759.980690868933,
+      "analytic_error_m": 11498690.521238293
+    },
+    {
+      "epoch": "2027-01-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 5.587131213927003e-12,
+      "reader_error_m": 3.814697265625e-06,
+      "analytic_angle_arcsec": 1345.7147665582568,
+      "analytic_error_m": 959744960.8124804
+    },
+    {
+      "epoch": "2027-01-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 2722.5847290310817,
+      "analytic_error_m": 6849718.997661674
+    },
+    {
+      "epoch": "2027-02-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1351.2523742575788,
+      "analytic_error_m": 965585816.9130577
+    },
+    {
+      "epoch": "2027-02-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 752.5768873571728,
+      "analytic_error_m": 2394873.386816616
+    },
+    {
+      "epoch": "2027-03-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1356.704231397156,
+      "analytic_error_m": 974777963.3909336
+    },
+    {
+      "epoch": "2027-03-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 1.051419215615851e-11,
+      "reader_error_m": 2.9802322387695312e-08,
+      "analytic_angle_arcsec": 527.3902444071489,
+      "analytic_error_m": 1042742.0008262434
+    },
+    {
+      "epoch": "2027-04-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 5.412868494470603e-12,
+      "reader_error_m": 4.264961199760036e-06,
+      "analytic_angle_arcsec": 1361.4776274895535,
+      "analytic_error_m": 986492882.7087306
+    },
+    {
+      "epoch": "2027-04-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 767.2070796801747,
+      "analytic_error_m": 2292750.2724248003
+    },
+    {
+      "epoch": "2027-05-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1364.9598808068745,
+      "analytic_error_m": 997266834.2144102
+    },
+    {
+      "epoch": "2027-05-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 5.819104880557001e-12,
+      "reader_error_m": 7.450580596923828e-09,
+      "analytic_angle_arcsec": 2314.0914776317713,
+      "analytic_error_m": 4943951.599468111
+    },
+    {
+      "epoch": "2027-06-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1367.2383401834775,
+      "analytic_error_m": 1005428298.8586282
+    },
+    {
+      "epoch": "2027-06-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 3437.0288760658746,
+      "analytic_error_m": 7047822.064889601
+    },
+    {
+      "epoch": "2027-07-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1370.7699197944796,
+      "analytic_error_m": 1010748470.2076225
+    },
+    {
+      "epoch": "2027-07-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 4880.720488237388,
+      "analytic_error_m": 9530780.302639967
+    },
+    {
+      "epoch": "2027-08-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1371.7671849137205,
+      "analytic_error_m": 1009907672.8336977
+    },
+    {
+      "epoch": "2027-08-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 7.161197441775099e-12,
+      "reader_error_m": 1.4901161193847656e-08,
+      "analytic_angle_arcsec": 4209.929554654196,
+      "analytic_error_m": 9445126.010661958
+    },
+    {
+      "epoch": "2027-09-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1369.414356168928,
+      "analytic_error_m": 1002548578.317553
+    },
+    {
+      "epoch": "2027-09-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 7.920953654829651e-13,
+      "reader_error_m": 1.4901161193847656e-08,
+      "analytic_angle_arcsec": 2704.8258568458054,
+      "analytic_error_m": 7742404.136188067
+    },
+    {
+      "epoch": "2027-10-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1368.7432983247581,
+      "analytic_error_m": 994128285.616011
+    },
+    {
+      "epoch": "2027-10-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 1.924375517092968e-11,
+      "reader_error_m": 3.332000937312528e-08,
+      "analytic_angle_arcsec": 3294.9782370680327,
+      "analytic_error_m": 7613038.430670726
+    },
+    {
+      "epoch": "2027-11-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1371.378242022658,
+      "analytic_error_m": 987414514.3918169
+    },
+    {
+      "epoch": "2027-11-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 3366.1536792691318,
+      "analytic_error_m": 7159853.430750934
+    },
+    {
+      "epoch": "2027-12-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1378.782120722733,
+      "analytic_error_m": 986227312.9858485
+    },
+    {
+      "epoch": "2027-12-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 4240.057889228062,
+      "analytic_error_m": 8504253.430286631
+    },
+    {
+      "epoch": "2028-01-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 5.5869772660092626e-12,
+      "reader_error_m": 3.814697265625e-06,
+      "analytic_angle_arcsec": 1385.2659855939403,
+      "analytic_error_m": 987967909.7431062
+    },
+    {
+      "epoch": "2028-01-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 3751.438182543235,
+      "analytic_error_m": 7382884.756093956
+    },
+    {
+      "epoch": "2028-02-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1391.163420463162,
+      "analytic_error_m": 994076339.334928
+    },
+    {
+      "epoch": "2028-02-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 5.1552788301541995e-12,
+      "reader_error_m": 7.450580596923828e-09,
+      "analytic_angle_arcsec": 3732.0697402171777,
+      "analytic_error_m": 7809560.363456972
+    },
+    {
+      "epoch": "2028-03-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1398.3534720977152,
+      "analytic_error_m": 1004906389.6017482
+    },
+    {
+      "epoch": "2028-03-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 1.1683280346051725e-11,
+      "reader_error_m": 1.4901161193847656e-08,
+      "analytic_angle_arcsec": 2541.0721391432267,
+      "analytic_error_m": 6664805.313325559
+    },
+    {
+      "epoch": "2028-04-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 4.839254152452549e-12,
+      "reader_error_m": 3.814697265625e-06,
+      "analytic_angle_arcsec": 1404.101110176897,
+      "analytic_error_m": 1017602595.2184224
+    },
+    {
+      "epoch": "2028-04-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 4188.938824791918,
+      "analytic_error_m": 9927685.569915306
+    },
+    {
+      "epoch": "2028-05-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1409.3892745004543,
+      "analytic_error_m": 1029929251.1080717
+    },
+    {
+      "epoch": "2028-05-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 3681.6065364209708,
+      "analytic_error_m": 8992706.631436022
+    },
+    {
+      "epoch": "2028-06-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1415.9672108603006,
+      "analytic_error_m": 1041374100.7178466
+    },
+    {
+      "epoch": "2028-06-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 7.307536384319466e-12,
+      "reader_error_m": 1.666000468656264e-08,
+      "analytic_angle_arcsec": 3517.677065429072,
+      "analytic_error_m": 8321514.8670976665
+    },
+    {
+      "epoch": "2028-07-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1422.9224223927702,
+      "analytic_error_m": 1049205274.3950019
+    },
+    {
+      "epoch": "2028-07-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1125.4524647036244,
+      "analytic_error_m": 5953987.759092582
+    },
+    {
+      "epoch": "2028-08-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1426.3778062990762,
+      "analytic_error_m": 1050007900.3208666
+    },
+    {
+      "epoch": "2028-08-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1730.9858163296487,
+      "analytic_error_m": 5785251.968430212
+    },
+    {
+      "epoch": "2028-09-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1423.1973888019127,
+      "analytic_error_m": 1041752395.2249224
+    },
+    {
+      "epoch": "2028-09-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 5.116815173171638e-12,
+      "reader_error_m": 1.4901161193847656e-08,
+      "analytic_angle_arcsec": 2127.401802620966,
+      "analytic_error_m": 4862034.6897959225
+    },
+    {
+      "epoch": "2028-10-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1416.4298070181267,
+      "analytic_error_m": 1028550730.3810775
+    },
+    {
+      "epoch": "2028-10-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 2.7989724449006613e-12,
+      "reader_error_m": 7.450580596923828e-09,
+      "analytic_angle_arcsec": 429.99881680824564,
+      "analytic_error_m": 1195225.819789606
+    },
+    {
+      "epoch": "2028-11-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1414.262296628602,
+      "analytic_error_m": 1018072236.9378915
+    },
+    {
+      "epoch": "2028-11-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 2346.523657649353,
+      "analytic_error_m": 4662744.685184976
+    },
+    {
+      "epoch": "2028-12-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1416.7109901648519,
+      "analytic_error_m": 1013186678.5483536
+    },
+    {
+      "epoch": "2028-12-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 2.387675256925083e-11,
+      "reader_error_m": 5.960464477539063e-08,
+      "analytic_angle_arcsec": 3666.1324969593034,
+      "analytic_error_m": 7301958.262554389
+    },
+    {
+      "epoch": "2029-01-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1425.7276397979483,
+      "analytic_error_m": 1016772846.1707236
+    },
+    {
+      "epoch": "2029-01-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 3827.0289365366098,
+      "analytic_error_m": 7548672.12699106
+    },
+    {
+      "epoch": "2029-02-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1440.0868771441992,
+      "analytic_error_m": 1029124532.7186537
+    },
+    {
+      "epoch": "2029-02-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 3922.2986517599606,
+      "analytic_error_m": 7648184.025208997
+    },
+    {
+      "epoch": "2029-03-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1452.229731754097,
+      "analytic_error_m": 1043538570.0855639
+    },
+    {
+      "epoch": "2029-03-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 677.0465518863493,
+      "analytic_error_m": 6722617.819517538
+    },
+    {
+      "epoch": "2029-04-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1468.475952480318,
+      "analytic_error_m": 1064162612.470799
+    },
+    {
+      "epoch": "2029-04-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 1.4259342441421195e-11,
+      "reader_error_m": 2.9802322387695312e-08,
+      "analytic_angle_arcsec": 2871.9278201598113,
+      "analytic_error_m": 7757875.0076416135
+    },
+    {
+      "epoch": "2029-05-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1477.5341582939284,
+      "analytic_error_m": 1079635742.3609242
+    },
+    {
+      "epoch": "2029-05-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 6.827245580963654e-12,
+      "reader_error_m": 1.4901161193847656e-08,
+      "analytic_angle_arcsec": 2746.9575916706744,
+      "analytic_error_m": 7058023.848446972
+    },
+    {
+      "epoch": "2029-06-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1484.6603427441537,
+      "analytic_error_m": 1091839917.391558
+    },
+    {
+      "epoch": "2029-06-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 2501.320119677302,
+      "analytic_error_m": 5497795.5543055935
+    },
+    {
+      "epoch": "2029-07-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1490.0510416534794,
+      "analytic_error_m": 1098694829.4540913
+    },
+    {
+      "epoch": "2029-07-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 2492.7649217172507,
+      "analytic_error_m": 5431480.997278789
+    },
+    {
+      "epoch": "2029-08-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1493.3767874299556,
+      "analytic_error_m": 1099358191.5047984
+    },
+    {
+      "epoch": "2029-08-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 1.0411760100113732e-11,
+      "reader_error_m": 2.9802322387695312e-08,
+      "analytic_angle_arcsec": 2094.0343207385026,
+      "analytic_error_m": 4435767.157000753
+    },
+    {
+      "epoch": "2029-09-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1490.5226212764376,
+      "analytic_error_m": 1091076120.9048398
+    },
+    {
+      "epoch": "2029-09-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 3043.1014692494255,
+      "analytic_error_m": 5928256.980301184
+    },
+    {
+      "epoch": "2029-10-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1484.6128588725048,
+      "analytic_error_m": 1078116304.7182531
+    },
+    {
+      "epoch": "2029-10-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 2.679527876715306e-12,
+      "reader_error_m": 7.450580596923828e-09,
+      "analytic_angle_arcsec": 5137.25232543964,
+      "analytic_error_m": 9824274.45451695
+    },
+    {
+      "epoch": "2029-11-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 2.022235445091033e-11,
+      "reader_error_m": 1.52587890625e-05,
+      "analytic_angle_arcsec": 1480.4741106640822,
+      "analytic_error_m": 1065794672.4088362
+    },
+    {
+      "epoch": "2029-11-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 7792.547560335216,
+      "analytic_error_m": 14227314.573242877
+    },
+    {
+      "epoch": "2029-12-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1481.0538825308013,
+      "analytic_error_m": 1059259266.3586975
+    },
+    {
+      "epoch": "2029-12-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 8590.405397498402,
+      "analytic_error_m": 15370461.582778571
+    },
+    {
+      "epoch": "2030-01-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1485.261904776319,
+      "analytic_error_m": 1059278242.5926509
+    },
+    {
+      "epoch": "2030-01-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 2.5601281721582607e-11,
+      "reader_error_m": 2.9802322387695312e-08,
+      "analytic_angle_arcsec": 8208.005910579734,
+      "analytic_error_m": 14511870.723186674
+    },
+    {
+      "epoch": "2030-02-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1493.546895540441,
+      "analytic_error_m": 1067346058.019382
+    },
+    {
+      "epoch": "2030-02-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 7909.556587679914,
+      "analytic_error_m": 14362285.733352114
+    },
+    {
+      "epoch": "2030-03-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 9.922371719284414e-12,
+      "reader_error_m": 7.62939453125e-06,
+      "analytic_angle_arcsec": 1505.9083239879953,
+      "analytic_error_m": 1082080131.0086093
+    },
+    {
+      "epoch": "2030-03-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 6317.675398491007,
+      "analytic_error_m": 12052125.43984444
+    },
+    {
+      "epoch": "2030-04-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1512.3898643800453,
+      "analytic_error_m": 1095929217.761517
+    },
+    {
+      "epoch": "2030-04-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 5408.920471794975,
+      "analytic_error_m": 10526410.849345054
+    },
+    {
+      "epoch": "2030-05-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1513.1634878554712,
+      "analytic_error_m": 1105612231.6250186
+    },
+    {
+      "epoch": "2030-05-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 3318.52431410557,
+      "analytic_error_m": 6650110.237739732
+    },
+    {
+      "epoch": "2030-06-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1509.8324227024468,
+      "analytic_error_m": 1110322639.95686
+    },
+    {
+      "epoch": "2030-06-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 830.7500128629401,
+      "analytic_error_m": 1724703.055242354
+    },
+    {
+      "epoch": "2030-07-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1510.5862489876138,
+      "analytic_error_m": 1113854952.9902291
+    },
+    {
+      "epoch": "2030-07-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 1.0549258001903317e-11,
+      "reader_error_m": 1.4901161193847656e-08,
+      "analytic_angle_arcsec": 1551.097013602054,
+      "analytic_error_m": 3042501.0827083318
+    },
+    {
+      "epoch": "2030-08-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1513.1924221018135,
+      "analytic_error_m": 1114011652.237437
+    },
+    {
+      "epoch": "2030-08-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 1.2240117717899708e-11,
+      "reader_error_m": 3.0719530773294423e-08,
+      "analytic_angle_arcsec": 2809.1291934304377,
+      "analytic_error_m": 5413059.006712987
+    },
+    {
+      "epoch": "2030-09-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1516.1319693705323,
+      "analytic_error_m": 1109916797.882755
+    },
+    {
+      "epoch": "2030-09-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 6.091231470270091e-12,
+      "reader_error_m": 1.4901161193847656e-08,
+      "analytic_angle_arcsec": 4295.015864458565,
+      "analytic_error_m": 7997189.5565686505
+    },
+    {
+      "epoch": "2030-10-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1520.3599450814977,
+      "analytic_error_m": 1104181589.7577093
+    },
+    {
+      "epoch": "2030-10-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 5905.919949109214,
+      "analytic_error_m": 10544797.445330748
+    },
+    {
+      "epoch": "2030-11-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1525.4495558971948,
+      "analytic_error_m": 1098262064.5472145
+    },
+    {
+      "epoch": "2030-11-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 3.0239039792111514e-12,
+      "reader_error_m": 1.4901161193847656e-08,
+      "analytic_angle_arcsec": 6199.24234235817,
+      "analytic_error_m": 11475087.776167836
+    },
+    {
+      "epoch": "2030-12-01T00:00:00Z",
+      "target": "sun",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 1530.6351438493919,
+      "analytic_error_m": 1094764089.6303716
+    },
+    {
+      "epoch": "2030-12-01T00:00:00Z",
+      "target": "moon",
+      "reader_angle_arcsec": 0.0,
+      "reader_error_m": 0.0,
+      "analytic_angle_arcsec": 5556.897659152873,
+      "analytic_error_m": 10516774.106320912
+    }
+  ]
+}

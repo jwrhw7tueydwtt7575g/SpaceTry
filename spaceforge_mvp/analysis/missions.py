@@ -1,6 +1,8 @@
 """Six-degree-of-freedom propagation with synchronized event and resource histories."""
 
 import math
+from datetime import timedelta
+from .forces import illumination, solar_discs
 from dataclasses import replace
 
 import numpy as np
@@ -11,10 +13,10 @@ from .constants import BODIES_3D, G0
 from .forces import Analytic, air, density, gfc, magnetic, perturbations, shadow, total
 from .frames import J2000, cartesian, gmst, matrix, rz, unit, utc
 from .gnc import control, guidance
-from .integrator import Solver
+from .integrator import configured_solver
 from .power_thermal import budget
 from .sensors import measure
-from .state import State
+from .state import STATE_ATOL, State
 
 
 class Cancelled(Exception):
@@ -74,6 +76,8 @@ def simulate(
     provider=None,
     atmosphere=None,
     history_samples=360,
+    dynamic_atmosphere=None,
+    weather_at=None,
 ):
     offset = offset or {}
     if type(history_samples) is not int or not 2 <= history_samples <= 20000:
@@ -97,6 +101,32 @@ def simulate(
     scale = 1 + offset.get("density", 0.0)
     if hasattr(ep, "et"):
         days = ep.et(c.epoch.removesuffix("Z")) / 86400
+    start = utc(c.epoch)
+    if dynamic_atmosphere is not None and (atmosphere is not None or c.body != "earth" or not c.drag):
+        raise ValueError("Select Earth drag and one atmosphere provider")
+    if weather_at is not None and dynamic_atmosphere is None:
+        raise ValueError("Weather requires a dynamic atmosphere")
+
+    def density_fn(t, r):
+        if dynamic_atmosphere is None:
+            return density(c.body, np.linalg.norm(r)-b.radius, atmosphere)
+        epoch = (start+timedelta(seconds=t)).isoformat().replace("+00:00","Z")
+        weather = weather_at(epoch) if weather_at else None
+        rho = dynamic_atmosphere.density_at(c.body, rz(-angle(t)) @ r, epoch, weather)
+        if isinstance(rho,bool) or not isinstance(rho,(int,float)) or not math.isfinite(rho) or rho < 0:
+            raise ValueError("Invalid dynamic density")
+        return rho
+
+    def field_at(t, r):
+        if c.version == 1:
+            return magnetic(r, b, c.equator_t)
+        from .geomagnetic import igrf14, magnetic_potential_and_field_ecef
+        dt = start+timedelta(seconds=t)
+        jan = dt.replace(month=1,day=1,hour=0,minute=0,second=0,microsecond=0)
+        year = dt.year + (dt-jan)/(jan.replace(year=dt.year+1)-jan)
+        rot = rz(angle(t))
+        return rot @ magnetic_potential_and_field_ecef(rot.T @ r, igrf14(), year)[1]
+
     models = perturbations(
         c.body,
         c.degree,
@@ -108,8 +138,9 @@ def simulate(
         ep,
         gfc(c.gravity_file) if c.gravity_file else None,
         atmosphere,
+        conical=c.version == 2, density_fn=density_fn,
     )
-    solver = Solver(c.tolerance, c.max_step(), c.solver == "rk4")
+    solver = configured_solver(c, STATE_ATOL)
     inertia = np.array(craft.inertia)
     rng = np.random.default_rng(c.seed)
     x, target = launch_state(c, b, craft, offset)
@@ -137,6 +168,9 @@ def simulate(
         return np.linalg.norm(y[:3]) - b.radius
 
     def eclipse(t, y):
+        if c.version == 2:
+            a,beta,d = solar_discs(y[:3], sun(t), b.radius)
+            return d-beta-a
         return shadow(y[:3], sun(t), b.radius)
 
     lat, lon = np.radians([c.station_lat, c.station_lon])
@@ -150,7 +184,7 @@ def simulate(
 
     def dynamic(t, y):
         rel = air(y[:3], y[3:6], b)
-        return 0.5 * density(c.body, altitude(t, y), atmosphere) * scale * (rel @ rel)
+        return 0.5 * density_fn(t, y[:3]) * scale * (rel @ rel)
 
     def separation(t, y):
         p, _ = target(t)
@@ -230,13 +264,13 @@ def simulate(
             flow += jet_flow
         if c.dipole_am2 and not offset.get("actuator_fault"):
             torque += magnetic_torque(
-                [c.dipole_am2, 0, 0], matrix(y[6:10]).T @ magnetic(r, b, c.equator_t)
+                [c.dipole_am2, 0, 0], matrix(y[6:10]).T @ field_at(at,r)
             )
         delta = sun(at)
         power, thermal = budget(
             craft,
             y[18],
-            shadow(r, delta, b.radius) >= 0,
+            illumination(r,delta,b.radius) if c.version == 2 else shadow(r, delta, b.radius) >= 0,
             np.linalg.norm(delta - r),
             (b.radius / np.linalg.norm(r)) ** 2,
             albedo=c.albedo,
@@ -293,7 +327,7 @@ def simulate(
                 obs = measure(
                     x,
                     sun(t),
-                    magnetic(x[:3], b, c.equator_t)
+                    field_at(t,x[:3])
                     if c.body == "earth"
                     else np.zeros(3),
                     rng,

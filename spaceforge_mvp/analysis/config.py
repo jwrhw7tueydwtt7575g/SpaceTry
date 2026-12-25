@@ -93,7 +93,7 @@ class Config:
             ir_w_m2=(0, 1000),
             altitude_event_km=(0, 100000),
             gimbal_rad=(-0.2, 0.2),
-            version=(1, 1),
+            version=(1, 2),
             duration=(0.1, 172800),
             step=(0.05, 120),
             tolerance=(1e-11, 1e-3),
@@ -137,8 +137,8 @@ class Config:
             self.mission not in KINDS
             or self.body not in ("earth", "moon", "mars")
             or self.preset not in PRESETS
-            or self.solver not in ("adaptive", "rk4")
-            or self.distribution not in ("normal", "uniform")
+            or self.solver not in ("adaptive", "rk4", "dop853")
+            or self.distribution not in ("normal", "uniform", "lhs")
         ):
             raise ValueError("Invalid scenario")
         if (
@@ -161,6 +161,11 @@ class Config:
             gfc(self.gravity_file)
         start = utc(self.epoch)
         stop = start + timedelta(seconds=self.duration)
+        if self.version == 2:
+            if self.body != "earth" or stop.year >= 2030 or self.equator_t != 3.12e-5:
+                raise ValueError("Profile 2 requires Earth before 2030 and no dipole override")
+            if (self.dipole_am2 or self.adcs or self.mission == "sil") and self.duration * (1+self.samples+2*len(self.dispersions)) > 3600:
+                raise ValueError("Reduce IGRF campaign to 3600 simulated seconds")
         if any(start < date <= stop for date, _ in LEAPS):
             raise ValueError("Split propagation at leap-second boundaries")
         if stop.year > UTC_END_YEAR:

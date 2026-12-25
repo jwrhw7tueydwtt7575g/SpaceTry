@@ -8,6 +8,7 @@
       "tolerance": 0.1,
       "unit": "m",
       "source": "planets",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
@@ -18,6 +19,7 @@
       "tolerance": 1e-06,
       "unit": "km\u00b3/s\u00b2",
       "source": "mu",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
@@ -28,6 +30,7 @@
       "tolerance": 0.0001,
       "unit": "m/s\u00b2",
       "source": "planets",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
@@ -38,6 +41,7 @@
       "tolerance": 0.05,
       "unit": "m/s",
       "source": "planets",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
@@ -48,6 +52,7 @@
       "tolerance": 0.05,
       "unit": "m/s",
       "source": "planets",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
@@ -58,6 +63,7 @@
       "tolerance": 0.1,
       "unit": "m",
       "source": "satellites",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
@@ -68,6 +74,7 @@
       "tolerance": 1e-06,
       "unit": "km\u00b3/s\u00b2",
       "source": "mu",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
@@ -78,6 +85,7 @@
       "tolerance": 0.0001,
       "unit": "m/s\u00b2",
       "source": "satellites",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
@@ -88,6 +96,7 @@
       "tolerance": 0.05,
       "unit": "m/s",
       "source": "satellites",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
@@ -98,6 +107,7 @@
       "tolerance": 0.05,
       "unit": "m/s",
       "source": "satellites",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
@@ -108,6 +118,7 @@
       "tolerance": 0.1,
       "unit": "m",
       "source": "planets",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
@@ -118,6 +129,7 @@
       "tolerance": 1e-06,
       "unit": "km\u00b3/s\u00b2",
       "source": "satellites",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
@@ -128,6 +140,7 @@
       "tolerance": 0.0001,
       "unit": "m/s\u00b2",
       "source": "planets",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
@@ -138,6 +151,7 @@
       "tolerance": 0.05,
       "unit": "m/s",
       "source": "planets",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
@@ -148,6 +162,7 @@
       "tolerance": 0.05,
       "unit": "m/s",
       "source": "planets",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
@@ -158,6 +173,7 @@
       "tolerance": 2.0324e-07,
       "unit": "ratio",
       "source": "moon_zonals",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
@@ -168,6 +184,7 @@
       "tolerance": 1.9586e-06,
       "unit": "ratio",
       "source": "mars_zonals",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
@@ -178,6 +195,7 @@
       "tolerance": 0.03,
       "unit": "min",
       "source": "mu",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
@@ -188,26 +206,29 @@
       "tolerance": 0.001,
       "unit": "h",
       "source": "mu",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
       "name": "10 orbits \u00b7 energy",
-      "measured": 1.1209784211985152e-09,
+      "measured": 5.06850850179319e-09,
       "reference": 0.0,
-      "delta": 1.1209784211985152e-09,
+      "delta": 5.06850850179319e-09,
       "tolerance": 2e-08,
       "unit": "fraction",
       "source": "integrator",
+      "category": "solution_verification",
       "status": "PASS"
     },
     {
       "name": "10 orbits \u00b7 angular momentum",
-      "measured": 5.604892105992576e-10,
+      "measured": 2.5342541398742924e-09,
       "reference": 0.0,
-      "delta": 5.604892105992576e-10,
+      "delta": 2.5342541398742924e-09,
       "tolerance": 2e-08,
       "unit": "fraction",
       "source": "integrator",
+      "category": "solution_verification",
       "status": "PASS"
     },
     {
@@ -218,16 +239,62 @@
       "tolerance": 0.3,
       "unit": "order",
       "source": "integrator",
+      "category": "solution_verification",
       "status": "PASS"
     },
     {
       "name": "Adaptive error ratio 1e\u221210 / 1e\u22126",
-      "measured": 0.0005031816187996631,
+      "measured": 0.0019286992275936049,
       "reference": 0.0,
-      "delta": 0.0005031816187996631,
+      "delta": 0.0019286992275936049,
       "tolerance": 0.05,
       "unit": "ratio",
       "source": "integrator",
+      "category": "solution_verification",
+      "status": "PASS"
+    },
+    {
+      "name": "DOPRI5 quartic dense output order",
+      "measured": 4.572969114125538,
+      "reference": 4.6,
+      "delta": 0.027030885874461674,
+      "tolerance": 0.6,
+      "unit": "order",
+      "source": "integrator",
+      "category": "solution_verification",
+      "status": "PASS"
+    },
+    {
+      "name": "DOPRI5 dense endpoint consistency",
+      "measured": 0.0,
+      "reference": 0.0,
+      "delta": 0.0,
+      "tolerance": 1e-12,
+      "unit": "state",
+      "source": "integrator",
+      "category": "solution_verification",
+      "status": "PASS"
+    },
+    {
+      "name": "Eccentric e=0.7 Kepler position",
+      "measured": 0.005600764664974262,
+      "reference": 0.0,
+      "delta": 0.005600764664974262,
+      "tolerance": 0.5,
+      "unit": "m",
+      "source": "integrator",
+      "category": "solution_verification",
+      "status": "PASS"
+    },
+    {
+      "name": "Mixed-unit small-state tracking",
+      "measured": 3.483201700433137e-11,
+      "reference": 0.0,
+      "delta": 3.483201700433137e-11,
+      "tolerance": 1e-07,
+      "unit": "rad/s",
+      "source": "integrator",
+      "category": "solution_verification",
       "status": "PASS"
     },
     {
@@ -238,46 +305,51 @@
       "tolerance": 1e-06,
       "unit": "m\u00b2/s\u00b2",
       "source": "mu",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
       "name": "Apoapsis radius",
-      "measured": 8800000.00022091,
+      "measured": 8800000.00138369,
       "reference": 8800000.0,
-      "delta": 0.0002209097146987915,
+      "delta": 0.0013836901634931564,
       "tolerance": 0.1,
       "unit": "m",
       "source": "mu",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
       "name": "Kepler position",
-      "measured": 0.0005596336638965442,
+      "measured": 0.0029737939537415503,
       "reference": 0.0,
-      "delta": 0.0005596336638965442,
+      "delta": 0.0029737939537415503,
       "tolerance": 0.1,
       "unit": "m",
       "source": "mu",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
       "name": "Nodal rate degree 0",
-      "measured": 3.1896635004266374e-23,
+      "measured": 6.301545676319479e-21,
       "reference": 0.0,
-      "delta": 3.1896635004266374e-23,
+      "delta": 6.301545676319479e-21,
       "tolerance": 1.618568633823116e-08,
       "unit": "rad/s",
       "source": "j2_rate",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
       "name": "Nodal rate degree 2",
-      "measured": -6.483141277487337e-07,
+      "measured": -6.483141267926396e-07,
       "reference": -6.474274535292464e-07,
-      "delta": 8.866742194873151e-10,
+      "delta": 8.866732633931584e-10,
       "tolerance": 1.618568633823116e-08,
       "unit": "rad/s",
       "source": "j2_rate",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
@@ -288,6 +360,7 @@
       "tolerance": 1.2250000000000001e-05,
       "unit": "kg/m\u00b3",
       "source": "density",
+      "category": "model_form",
       "status": "PASS"
     },
     {
@@ -298,6 +371,7 @@
       "tolerance": 4.1351000000000004e-06,
       "unit": "kg/m\u00b3",
       "source": "density",
+      "category": "model_form",
       "status": "PASS"
     },
     {
@@ -308,6 +382,7 @@
       "tolerance": 8.891000000000001e-07,
       "unit": "kg/m\u00b3",
       "source": "density",
+      "category": "model_form",
       "status": "PASS"
     },
     {
@@ -318,6 +393,7 @@
       "tolerance": 1.0269000000000001e-08,
       "unit": "kg/m\u00b3",
       "source": "density",
+      "category": "model_form",
       "status": "PASS"
     },
     {
@@ -328,6 +404,7 @@
       "tolerance": 1.8458e-10,
       "unit": "kg/m\u00b3",
       "source": "density",
+      "category": "model_form",
       "status": "PASS"
     },
     {
@@ -338,6 +415,7 @@
       "tolerance": 1e-07,
       "unit": "kg/m\u00b3",
       "source": "assumption",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
@@ -348,6 +426,7 @@
       "tolerance": 1e-08,
       "unit": "m/s\u00b2",
       "source": "drag",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
@@ -358,6 +437,7 @@
       "tolerance": 1,
       "unit": "m/s",
       "source": "planets",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
@@ -368,6 +448,7 @@
       "tolerance": 1e-08,
       "unit": "m/s\u00b2",
       "source": "assumption",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
@@ -378,6 +459,7 @@
       "tolerance": 1e-15,
       "unit": "N m",
       "source": "gnc",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
@@ -388,6 +470,7 @@
       "tolerance": 60.0,
       "unit": "m/s",
       "source": "design",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
@@ -398,6 +481,7 @@
       "tolerance": 0.3,
       "unit": "deg",
       "source": "design",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
@@ -408,6 +492,7 @@
       "tolerance": 0.0001,
       "unit": "m/s",
       "source": "design",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
@@ -418,6 +503,7 @@
       "tolerance": 0.2,
       "unit": "dB",
       "source": "link",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
@@ -428,16 +514,18 @@
       "tolerance": 0,
       "unit": "count",
       "source": "assumption",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
       "name": "Battery draw during eclipse",
-      "measured": -0.320883417711201,
+      "measured": -0.3208834177112294,
       "reference": -0.32088341771118384,
-      "delta": 1.715294573045867e-14,
+      "delta": 4.5574655160862676e-14,
       "tolerance": 0.005,
       "unit": "Wh/sample",
       "source": "assumption",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
@@ -448,6 +536,7 @@
       "tolerance": 1e-12,
       "unit": "kg/s",
       "source": "rocket",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
@@ -458,6 +547,7 @@
       "tolerance": 0.0001,
       "unit": "ratio",
       "source": "rocket",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
@@ -468,6 +558,7 @@
       "tolerance": 1e-07,
       "unit": "kg",
       "source": "rocket",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
@@ -478,6 +569,7 @@
       "tolerance": 1e-05,
       "unit": "m/s",
       "source": "rocket",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
@@ -488,6 +580,7 @@
       "tolerance": 1e-07,
       "unit": "kg",
       "source": "rocket",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
@@ -498,6 +591,7 @@
       "tolerance": 1e-07,
       "unit": "m/s",
       "source": "rocket",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
@@ -508,36 +602,40 @@
       "tolerance": 1e-07,
       "unit": "m/s",
       "source": "rocket",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
       "name": "Torque-free inertial momentum",
-      "measured": 4.113169686024817e-11,
+      "measured": 1.1153522828668076e-10,
       "reference": 0.0,
-      "delta": 4.113169686024817e-11,
+      "delta": 1.1153522828668076e-10,
       "tolerance": 1e-08,
       "unit": "N m s",
       "source": "gnc",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
       "name": "Quaternion norm",
-      "measured": 0.9999999999565714,
+      "measured": 0.9999999998287082,
       "reference": 1.0,
-      "delta": 4.342859405426225e-11,
+      "delta": 1.7129175855501444e-10,
       "tolerance": 1e-08,
       "unit": "ratio",
       "source": "gnc",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
       "name": "Constant torque",
-      "measured": 0.5,
+      "measured": 0.5000000000000002,
       "reference": 0.5,
-      "delta": 0.0,
+      "delta": 2.220446049250313e-16,
       "tolerance": 1e-09,
       "unit": "rad/s",
       "source": "gnc",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
@@ -548,6 +646,7 @@
       "tolerance": 1e-12,
       "unit": "N m",
       "source": "gnc",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
@@ -558,6 +657,7 @@
       "tolerance": 0,
       "unit": "N s",
       "source": "assumption",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
@@ -568,26 +668,29 @@
       "tolerance": 0.001,
       "unit": "s",
       "source": "mu",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
       "name": "Vacuum energy at impact",
-      "measured": 1224.8250762504285,
+      "measured": 1224.8250762504385,
       "reference": 1224.825079267212,
-      "delta": 3.0167834665917326e-06,
+      "delta": 3.016773462150013e-06,
       "tolerance": 0.001,
       "unit": "m\u00b2/s\u00b2",
       "source": "mu",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
       "name": "Impact localization",
-      "measured": 9.292270988225937e-07,
+      "measured": 9.285286068916321e-07,
       "reference": 0.0,
-      "delta": 9.292270988225937e-07,
+      "delta": 9.285286068916321e-07,
       "tolerance": 0.0001,
       "unit": "m",
       "source": "integrator",
+      "category": "solution_verification",
       "status": "PASS"
     },
     {
@@ -598,16 +701,18 @@
       "tolerance": 0,
       "unit": "boolean",
       "source": "assumption",
+      "category": "code_verification",
       "status": "PASS"
     },
     {
       "name": "Planar Studio coast",
-      "measured": 7.627732327659613e-07,
+      "measured": 3.6085301917627534e-05,
       "reference": 0.0,
-      "delta": 7.627732327659613e-07,
+      "delta": 3.6085301917627534e-05,
       "tolerance": 0.01,
       "unit": "m",
       "source": "integrator",
+      "category": "solution_verification",
       "status": "PASS"
     },
     {
@@ -618,6 +723,7 @@
       "tolerance": 1e-12,
       "unit": "m/s\u00b2",
       "source": "ephemeris",
+      "category": "model_form",
       "status": "PASS"
     },
     {
@@ -628,86 +734,227 @@
       "tolerance": 0,
       "unit": "boolean",
       "source": "assumption",
+      "category": "code_verification",
+      "status": "PASS"
+    },
+    {
+      "name": "IERS 2010 ERA at J2000",
+      "measured": 280.46061837504,
+      "reference": 280.46061837504,
+      "delta": 0.0,
+      "tolerance": 1e-09,
+      "unit": "deg",
+      "source": "gmst",
+      "category": "code_verification",
+      "status": "PASS"
+    },
+    {
+      "name": "IAU 1976 precession orthogonality",
+      "measured": 2.482543766460983e-16,
+      "reference": 0.0,
+      "delta": 2.482543766460983e-16,
+      "tolerance": 1e-14,
+      "unit": "matrix",
+      "source": "assumption",
+      "category": "code_verification",
+      "status": "PASS"
+    },
+    {
+      "name": "WGS-84 geodetic round-trip",
+      "measured": 9.313225746154785e-10,
+      "reference": 0.0,
+      "delta": 9.313225746154785e-10,
+      "tolerance": 1e-06,
+      "unit": "m",
+      "source": "planets",
+      "category": "code_verification",
+      "status": "PASS"
+    },
+    {
+      "name": "Pines zonal degree-6 parity",
+      "measured": 3.552713678800501e-15,
+      "reference": 0.0,
+      "delta": 3.552713678800501e-15,
+      "tolerance": 1e-12,
+      "unit": "m/s\u00b2",
+      "source": "zonals",
+      "category": "code_verification",
+      "status": "PASS"
+    },
+    {
+      "name": "Pines tesseral polar gradient",
+      "measured": 3.9236380115410876e-10,
+      "reference": 0.0,
+      "delta": 3.9236380115410876e-10,
+      "tolerance": 1e-07,
+      "unit": "fraction",
+      "source": "zonals",
+      "category": "code_verification",
+      "status": "PASS"
+    },
+    {
+      "name": "Sentman edge-on skin friction",
+      "measured": 0.14104739588693907,
+      "reference": 0.14104739588693907,
+      "delta": 0.0,
+      "tolerance": 1e-12,
+      "unit": "coeff",
+      "source": "drag",
+      "category": "code_verification",
+      "status": "PASS"
+    },
+    {
+      "name": "Alfano isotropic 2D Pc",
+      "measured": 0.11750309741540461,
+      "reference": 0.11750309741540454,
+      "delta": 6.938893903907228e-17,
+      "tolerance": 1e-12,
+      "unit": "probability",
+      "source": "assumption",
+      "category": "code_verification",
+      "status": "PASS"
+    },
+    {
+      "name": "Alfano dilution bound",
+      "measured": 1.0,
+      "reference": 1.0,
+      "delta": 0.0,
+      "tolerance": 0.0,
+      "unit": "boolean",
+      "source": "assumption",
+      "category": "code_verification",
+      "status": "PASS"
+    },
+    {
+      "name": "Saltelli/Jansen Sobol Ishigami",
+      "measured": 0.03534018289257873,
+      "reference": 0.0,
+      "delta": 0.03534018289257873,
+      "tolerance": 0.06,
+      "unit": "index",
+      "source": "assumption",
+      "category": "solution_verification",
+      "status": "PASS"
+    },
+    {
+      "name": "Chi-square 95% upper quantile (dof=6)",
+      "measured": 14.449375335432705,
+      "reference": 14.44937533544792,
+      "delta": 1.5214496329463145e-11,
+      "tolerance": 1e-05,
+      "unit": "chi2",
+      "source": "assumption",
+      "category": "code_verification",
+      "status": "PASS"
+    },
+    {
+      "name": "Geomagnetic SH gradient B=-grad(V)",
+      "measured": 8.872437874438855e-10,
+      "reference": 0.0,
+      "delta": 8.872437874438855e-10,
+      "tolerance": 1e-07,
+      "unit": "fraction",
+      "source": "assumption",
+      "category": "code_verification",
+      "status": "PASS"
+    },
+    {
+      "name": "OrbitEKF multi-seed NIS consistency",
+      "measured": 1.0,
+      "reference": 1.0,
+      "delta": 0.0,
+      "tolerance": 0.0,
+      "unit": "boolean",
+      "source": "gnc",
+      "category": "solution_verification",
       "status": "PASS"
     },
     {
       "name": "CSPICE 60.0 s position",
-      "measured": 7.618239229583548e-07,
+      "measured": 3.710492735874997e-05,
       "reference": 0.0,
-      "delta": 7.618239229583548e-07,
+      "delta": 3.710492735874997e-05,
       "tolerance": 0.2,
       "unit": "m",
       "source": "oracle",
+      "category": "model_form",
       "status": "PASS"
     },
     {
       "name": "CSPICE 60.0 s velocity",
-      "measured": 1.0388292168686423e-09,
+      "measured": 5.307384686303397e-08,
       "reference": 0.0,
-      "delta": 1.0388292168686423e-09,
+      "delta": 5.307384686303397e-08,
       "tolerance": 0.0002,
       "unit": "m/s",
       "source": "oracle",
+      "category": "model_form",
       "status": "PASS"
     },
     {
       "name": "CSPICE 1200.0 s position",
-      "measured": 0.0005616863858626241,
+      "measured": 0.0026364253653251312,
       "reference": 0.0,
-      "delta": 0.0005616863858626241,
+      "delta": 0.0026364253653251312,
       "tolerance": 0.2,
       "unit": "m",
       "source": "oracle",
+      "category": "model_form",
       "status": "PASS"
     },
     {
       "name": "CSPICE 1200.0 s velocity",
-      "measured": 5.78935940592225e-07,
+      "measured": 2.6669433094397665e-06,
       "reference": 0.0,
-      "delta": 5.78935940592225e-07,
+      "delta": 2.6669433094397665e-06,
       "tolerance": 0.0002,
       "unit": "m/s",
       "source": "oracle",
+      "category": "model_form",
       "status": "PASS"
     },
     {
       "name": "CSPICE 3600.0 s position",
-      "measured": 0.0008348391029029976,
+      "measured": 0.005107129250528279,
       "reference": 0.0,
-      "delta": 0.0008348391029029976,
+      "delta": 0.005107129250528279,
       "tolerance": 0.2,
       "unit": "m",
       "source": "oracle",
+      "category": "model_form",
       "status": "PASS"
     },
     {
       "name": "CSPICE 3600.0 s velocity",
-      "measured": 3.9802731736732863e-07,
+      "measured": 2.5902751637311743e-06,
       "reference": 0.0,
-      "delta": 3.9802731736732863e-07,
+      "delta": 2.5902751637311743e-06,
       "tolerance": 0.0002,
       "unit": "m/s",
       "source": "oracle",
+      "category": "model_form",
       "status": "PASS"
     },
     {
       "name": "CSPICE 7200.0 s position",
-      "measured": 0.003501514062688718,
+      "measured": 0.014103361172984039,
       "reference": 0.0,
-      "delta": 0.003501514062688718,
+      "delta": 0.014103361172984039,
       "tolerance": 0.2,
       "unit": "m",
       "source": "oracle",
+      "category": "model_form",
       "status": "PASS"
     },
     {
       "name": "CSPICE 7200.0 s velocity",
-      "measured": 4.493381484623254e-06,
+      "measured": 1.7895948460230887e-05,
       "reference": 0.0,
-      "delta": 4.493381484623254e-06,
+      "delta": 1.7895948460230887e-05,
       "tolerance": 0.0002,
       "unit": "m/s",
       "source": "oracle",
+      "category": "model_form",
       "status": "PASS"
     },
     {
@@ -718,6 +965,7 @@
       "tolerance": 0.01,
       "unit": "fraction",
       "source": "ephemeris",
+      "category": "model_form",
       "status": "PASS"
     },
     {
@@ -728,6 +976,7 @@
       "tolerance": 0.03,
       "unit": "fraction",
       "source": "ephemeris",
+      "category": "model_form",
       "status": "PASS"
     },
     {
@@ -738,6 +987,7 @@
       "tolerance": 0.01,
       "unit": "fraction",
       "source": "ephemeris",
+      "category": "model_form",
       "status": "PASS"
     },
     {
@@ -748,6 +998,7 @@
       "tolerance": 0.03,
       "unit": "fraction",
       "source": "ephemeris",
+      "category": "model_form",
       "status": "PASS"
     },
     {
@@ -758,6 +1009,7 @@
       "tolerance": 0.01,
       "unit": "fraction",
       "source": "ephemeris",
+      "category": "model_form",
       "status": "PASS"
     },
     {
@@ -768,6 +1020,7 @@
       "tolerance": 0.03,
       "unit": "fraction",
       "source": "ephemeris",
+      "category": "model_form",
       "status": "PASS"
     },
     {
@@ -778,6 +1031,7 @@
       "tolerance": 0.01,
       "unit": "fraction",
       "source": "ephemeris",
+      "category": "model_form",
       "status": "PASS"
     },
     {
@@ -788,24 +1042,27 @@
       "tolerance": 0.03,
       "unit": "fraction",
       "source": "ephemeris",
+      "category": "model_form",
       "status": "PASS"
     },
     {
       "name": "Hardware correlation",
       "status": "SKIPPED",
-      "reason": "Requires independent flight hardware measurements"
+      "reason": "Requires independent flight hardware measurements",
+      "category": "not_supported"
     },
     {
       "name": "External full-force validation",
       "status": "SKIPPED",
-      "reason": "Requires an independent multi-force trajectory fixture (set SPACEFORGE_FULL_FORCE_FIXTURE and reviewed SPACEFORGE_FULL_FORCE_SHA256)"
+      "reason": "Requires independent review and explicit selection of a multi-force trajectory fixture (set SPACEFORGE_FULL_FORCE_FIXTURE and reviewed SPACEFORGE_FULL_FORCE_SHA256)",
+      "category": "external_pending"
     }
   ],
-  "generated": "2026-12-23T14:40:29.145806+00:00",
-  "version_hash": "126e989e1a040e448bd166093606f25734dc56b622c8fa8af4573b7e8b75b57e",
+  "generated": "2026-12-25T17:43:44.580827+00:00",
+  "version_hash": "0593174f6e9d865bb19a04461e96baaec29563a5dd9a79ea32f98d3ca753261f",
   "identity": {
     "model": "analysis-1.0",
-    "code_sha256": "e7d08d51282a0555366d6d9074bbbcb1184fc32a642d92a48482a9ac47e60731",
+    "code_sha256": "31f45c72436247374b3d6de9311a98fc081220e82f6043a0611a8ed7677e540c",
     "dependencies": {
       "python": "3.12.3",
       "numpy": "1.26.4",
@@ -813,9 +1070,11 @@
       "sgp4": null,
       "fastapi": "0.115.6",
       "pydantic": "2.10.4",
-      "reportlab": null
+      "reportlab": null,
+      "scipy": "1.11.4",
+      "pyerfa": null
     },
-    "dependency_sha256": "0b9ef70701a0649bcffe6fc64adf21a61fc8ad33f7216571f63bc4079e48c894",
+    "dependency_sha256": "83e219e54912dc6cf8c4b46e15b0303cd910bbc495479ee29c2ec4210dc1b024",
     "fixture_sha256": "d3c5e683214053c18d948b380a96e70c9c94b2de45b5c3e409ab544b46c6b420"
   },
   "sources": {
@@ -849,7 +1108,7 @@
     "assumption": "Engineering assumption (unverified). See docs/analysis_core.md."
   },
   "counts": {
-    "PASS": 79,
+    "PASS": 95,
     "FAIL": 0,
     "SKIPPED": 2
   },
@@ -861,13 +1120,14 @@
       "verified_numeric": "Measured against an analytic solution, published constant or independent reference fixture.",
       "verified_invariant": "Checked through conservation laws, analytic identities or controlled regression properties.",
       "test_only": "Exercised by implementation/regression tests only; no independent accuracy certification.",
-      "external_pending": "Internal evidence exists, but the stated independent comparison has not been supplied.",
+      "external_pending": "Evidence is pending independent review or comparison.",
       "not_supported": "Outside the implemented model or service boundary."
     },
     "counts": {
-      "items": 23,
-      "implemented": 19,
-      "not_supported": 4,
+      "items": 25,
+      "implemented": 21,
+      "partial": 1,
+      "not_supported": 3,
       "external_pending": 1
     },
     "items": [
@@ -901,10 +1161,11 @@
         "support": "implemented",
         "verification": "test_only",
         "scope": "Differential third-body acceleration for Sun/Moon around Earth, Sun/Earth around Moon and Mars.",
-        "limitation": "Offline ephemerides are low-precision analytic approximations; Mars uses a circular ephemeris. No independent ephemeris compare beyond the CSPICE Sun/Moon sample epochs.",
+        "limitation": "Offline ephemerides are low-precision analytic approximations; Mars uses a circular ephemeris. Monthly DE440s comparisons for 2020\u20132030 show peak angular differences of 1531 arcsec for the Sun and 9222 arcsec for the Moon. Use kernel vectors for precision studies.",
         "evidence": [
           "Mars third-body composition test",
-          "Analytic ephemeris fixture at four epochs"
+          "Analytic ephemeris fixture at four epochs",
+          "docs/benchmarks/de440s.json"
         ]
       },
       {
@@ -926,8 +1187,8 @@
         "area": "Dynamics and environment",
         "support": "implemented",
         "verification": "verified_numeric",
-        "scope": "Absorbing-area SRP with inverse-square scaling and cylindrical shadow.",
-        "limitation": "Constant 1361 W/m\u00b2 reference flux, no penumbra, no attitude-dependent area or specular reflection.",
+        "scope": "Absorbing-area SRP with inverse-square scaling and cylindrical shadow in profile 1 or uniform-disc penumbra in Earth profile 2.",
+        "limitation": "Constant 1361 W/m\u00b2 reference flux, no limb darkening, no attitude-dependent area or specular reflection.",
         "evidence": [
           "Sunlight pressure check",
           "Eclipse crossing and battery draw checks"
@@ -1006,11 +1267,15 @@
         "id": "estimation_and_navigation",
         "area": "Attitude and control",
         "support": "implemented",
-        "verification": "test_only",
-        "scope": "Bounded 6-error-state AttitudeMEKF (quaternion + gyro bias, star/sun/mag updates) and 6-state OrbitEKF (Cartesian position/velocity, two-body or J2, GNSS updates) with Joseph covariance, residuals, NIS gating and dropout handling.",
-        "limitation": "Software analysis and teaching aid only; uncorrelated white Gaussian noise, known epoch/Sun/dipole vectors, no latency/time-tag drift/misalignment or flight navigation integrity.",
+        "verification": "verified_invariant",
+        "scope": "Bounded 6-error-state AttitudeMEKF, 6-state OrbitEKF (two-body or J2), Bar-Shalom NEES/NIS exact chi-square consistency diagnostics (filter_consistency.py), and Schmidt semi-normalized geomagnetic SH evaluator with operator SHC loader (geomagnetic.py).",
+        "limitation": "Software analysis and teaching aid only; uncorrelated white Gaussian noise, known epoch/Sun vectors, no latency/time-tag drift/misalignment or flight navigation integrity. Profile 2 uses bundled IGRF-14 with approximate Earth rotation. Note legacy forces.magnetic uses opposite dipole polarity to real Earth IGRF g10 < 0.",
         "evidence": [
+          "OrbitEKF multi-seed NIS consistency",
+          "Chi-square 95% upper quantile (dof=6)",
+          "Geomagnetic SH gradient B=-grad(V)",
           "tests/test_analysis_estimation.py",
+          "tests/test_analysis_phase3.py",
           "GET/POST /api/analysis/estimation"
         ]
       },
@@ -1031,11 +1296,26 @@
         "area": "Mission behavior",
         "support": "implemented",
         "verification": "verified_invariant",
-        "scope": "Seeded sensitivity pairs, independent dispersion trials, Wilson intervals and altitude envelopes.",
-        "limitation": "Results condition on operator-supplied distributions. No correlated distributions, Sobol indices or validated probability of mission success.",
+        "scope": "Seeded sensitivity pairs, independent dispersion trials with Wilson intervals, stratified uniform trials without Wilson intervals, altitude envelopes, plus Cholesky correlated Gaussian sampling, Latin Hypercube Sampling, Saltelli (2010)/Jansen (1999) Sobol global sensitivity indices, and Au & Beck (2001) Subset Simulation (uq.py).",
+        "limitation": "Results condition on operator-supplied distributions and covariances. No validated probability of mission success or polynomial-chaos surrogates.",
         "evidence": [
           "Binomial interval check",
-          "Seeded campaign determinism tests"
+          "Seeded campaign determinism tests",
+          "Saltelli/Jansen Sobol Ishigami",
+          "tests/test_analysis_phase3.py"
+        ]
+      },
+      {
+        "id": "conjunction_collision_probability",
+        "area": "Mission behavior",
+        "support": "implemented",
+        "verification": "verified_numeric",
+        "scope": "Short-term linear encounter B-plane projection, exact 1D-reduced Alfano (2005) 2D spherical-object collision probability (Pc), and probability-dilution bound (Pc_max) in conjunction.py.",
+        "limitation": "Requires positive-definite covariance. Optional two-body STM transports independent 6D uncertainties up to one hour to a supplied epoch. Linear relative motion, spherical HBR, Gaussian uncorrelated errors; no covariance-realism certification or operational conjunction-screening/maneuver authority.",
+        "evidence": [
+          "Alfano isotropic 2D Pc",
+          "Alfano dilution bound",
+          "tests/test_analysis_phase3.py"
         ]
       },
       {
@@ -1043,12 +1323,17 @@
         "area": "Verification and reproducibility",
         "support": "implemented",
         "verification": "verified_numeric",
-        "scope": "Fixed RK4 and adaptive Dormand\u2013Prince 5(4) with cubic Hermite dense output.",
-        "limitation": "Acceptance tolerances are project thresholds, not a formal error bound across discontinuities or discrete events. Compute and step budgets apply.",
+        "scope": "Fixed RK4 with cubic Hermite dense output and adaptive Dormand\u2013Prince 5(4) with Hairer\u2013N\u00f8rsett\u2013Wanner quartic continuous extension and per-state physical-unit atol/rtol error scaling (max or rms norm). Optional SciPy DOP853 with order 7 dense output.",
+        "limitation": "Acceptance tolerances are project thresholds, not a formal error bound across discontinuities or discrete events. No Gauss\u2013Jackson or symplectic multistep integrator yet. Compute and step budgets apply.",
         "evidence": [
           "RK4 halving order",
+          "DOPRI5 quartic dense output order",
+          "DOPRI5 dense endpoint consistency",
           "Adaptive error ratio",
-          "Energy and angular-momentum drift"
+          "Eccentric e=0.7 Kepler position",
+          "Mixed-unit small-state tracking",
+          "Energy and angular-momentum drift",
+          "examples/benchmark_integrator.py"
         ]
       },
       {
@@ -1068,11 +1353,14 @@
         "area": "Verification and reproducibility",
         "support": "implemented",
         "verification": "external_pending",
-        "scope": "Offline full-force cross-check harness and operator fixture-assembly tool for an operator-supplied Orekit, GMAT or Basilisk result.",
-        "limitation": "No independent full-force fixture ships with the repository and the assembly tool never generates the external state. The validation row stays SKIPPED until an operator supplies an external fixture with a reviewed SHA-256 digest.",
+        "scope": "Offline full-force cross-check harness supporting single- and multi-case fixtures (1\u20134 regimes), optional multi-epoch sample_states residuals, and operator templates for Orekit and Basilisk.",
+        "limitation": "Orekit candidate available for independent review. Shared ephemeris knots limit independence. Drag remains excluded. The validation row stays SKIPPED until an operator supplies an external fixture with a reviewed SHA-256 digest.",
         "evidence": [
           "Full-force fixture harness tests",
           "examples/assemble_full_force_fixture.py",
+          "examples/external_vv/full_force_regimes.json",
+          "examples/external_vv/run_orekit_plan.py",
+          "examples/external_vv/run_basilisk_plan.py",
           "Validation suite SKIPPED row when absent"
         ]
       },
@@ -1082,9 +1370,10 @@
         "support": "not_supported",
         "verification": "not_supported",
         "scope": "Correlation against flight hardware, environmental test or on-orbit telemetry.",
-        "limitation": "Not included. Requires an independent test campaign with customer hardware and data.",
+        "limitation": "The GOES-19 field magnitude residual study compares an environment model to public measurements. Spacecraft hardware correlation requires an independent campaign with characterized instrumentation.",
         "evidence": [
-          "Validation suite SKIPPED row"
+          "Validation suite SKIPPED row",
+          "docs/benchmarks/goes19_residuals.csv"
         ]
       },
       {
@@ -1141,12 +1430,29 @@
       {
         "id": "tesseral_tides_relativity",
         "area": "Model boundaries",
-        "support": "not_supported",
-        "verification": "not_supported",
-        "scope": "Tesseral gravity, solid/body tides, precession/nutation, Earth orientation corrections and relativistic dynamics.",
-        "limitation": "Not implemented. Use a qualified orbit-determination tool when these terms affect the decision.",
+        "support": "partial",
+        "verification": "verified_invariant",
+        "scope": "Singularity-free Pines (1973) static spherical-harmonic gravity module (gravity_field.py, degree <= 20, restricted ICGEM parser) and IAU 1976 precession + IERS 2010 ERA + EOP table + WGS-84 geodesy (earth_orientation.py).",
+        "limitation": "Default simulations remain zonal-only (forces.gravity). No bundled EGM2008/GGM05S coefficient file, no solid/ocean tides, no relativistic dynamics, and approximate GMST in simulation. Optional ERFA IAU 2006/2000A station transforms require EOP data and omit observed dX/dY.",
         "evidence": [
-          "docs/analysis_core.md"
+          "Pines zonal degree-6 parity",
+          "Pines tesseral polar gradient",
+          "IERS 2010 ERA at J2000",
+          "IAU 1976 precession orthogonality",
+          "WGS-84 geodetic round-trip",
+          "tests/test_analysis_phase2.py"
+        ]
+      },
+      {
+        "id": "rarefied_aerodynamics_and_dynamic_atmosphere",
+        "area": "Dynamics and environment",
+        "support": "implemented",
+        "verification": "verified_invariant",
+        "scope": "Sentman (1961) closed-form free-molecular flat-plate aerodynamic coefficients (aerodynamics.py) plus SpaceWeather/DynamicAtmosphereProvider/DynamicAdapterBridge contracts (atmosphere.py).",
+        "limitation": "Isolated flat plate in free-molecular flow (Kn >> 1) with diffuse reflection only; no transitional regime, panel shadowing, CLL scattering or atomic-oxygen chemistry. No bundled NRLMSIS 2.0/JB2008/DTM-2020 model; dynamic thermosphere evaluation requires an operator-supplied backend.",
+        "evidence": [
+          "Sentman edge-on skin friction",
+          "tests/test_analysis_phase2.py"
         ]
       },
       {
@@ -1194,7 +1500,7 @@
       }
     ],
     "open_actions": [
-      "Generate and review an independent full-force trajectory fixture with Orekit, GMAT or Basilisk and supply its SHA-256 digest.",
+      "Independently review the Orekit candidate, force assumptions, tolerances and SHA-256 before enabling it.",
       "Correlate at least one scenario against customer hardware/environmental or flight telemetry.",
       "Complete independent security testing and an external assurance review for any enterprise trust claim.",
       "Replace the local email outbox with SMTP or an approved identity broker before public hosted use."
@@ -1209,27 +1515,22 @@
     {
       "name": "External full-force validation",
       "status": "SKIPPED",
-      "reason": "Requires an independent multi-force trajectory fixture (set SPACEFORGE_FULL_FORCE_FIXTURE and reviewed SPACEFORGE_FULL_FORCE_SHA256)"
+      "reason": "Requires independent review and explicit selection of a multi-force trajectory fixture (set SPACEFORGE_FULL_FORCE_FIXTURE and reviewed SPACEFORGE_FULL_FORCE_SHA256)"
     },
     {
       "name": "combined_full_force_validation",
       "status": "EXTERNAL_PENDING",
-      "reason": "No independent full-force fixture ships with the repository and the assembly tool never generates the external state. The validation row stays SKIPPED until an operator supplies an external fixture with a reviewed SHA-256 digest."
+      "reason": "Orekit candidate available for independent review. Shared ephemeris knots limit independence. Drag remains excluded. The validation row stays SKIPPED until an operator supplies an external fixture with a reviewed SHA-256 digest."
     },
     {
       "name": "hardware_correlation",
       "status": "UNSUPPORTED",
-      "reason": "Not included. Requires an independent test campaign with customer hardware and data."
+      "reason": "The GOES-19 field magnitude residual study compares an environment model to public measurements. Spacecraft hardware correlation requires an independent campaign with characterized instrumentation."
     },
     {
       "name": "flight_certification",
       "status": "UNSUPPORTED",
       "reason": "SpaceForge is analysis decision support. It does not issue certifications or replace a qualified mission assurance process."
-    },
-    {
-      "name": "tesseral_tides_relativity",
-      "status": "UNSUPPORTED",
-      "reason": "Not implemented. Use a qualified orbit-determination tool when these terms affect the decision."
     },
     {
       "name": "cfd_structures_and_flex",

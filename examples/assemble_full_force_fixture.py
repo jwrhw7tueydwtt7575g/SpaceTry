@@ -29,24 +29,62 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
-from spaceforge_mvp.analysis.validation.full_force import assemble_fixture
+from spaceforge_mvp.analysis.validation.full_force import (
+    assemble_fixture,
+    assemble_multi_fixture,
+)
+
+
+def _read_json(path: Path, limit: int, label: str, parser: argparse.ArgumentParser):
+    if not path.is_file() or path.is_symlink():
+        parser.error(f"{label} file is missing or unsafe")
+    if path.stat().st_size > limit:
+        parser.error(f"{label} file exceeds {limit} bytes")
+    return json.loads(path.read_text(encoding="utf-8"))
 
 
 def main():
     parser = argparse.ArgumentParser()
-    parser.add_argument("plan", type=Path)
-    parser.add_argument("result", type=Path)
+    parser.add_argument("plan", type=Path, nargs="?")
+    parser.add_argument("result", type=Path, nargs="?")
+    parser.add_argument(
+        "--multi",
+        type=Path,
+        help="JSON list of {\"plan\": ..., \"result\": ...} pairs (1–4 cases)",
+    )
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--force", action="store_true")
     args = parser.parse_args()
-    for path, limit, label in ((args.plan, 2 * 1024 * 1024, "plan"), (args.result, 65536, "result")):
-        if not path.is_file() or path.is_symlink():
-            parser.error(f"{label} file is missing or unsafe")
-        if path.stat().st_size > limit:
-            parser.error(f"{label} file exceeds {limit} bytes")
-    plan_data = json.loads(args.plan.read_text())
-    result = json.loads(args.result.read_text())
-    fixture = assemble_fixture(plan_data, result)
+    if args.multi:
+        if args.plan or args.result:
+            parser.error("Use either positional plan/result or --multi, not both")
+        manifest = _read_json(args.multi, 65536, "multi manifest", parser)
+        if not isinstance(manifest, list) or not 1 <= len(manifest) <= 4:
+            parser.error("--multi manifest must contain 1–4 entries")
+        base_dir = args.multi.resolve().parent
+        pairs = []
+        for idx, entry in enumerate(manifest):
+            if not isinstance(entry, dict) or set(entry) != {"plan", "result"}:
+                parser.error(f"Invalid manifest entry {idx}")
+            plan_path = Path(entry["plan"])
+            result_path = Path(entry["result"])
+            if not plan_path.is_absolute():
+                plan_path = base_dir / plan_path
+            if not result_path.is_absolute():
+                result_path = base_dir / result_path
+            pairs.append(
+                (
+                    _read_json(plan_path, 2 * 1024 * 1024, f"plan[{idx}]", parser),
+                    _read_json(result_path, 262144, f"result[{idx}]", parser),
+                )
+            )
+        fixture = assemble_multi_fixture(pairs)
+    else:
+        if not args.plan or not args.result:
+            parser.error("Supply plan and result files, or --multi manifest.json")
+        plan_data = _read_json(args.plan, 2 * 1024 * 1024, "plan", parser)
+        result = _read_json(args.result, 262144, "result", parser)
+        fixture = assemble_fixture(plan_data, result)
     raw = (json.dumps(fixture, indent=2, sort_keys=True, allow_nan=False) + "\n").encode()
     if args.out.exists() and not args.force:
         parser.error("output exists; use a new path or --force")

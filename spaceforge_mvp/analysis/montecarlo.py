@@ -50,9 +50,16 @@ def campaign(c, cancel=lambda: False, progress=lambda f: None):
     failure = {}
     extremes = {}
     curves = []
+    design = None
+    if c.distribution == "lhs":
+        from .uq import latin_hypercube
+        if c.dispersions:
+            design = latin_hypercube(c.samples, len(c.dispersions), c.seed)
+        # Independent stream for Bernoulli faults.
+        rng = np.random.default_rng(np.random.SeedSequence(c.seed).spawn(1)[0])
     for index in range(c.samples):
         offset = {
-            k: float(
+            k: float(s * (2 * design[index, column] - 1)) if design is not None else float(
                 s
                 * (
                     np.clip(rng.normal(), -3, 3)
@@ -60,7 +67,7 @@ def campaign(c, cancel=lambda: False, progress=lambda f: None):
                     else rng.uniform(-1, 1)
                 )
             )
-            for k, s in sorted(c.dispersions.items())
+            for column, (k, s) in enumerate(sorted(c.dispersions.items()))
         }
         for k in ("sensor_fault", "actuator_fault", "hazard"):
             offset[k] = bool(rng.random() < getattr(c, k))
@@ -89,7 +96,7 @@ def campaign(c, cancel=lambda: False, progress=lambda f: None):
         n=c.samples,
         succeeded=count,
         probability=count / c.samples,
-        wilson95=interval(count, c.samples),
+        wilson95=None if design is not None else interval(count, c.samples),
         failure_modes=failure,
         trials=runs,
         extremes={k: v[1] for k, v in extremes.items()},

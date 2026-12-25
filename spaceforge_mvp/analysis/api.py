@@ -132,6 +132,21 @@ def install(app):
 
         return capability_matrix()
 
+    @router.get("/research")
+    def research_catalog():
+        from .research import catalog
+        return catalog()
+
+    @router.post("/research/{tool}")
+    def research_calculate(tool: str, data: dict, r: Request):
+        from .research import calculate
+        from numpy.linalg import LinAlgError
+        owner(r)
+        try:
+            return calculate(tool, data)
+        except (ValueError, TypeError, ArithmeticError, LinAlgError):
+            raise HTTPException(422, "Check fields, units and ranges against the example. IAU 2006 requires pyerfa.") from None
+
     @router.get("/design")
     def design_catalog():
         from .design import catalog

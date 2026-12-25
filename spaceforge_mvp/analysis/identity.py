@@ -21,6 +21,7 @@ def identity():
         root / "mission" / f
         for f in ("bodies.py", "physics.py", "params.py", "scene.py", "docking.py")
     ]
+    files.append(root / "analysis/IGRF14.shc")
     code = digest(
         {
             str(f.relative_to(root)): hashlib.sha256(f.read_bytes()).hexdigest()
@@ -28,7 +29,7 @@ def identity():
         }
     )
     deps = {"python": platform.python_version()}
-    for pkg in ("numpy", "spiceypy", "sgp4", "fastapi", "pydantic", "reportlab"):
+    for pkg in ("numpy", "spiceypy", "sgp4", "fastapi", "pydantic", "reportlab", "scipy", "pyerfa"):
         try:
             deps[pkg] = version(pkg)
         except PackageNotFoundError:

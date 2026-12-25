@@ -53,3 +53,25 @@ def test_retention_preserves_unrelated_folders(tmp_path):
         os.utime(path, (1, 1))
     Jobs(tmp_path).cleanup()
     assert b.exists() and not a.exists()
+
+
+def test_stratified_campaign():
+    c = Config(distribution="lhs", samples=8, duration=10, dispersions={"speed_mps": 1.0})
+    mc = campaign(c)["monte_carlo"]
+    assert mc["wilson95"] is None
+    assert sorted(int((1+t["offset"]["speed_mps"])*4) for t in mc["trials"]) == list(range(8))
+    assert mc == campaign(c)["monte_carlo"]
+
+
+def test_dop853_mission_and_dense_event():
+    pytest.importorskip("scipy")
+    import numpy as np
+    from spaceforge_mvp.analysis.integrator import HighOrderSolver
+    solver = HighOrderSolver(1e-10, 1.0, 1e-12)
+    step = solver.advance(lambda t,y: np.ones_like(y), 0, np.zeros(1), 1)
+    assert step.root(lambda t,y: y[0] - .375) == pytest.approx(.375)
+    c = Config(solver="dop853", duration=300, step=20)
+    run = campaign(c)
+    assert run["stats"]["dense_output"] == "dop853_order7"
+    assert run["summary"]["final_altitude_m"] == pytest.approx(
+        campaign(replace(c, solver="adaptive"))["summary"]["final_altitude_m"], abs=.05)

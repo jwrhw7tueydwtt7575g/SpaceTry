@@ -19,7 +19,7 @@ from .validation import validation
 ASSUMPTIONS = [
     "Engineering assumptions include generic vehicle hardware, fixed inertia, tank separation mass, thermal thresholds, controller gains and all uncertainty distributions.",
     "Geocentric spherical contact, approximate Earth rotation (UTC as UT1), idealized non-Earth pole and zero meridian. No tides, relativistic or flexible-body corrections.",
-    "Low-order geometric ephemerides, cylindrical shadow, no weather. Earth density is zero above 100 km. Mars density and dipole field are engineering approximations.",
+    "Low-order geometric ephemerides, profile 1 uses cylindrical shadow and legacy axial dipole. Earth profile 2 uses uniform-disc penumbra and rotating IGRF-14 with approximate GMST, no weather. Earth density is zero above 100 km. Mars density and dipole field are engineering approximations.",
     "Independent ideal thrust steering except optional body-mounted finite burns. No structural or navigation qualification. Conjunction uses a synthetic crossing object.",
     "Success means no configured constraint tripped within the simulated interval. Confidence intervals describe these trials only. Sampled peaks and crossings can miss short transients.",
     "Benchmarks apply to the implementation at reference settings. The submitted trajectory has no independent flight-data validation.",

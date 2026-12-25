@@ -1,0 +1,60 @@
+{
+  "description": "Three matched non-drag Earth orbital regimes sharing model center=earth, degree=2, srp=true, third_bodies=[sun, moon]. Total duration is 108000 s (<= 2 * 86400 s harness cap).",
+  "notice": "Decision support only. Not flight certification.",
+  "cases": [
+    {
+      "name": "leo_j2_srp_3b",
+      "config": {
+        "mission": "orbit",
+        "body": "earth",
+        "epoch": "2025-01-01T00:00:00Z",
+        "preset": "orbiter",
+        "altitude_km": 400.0,
+        "inclination": 51.6,
+        "eccentricity": 0.0,
+        "degree": 2,
+        "drag": false,
+        "srp": true,
+        "third_body": true,
+        "duration": 21600.0,
+        "step": 10.0,
+        "tolerance": 1e-10
+      }
+    },
+    {
+      "name": "meo_j2_srp_3b",
+      "config": {
+        "mission": "orbit",
+        "body": "earth",
+        "epoch": "2025-01-01T00:00:00Z",
+        "preset": "orbiter",
+        "altitude_km": 20000.0,
+        "inclination": 55.0,
+        "eccentricity": 0.0,
+        "degree": 2,
+        "drag": false,
+        "srp": true,
+        "third_body": true,
+        "duration": 43200.0,
+        "step": 10.0,
+        "tolerance": 1e-10
+      }
+    },
+    {
+      "name": "geo_j2_srp_3b",
+      "config": {
+        "mission": "geo",
+        "body": "earth",
+        "epoch": "2025-01-01T00:00:00Z",
+        "preset": "orbiter",
+        "degree": 2,
+        "drag": false,
+        "srp": true,
+        "third_body": true,
+        "duration": 43200.0,
+        "step": 10.0,
+        "tolerance": 1e-10
+      }
+    }
+  ]
+}

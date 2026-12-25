@@ -33,13 +33,15 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
-analysis = ["spiceypy==6.0.0", "sgp4==2.24", "reportlab==4.4.4"]
+analysis = ["scipy>=1.11,<2", "pyerfa==2.0.1.5", "spiceypy==6.0.0", "sgp4==2.24", "reportlab==4.4.4"]
 enterprise = ["cryptography==48.0.1", "PyJWT==2.15.1", "signxml==4.5.1", "pyotp==2.9.0"]
 
 [tool.setuptools.package-data]
+"spaceforge_mvp.analysis" = ["IGRF14.shc"]
 "spaceforge_mvp.analysis.validation" = ["reference.json", "README.md"]
 "spaceforge_mvp.product" = ["*.json"]
 "spaceforge_mvp.enterprise" = ["controls.json"]
+"spaceforge_mvp.mission" = ["apophis.json"]
 "spaceforge_mvp.mission.vision" = ["models/*.onnx", "models/*.json", "render_samples.cjs", "README.md"]
 "spaceforge_mvp.web" = ["static/*", "static/js/*", "static/vendor/*"]
 

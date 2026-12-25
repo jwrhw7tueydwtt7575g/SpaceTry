@@ -10,6 +10,7 @@ that an external model is validated by SpaceForge.
 from __future__ import annotations
 
 import math
+from dataclasses import dataclass
 from typing import Callable, Iterable, Protocol
 
 import numpy as np
@@ -17,6 +18,85 @@ import numpy as np
 
 class AtmosphereProvider(Protocol):
     def density(self, body: str, height_m: float) -> float: ...
+
+
+@dataclass(frozen=True)
+class SpaceWeather:
+    """Solar and geomagnetic driver indices for dynamic thermosphere providers.
+
+    ``f107`` / ``f107a`` are 10.7 cm solar radio flux (sfu); ``ap`` is daily
+    geomagnetic index (nT-equivalent scale, >= 0).
+    """
+
+    f107: float = 150.0
+    f107a: float = 150.0
+    ap: float = 15.0
+
+    def __post_init__(self) -> None:
+        for name, lo, hi in (
+            ("f107", 0.0, 1000.0),
+            ("f107a", 0.0, 1000.0),
+            ("ap", 0.0, 400.0),
+        ):
+            val = getattr(self, name)
+            if (
+                isinstance(val, bool)
+                or not isinstance(val, (int, float))
+                or not math.isfinite(val)
+                or not lo <= float(val) <= hi
+            ):
+                raise ValueError(f"{name} must be finite in [{lo}, {hi}]")
+
+
+class DynamicAtmosphereProvider(Protocol):
+    """Epoch-, position-, and space-weather-aware atmosphere provider contract.
+
+    Intended for external thermosphere models (e.g., NRLMSIS 2.0, JB2008,
+    DTM-2020). SpaceForge does not bundle or validate those external models.
+    """
+
+    def density_at(
+        self,
+        body: str,
+        r_ecef_m: Iterable[float],
+        epoch_utc: str,
+        weather: SpaceWeather | None = None,
+    ) -> float: ...
+
+
+class DynamicAdapterBridge:
+    """Adapt a legacy height-only ``AtmosphereProvider`` to ``DynamicAtmosphereProvider``."""
+
+    def __init__(self, base: AtmosphereProvider | None = None):
+        self.base = base or DefaultAtmosphere()
+
+    def density_at(
+        self,
+        body: str,
+        r_ecef_m: Iterable[float],
+        epoch_utc: str,
+        weather: SpaceWeather | None = None,
+    ) -> float:
+        from .constants import BODIES_3D
+        from .earth_orientation import ecef_to_geodetic
+        from .frames import utc
+
+        utc(epoch_utc)  # validate UTC format and range
+        if weather is not None and not isinstance(weather, SpaceWeather):
+            raise TypeError("weather must be a SpaceWeather instance or None")
+        arr = np.asarray(list(r_ecef_m), dtype=float)
+        if arr.shape != (3,) or not np.isfinite(arr).all():
+            raise ValueError("r_ecef_m must be a finite 3-vector")
+        if body == "earth":
+            _, _, height_m = ecef_to_geodetic(arr)
+        elif body in BODIES_3D:
+            height_m = float(np.linalg.norm(arr)) - BODIES_3D[body].radius
+        else:
+            raise ValueError("Unknown body key")
+        rho = float(self.base.density(body, height_m))
+        if not math.isfinite(rho) or rho < 0.0:
+            raise ValueError("Atmosphere provider returned invalid density")
+        return rho
 
 
 class DefaultAtmosphere:

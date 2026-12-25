@@ -4,6 +4,36 @@ import numpy as np
 
 from .frames import unit
 
+# Physical-unit absolute-tolerance floors for mixed error control:
+# scale_i = atol_i + rtol * max(|y_i|, |y_{n+1,i}|).
+# Order must stay synchronized with State.vector().
+STATE_ATOL = np.array(
+    [
+        1e-3,
+        1e-3,
+        1e-3,  # position (m) — 1 mm floor
+        1e-6,
+        1e-6,
+        1e-6,  # velocity (m/s) — 1 um/s floor
+        1e-9,
+        1e-9,
+        1e-9,
+        1e-9,  # quaternion (dimensionless)
+        1e-9,
+        1e-9,
+        1e-9,  # body angular rate (rad/s)
+        1e-9,
+        1e-9,
+        1e-9,  # wheel angular momentum (N m s)
+        1e-6,  # fuel mass (kg)
+        1e-6,  # battery energy (Wh)
+        1e-6,  # temperature (K)
+    ],
+    dtype=float,
+)
+ORBIT_ATOL = np.array([1e-3, 1e-3, 1e-3, 1e-6, 1e-6, 1e-6], dtype=float)
+ATTITUDE_ATOL = np.array([1e-9, 1e-9, 1e-9, 1e-9, 1e-9, 1e-9, 1e-9], dtype=float)
+
 
 @dataclass
 class State:

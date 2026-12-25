@@ -41,6 +41,10 @@ jobs:
           name: verification-evidence
           path: runs/release/
           if-no-files-found: error
+      - name: Seeded fuzz tests and four targeted mutation checks
+        run: |
+          python -m pytest -q spaceforge_mvp/tests/test_analysis_fuzz.py
+          python -m examples.check_mutations
       - name: MVP test suite
         run: python -m pytest spaceforge_mvp/tests -q
       - name: ROS package offline suites (dependency-optional, skip live tests)

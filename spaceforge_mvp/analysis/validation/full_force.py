@@ -60,14 +60,17 @@ from typing import Any, Dict, Iterable, List, Mapping
 import numpy as np
 
 from ..config import Config
-from ..constants import BODIES_3D
-from ..forces import Analytic
+from ..constants import AU, BODIES_3D, C, FLUX
+from ..forces import Analytic, perturbations, total
 from ..frames import J2000, utc
+from ..integrator import configured_solver
 from ..missions import launch_state, simulate
+from ..state import ORBIT_ATOL
 
 SCHEMA = 1
 MAX_FIXTURE_BYTES = 2 * 1024 * 1024
 MAX_CASES = 4
+MAX_SAMPLE_EPOCHS = 256
 MAX_CASE_DURATION_S = 86400.0
 MAX_POSITION_TOLERANCE_M = 100.0
 MAX_VELOCITY_TOLERANCE_MPS = 0.1
@@ -97,6 +100,7 @@ def _vector(value: Any, label: str, size: int = 3) -> np.ndarray:
 
 
 def _validate_external_config(c: Config) -> None:
+    _need(c.version == 1, "Fixture requires cylindrical profile 1")
     _need(
         c.mission in ("leo", "meo", "geo", "orbit"),
         "Full-force fixture supports unforced orbital missions only",
@@ -178,6 +182,8 @@ def plan(c: Config) -> Dict[str, Any]:
         central_body=dict(mu_m3_s2=b.mu, radius_m=b.radius, reference_radius_m=b.reference_radius),
         forces=dict(
             gravity_degree=c.degree,
+            mass_kg=craft.dry + craft.fuel,
+            third_mu={k: BODIES_3D[k].mu for k in third_body_names(c.body)} if c.third_body else {},
             gravity_zonals=list(b.zonals[: max(0, c.degree - 1)]),
             drag=False,
             srp=bool(c.srp),
@@ -186,10 +192,12 @@ def plan(c: Config) -> Dict[str, Any]:
             shadow="cylinder using Sun vector",
         ),
         ephemeris_knots=_knots(c) if (c.srp or c.third_body) else [],
+        constants=dict(flux_w_m2=FLUX, c_mps=C, au_m=AU),
         output_contract=dict(
             time_s=c.duration,
             state_order=["x_m", "y_m", "z_m", "vx_mps", "vy_mps", "vz_mps"],
             frame="body-centered inertial, same axes and epoch as initial_state",
+            optional_sample_states="list of {t_s, state} with 0 < t_s <= duration, <= 256 epochs",
         ),
     )
 
@@ -235,6 +243,68 @@ class _SampledEphemeris:
         return np.array(
             [np.interp(t, self.times, self.values[target][:, i]) for i in range(3)]
         )
+
+
+def _validate_sample_states(samples: Any, duration: float) -> List[tuple[float, np.ndarray]]:
+    _need(
+        isinstance(samples, list) and 1 <= len(samples) <= MAX_SAMPLE_EPOCHS,
+        f"sample_states must contain 1–{MAX_SAMPLE_EPOCHS} entries",
+    )
+    parsed: List[tuple[float, np.ndarray]] = []
+    previous = 0.0
+    for row in samples:
+        _need(
+            isinstance(row, Mapping) and set(row) == {"t_s", "state"},
+            "Invalid sample_states entry fields",
+        )
+        t_val = row["t_s"]
+        _need(
+            type(t_val) in (int, float)
+            and math.isfinite(t_val)
+            and previous < float(t_val) <= duration + 1e-9,
+            "sample_states times must strictly increase within (0, duration]",
+        )
+        previous = float(t_val)
+        parsed.append((min(float(t_val), duration), _vector(row["state"], "sample state", 6)))
+    return parsed
+
+
+def _propagate_sample_states(
+    c: Config, provider: Any, epochs_s: Iterable[float]
+) -> List[np.ndarray]:
+    b = BODIES_3D[c.body]
+    craft = c.craft()
+    epoch = utc(c.epoch)
+    days = (epoch - J2000).total_seconds() / 86400.0
+    mass = craft.dry + craft.fuel
+    models = perturbations(
+        c.body,
+        c.degree,
+        0.0,
+        craft.cr * craft.srp_area if c.srp else 0.0,
+        c.third_body,
+        days,
+        1.0,
+        provider,
+    )
+    y = launch_state(c, b, craft, {})[0][:6].copy()
+    solver = configured_solver(c, ORBIT_ATOL)
+
+    def rhs(at: float, state: np.ndarray) -> np.ndarray:
+        acc, _ = total(models, at, state[:3], state[3:6], mass)
+        return np.concatenate((state[3:6], acc))
+
+    t = 0.0
+    out: List[np.ndarray] = []
+    for target in epochs_s:
+        while t < target - 1e-12:
+            if solver.stats["accepted"] >= 50000:
+                raise ValueError("Integration budget exceeded")
+            seg = solver.advance(rhs, t, y, target)
+            t = seg.end
+            y = seg.y1.copy()
+        out.append(y.copy())
+    return out
 
 
 def _fixture_metadata_problem(data: Mapping[str, Any]) -> str | None:
@@ -310,6 +380,8 @@ def _fixture_metadata_problem(data: Mapping[str, Any]) -> str | None:
                 _need(needed <= set(provider.values), "Ephemeris targets are incomplete")
             else:
                 _need(case.get("ephemeris") in (None, []), "Unexpected ephemeris data")
+            if case.get("sample_states") is not None:
+                _validate_sample_states(case["sample_states"], cfg.duration)
         _need(total_duration <= 2 * MAX_CASE_DURATION_S, "Total fixture duration too large")
         return None
     except (ValueError, TypeError, KeyError, OverflowError, IndexError) as exc:
@@ -376,6 +448,39 @@ def compare_case(case: Mapping[str, Any]) -> List[dict]:
                     status="PASS" if delta <= tolerance else "FAIL",
                 )
             )
+        if case.get("sample_states") is not None:
+            parsed_samples = _validate_sample_states(case["sample_states"], c.duration)
+            actual_samples = _propagate_sample_states(
+                c, provider, [t_s for t_s, _ in parsed_samples]
+            )
+            residuals = []
+            max_pos = 0.0
+            max_vel = 0.0
+            for (t_s, ref_state), act_state in zip(parsed_samples, actual_samples):
+                pos_err = float(np.linalg.norm(act_state[:3] - ref_state[:3]))
+                vel_err = float(np.linalg.norm(act_state[3:6] - ref_state[3:6]))
+                max_pos = max(max_pos, pos_err)
+                max_vel = max(max_vel, vel_err)
+                residuals.append(
+                    dict(t_s=t_s, position_err_m=pos_err, velocity_err_mps=vel_err)
+                )
+            for label, measured, tolerance, unit in (
+                ("max epoch position", max_pos, float(tol["position_m"]), "m"),
+                ("max epoch velocity", max_vel, float(tol["velocity_mps"]), "m/s"),
+            ):
+                rows.append(
+                    dict(
+                        name=f"Full-force {name} {label}",
+                        measured=measured,
+                        reference=0.0,
+                        delta=measured,
+                        tolerance=tolerance,
+                        unit=unit,
+                        source=SOURCE,
+                        status="PASS" if measured <= tolerance else "FAIL",
+                        epochs=residuals,
+                    )
+                )
     except Exception as exc:
         rows.append(
             dict(
@@ -468,7 +573,7 @@ def assemble_fixture(
                 obj, sort_keys=True, separators=(",", ":"), allow_nan=False
             )
 
-        for key in ("center", "forces", "initial_state", "ephemeris_knots"):
+        for key in ("center", "forces", "initial_state", "ephemeris_knots", "constants", "central_body", "output_contract", "initial_epoch"):
             _need(
                 canonical(plan_data.get(key)) == canonical(expected[key]),
                 f"Plan {key} does not match the current SpaceForge plan",
@@ -486,6 +591,7 @@ def assemble_fixture(
         "ephemeris",
         "integrator",
         "final_state",
+        "sample_states",
         "tolerance",
     }
     unknown = set(external_result) - allowed
@@ -526,6 +632,21 @@ def assemble_fixture(
         )
     name = external_result.get("name", "external_case")
     _need(isinstance(name, str) and 1 <= len(name) <= 80, "Invalid case name")
+    case_entry: Dict[str, Any] = dict(
+        name=name,
+        config=expected["config"],
+        initial_state=expected["initial_state"],
+        final_state=final_state.tolist(),
+        ephemeris=expected["ephemeris_knots"],
+        tolerance={k: float(v) for k, v in tolerance.items()},
+    )
+    if external_result.get("sample_states") is not None:
+        parsed_samples = _validate_sample_states(
+            external_result["sample_states"], c.duration
+        )
+        case_entry["sample_states"] = [
+            dict(t_s=t_s, state=state.tolist()) for t_s, state in parsed_samples
+        ]
     data = dict(
         schema=SCHEMA,
         independent=True,
@@ -543,21 +664,40 @@ def assemble_fixture(
             ephemeris=external_result["ephemeris"],
             integrator=external_result["integrator"],
         ),
-        cases=[
-            dict(
-                name=name,
-                config=expected["config"],
-                initial_state=expected["initial_state"],
-                final_state=final_state.tolist(),
-                ephemeris=expected["ephemeris_knots"],
-                tolerance={k: float(v) for k, v in tolerance.items()},
-            )
-        ],
+        cases=[case_entry],
     )
     problem = _fixture_metadata_problem(data)
     if problem:
         raise ValueError(problem)
     return data
+
+
+def assemble_multi_fixture(
+    pairs: Iterable[tuple[Mapping[str, Any], Mapping[str, Any]]],
+) -> Dict[str, Any]:
+    """Assemble 1–MAX_CASES matched cases into one SHA-256-pinnable fixture."""
+    items = list(pairs)
+    _need(1 <= len(items) <= MAX_CASES, f"Expected 1–{MAX_CASES} (plan, result) pairs")
+    base: Dict[str, Any] | None = None
+    cases: List[Dict[str, Any]] = []
+    for plan_data, external_result in items:
+        single = assemble_fixture(plan_data, external_result)
+        if base is None:
+            base = dict(single)
+            base["cases"] = []
+        else:
+            for key in ("tool", "tool_version", "model"):
+                _need(
+                    single[key] == base[key],
+                    f"Multi-case fixture mismatch in {key}",
+                )
+        cases.extend(single["cases"])
+    assert base is not None
+    base["cases"] = cases
+    problem = _fixture_metadata_problem(base)
+    if problem:
+        raise ValueError(problem)
+    return base
 
 
 def load_external_source() -> tuple[Path, str, bytes | None, str | None, str | None]:

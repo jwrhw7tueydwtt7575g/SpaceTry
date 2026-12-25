@@ -113,7 +113,96 @@ def test_adaptive_orbit():
         if seg.start < period / 4 <= t:
             assert abs(seg.root(lambda t, y: y[0]) - period / 4) < 0.001
     assert np.linalg.norm(y - start) < 0.02 and s.stats["rejected"] > 0
+    assert s.stats["dense_output"] == "dopri5_quartic4"
+    assert s.stats["error_control"] == "legacy_scalar"
     qdot, wdot = derivative(
         [1, 0, 0, 0], np.zeros(3), np.zeros(3), np.eye(3) * 2, np.ones(3), np.zeros(3)
     )
     assert not qdot.any() and np.allclose(wdot, 0.5)
+
+
+def test_integrator_vector_atol_and_quartic_dense_output():
+    from spaceforge_mvp.analysis.state import ATTITUDE_ATOL, ORBIT_ATOL, STATE_ATOL
+
+    for vec, expected_len in (
+        (STATE_ATOL, 19),
+        (ORBIT_ATOL, 6),
+        (ATTITUDE_ATOL, 7),
+    ):
+        assert vec.shape == (expected_len,)
+        assert np.isfinite(vec).all() and np.all(vec > 0)
+
+    # Negative input validation
+    for kwargs in (
+        dict(atol=True),
+        dict(atol=0.0),
+        dict(atol=-1e-6),
+        dict(atol=math.nan),
+        dict(atol=math.inf),
+        dict(atol=[]),
+        dict(atol=[1e-6, False]),
+        dict(atol=[1e-6, -1e-6]),
+        dict(atol=[1e-6, math.nan]),
+        dict(error_norm="l1"),
+        dict(rtol=True),
+        dict(step=math.inf),
+    ):
+        with pytest.raises(ValueError):
+            Solver(**kwargs)
+
+    # Vector length mismatch caught at advance()
+    bad = Solver(1e-8, 10.0, atol=[1e-3, 1e-6])
+    with pytest.raises(ValueError):
+        bad.advance(lambda t, y: y, 0.0, np.zeros(3), 1.0)
+
+    # DOPRI5 quartic continuous extension beats cubic Hermite and hits order >= 4
+    for u in (0.25, 0.5, 0.75):
+        q_errs = []
+        c_errs = []
+        for h in (0.4, 0.2, 0.1):
+            s = Solver(0.99, h, fixed=False, atol=1e6)
+            seg = s.advance(lambda t, y: y, 0.0, np.array([1.0]), h)
+            q_errs.append(abs(float(seg.at(u * h)[0]) - math.exp(u * h)))
+            seg.quartic = None
+            c_errs.append(abs(float(seg.at(u * h)[0]) - math.exp(u * h)))
+        assert math.log2(q_errs[1] / q_errs[2]) >= 4.0
+        assert q_errs[-1] < c_errs[-1] / 10.0
+
+    # Mixed-unit small-state tracking (1e7 m alongside 1e-4 rad/s oscillating state)
+    def mixed_rhs(t, y):
+        return np.array([7500.0, 2.5e-7 * math.cos(0.05 * t), 1e-5])
+
+    exact_omega = 1e-4 + (2.5e-7 / 0.05) * math.sin(0.05 * 100.0)
+    for norm in ("max", "rms"):
+        s_mix = Solver(
+            1e-8, 25.0, fixed=False, atol=[1e-3, 1e-9, 1e-9], error_norm=norm
+        )
+        ym = np.array([7e6, 1e-4, 0.0])
+        tm = 0.0
+        while tm < 100.0:
+            seg = s_mix.advance(mixed_rhs, tm, ym, 100.0)
+            ym = seg.y1
+            tm = seg.end
+        assert s_mix.stats["error_control"] == "mixed_atol_rtol"
+        assert s_mix.stats["error_norm"] == norm
+        assert abs(ym[1] - exact_omega) < 1e-7
+        assert abs(ym[2] - 1e-3) < 1e-7
+
+    # Eccentric e=0.7 orbit with ORBIT_ATOL closes cleanly and verifies event root
+    a_ecc = 20_000_000.0
+    r0, v0 = f.cartesian(b.mu, a_ecc, 0.7, 0.5, 0.0, 0.0, 0.0)
+    y0 = np.r_[r0, v0]
+    period = math.tau * math.sqrt(a_ecc**3 / b.mu)
+    se = Solver(1e-10, 120.0, fixed=False, atol=ORBIT_ATOL)
+    y, t = y0.copy(), 0.0
+    while t < period:
+        seg = se.advance(lambda t, y: np.r_[y[3:], a.gravity(y[:3], b)[0]], t, y, period)
+        y, t = seg.y1, seg.end
+    assert np.linalg.norm(y[:3] - y0[:3]) < 1.0
+    assert se.stats["error_control"] == "mixed_atol_rtol"
+
+    # Fixed RK4 stays on cubic Hermite dense output (quartic is None)
+    sr = Solver(1e-8, 1.0, fixed=True)
+    seg_rk = sr.advance(lambda t, y: y, 0.0, np.array([1.0]), 1.0)
+    assert seg_rk.quartic is None
+    assert sr.stats["dense_output"] == "rk4_hermite3"

@@ -1,0 +1,302 @@
+{
+  "circular_leo_10_orbits": {
+    "dopri5_legacy_rtol1e8": {
+      "ang_mom_rel_drift": 7.623441352322175e-10,
+      "energy_rel_drift": 1.5246882104361923e-09,
+      "pos_closure_err_m": 0.4696065975908425,
+      "stats": {
+        "accepted": 1849,
+        "dense_output": "dopri5_quartic4",
+        "error_control": "legacy_scalar",
+        "error_norm": "max",
+        "evaluations": 12943,
+        "max_step": 30.0,
+        "min_step": 8.654580492569949,
+        "rejected": 0
+      },
+      "vel_closure_err_mps": 0.0005320415082000122,
+      "vs_scipy_dop853_m": 0.4695959351376266,
+      "wall_s": 0.16279
+    },
+    "dopri5_orbit_atol_rtol1e10": {
+      "ang_mom_rel_drift": 7.623441352322175e-10,
+      "energy_rel_drift": 1.5246882104361923e-09,
+      "pos_closure_err_m": 0.4696065975908425,
+      "stats": {
+        "accepted": 1849,
+        "dense_output": "dopri5_quartic4",
+        "error_control": "mixed_atol_rtol",
+        "error_norm": "max",
+        "evaluations": 12943,
+        "max_step": 30.0,
+        "min_step": 8.654580492569949,
+        "rejected": 0
+      },
+      "vel_closure_err_mps": 0.0005320415082000122,
+      "vs_scipy_dop853_m": 0.4695959351376266,
+      "wall_s": 0.15374
+    },
+    "dopri5_orbit_atol_rtol1e8": {
+      "ang_mom_rel_drift": 7.623441352322175e-10,
+      "energy_rel_drift": 1.5246882104361923e-09,
+      "pos_closure_err_m": 0.4696065975908425,
+      "stats": {
+        "accepted": 1849,
+        "dense_output": "dopri5_quartic4",
+        "error_control": "mixed_atol_rtol",
+        "error_norm": "max",
+        "evaluations": 12943,
+        "max_step": 30.0,
+        "min_step": 8.654580492569949,
+        "rejected": 0
+      },
+      "vel_closure_err_mps": 0.0005320415082000122,
+      "vs_scipy_dop853_m": 0.4695959351376266,
+      "wall_s": 0.16647
+    },
+    "rk4_step10s": {
+      "ang_mom_rel_drift": 1.6302898744653305e-10,
+      "energy_rel_drift": 3.2605776585839735e-10,
+      "pos_closure_err_m": 0.26478567002248476,
+      "stats": {
+        "accepted": 5545,
+        "dense_output": "rk4_hermite3",
+        "error_control": "legacy_scalar",
+        "error_norm": "max",
+        "evaluations": 33270,
+        "max_step": 10.0,
+        "min_step": 8.654580492569949,
+        "rejected": 0
+      },
+      "vel_closure_err_mps": 0.00030002658955331627,
+      "vs_scipy_dop853_m": 0.2647963361351964,
+      "wall_s": 0.21451
+    }
+  },
+  "dense_output_midstep": {
+    "dopri5_quartic4_err_m": 0.0028070191201837835,
+    "hermite3_err_m": 0.3770920285129821,
+    "improvement_factor": 134.33895971762846,
+    "midpoint_t_s": 30.0,
+    "step_s": 60.0
+  },
+  "eccentric_e07_1_orbit": {
+    "dopri5_legacy_rtol1e8": {
+      "ang_mom_rel_drift": 1.3313236805027672e-09,
+      "energy_rel_drift": 7.510778166123533e-09,
+      "pos_closure_err_m": 11.147207026415332,
+      "stats": {
+        "accepted": 256,
+        "dense_output": "dopri5_quartic4",
+        "error_control": "legacy_scalar",
+        "error_norm": "max",
+        "evaluations": 1834,
+        "max_step": 120.0,
+        "min_step": 28.726102864504355,
+        "rejected": 6
+      },
+      "vel_closure_err_mps": 0.01155007264410543,
+      "vs_scipy_dop853_m": 11.147084893008412,
+      "wall_s": 0.02111
+    },
+    "dopri5_orbit_atol_rtol1e10": {
+      "ang_mom_rel_drift": 7.5533275456606e-11,
+      "energy_rel_drift": 5.745299787992287e-10,
+      "pos_closure_err_m": 0.34705591113677486,
+      "stats": {
+        "accepted": 304,
+        "dense_output": "dopri5_quartic4",
+        "error_control": "mixed_atol_rtol",
+        "error_norm": "max",
+        "evaluations": 2135,
+        "max_step": 120.0,
+        "min_step": 19.135168839366088,
+        "rejected": 1
+      },
+      "vel_closure_err_mps": 0.00035977690908345735,
+      "vs_scipy_dop853_m": 0.34693377777424683,
+      "wall_s": 0.02655
+    },
+    "dopri5_orbit_atol_rtol1e8": {
+      "ang_mom_rel_drift": 1.3902123618103798e-09,
+      "energy_rel_drift": 7.86776040128248e-09,
+      "pos_closure_err_m": 11.659889682380681,
+      "stats": {
+        "accepted": 255,
+        "dense_output": "dopri5_quartic4",
+        "error_control": "mixed_atol_rtol",
+        "error_norm": "max",
+        "evaluations": 1813,
+        "max_step": 120.0,
+        "min_step": 30.862770183131943,
+        "rejected": 4
+      },
+      "vel_closure_err_mps": 0.012080947619548076,
+      "vs_scipy_dop853_m": 11.659767548972702,
+      "wall_s": 0.02149
+    }
+  },
+  "long_arc_circular_400km": [
+    {
+      "ang_mom_rel_drift": 1.1887396751111032e-07,
+      "energy_rel_drift": 2.377479772078509e-07,
+      "method": "RK4",
+      "orbits": 30,
+      "phase_rad": 3.9377368364278634e-05,
+      "pos_closure_err_m": 266.6293203396833,
+      "stats": {
+        "accepted": 5545,
+        "dense_output": "rk4_hermite3",
+        "error_control": "legacy_scalar",
+        "error_norm": "max",
+        "evaluations": 33270,
+        "max_step": 30.0,
+        "min_step": 25.963741477695294,
+        "rejected": 0
+      },
+      "vel_closure_err_mps": 0.30212588433593474,
+      "wall_s": 0.20216
+    },
+    {
+      "ang_mom_rel_drift": 2.2871982071965135e-09,
+      "energy_rel_drift": 4.57439622555936e-09,
+      "method": "DP54",
+      "orbits": 30,
+      "phase_rad": -6.391771975786954e-07,
+      "pos_closure_err_m": 4.3279850679637635,
+      "stats": {
+        "accepted": 5545,
+        "dense_output": "dopri5_quartic4",
+        "error_control": "mixed_atol_rtol",
+        "error_norm": "max",
+        "evaluations": 38815,
+        "max_step": 30.0,
+        "min_step": 25.963741477695294,
+        "rejected": 0
+      },
+      "vel_closure_err_mps": 0.004904181044794107,
+      "wall_s": 0.46468
+    },
+    {
+      "ang_mom_rel_drift": 5.87427811730552e-15,
+      "energy_rel_drift": 1.1517204893581636e-14,
+      "method": "DOP853",
+      "orbits": 30,
+      "phase_rad": 2.08220433886974e-12,
+      "pos_closure_err_m": 1.4099066013422908e-05,
+      "stats": {
+        "accepted": 5545,
+        "dense_output": "dop853_order7",
+        "error_control": "mixed_atol_rtol",
+        "error_norm": "dop853_blended",
+        "evaluations": 88720,
+        "max_step": 30.0,
+        "min_step": 25.963741477695294,
+        "rejected": 0
+      },
+      "vel_closure_err_mps": 1.5941520643432988e-08,
+      "wall_s": 0.83348
+    },
+    {
+      "ang_mom_rel_drift": 3.9627061598687395e-07,
+      "energy_rel_drift": 7.925417032373546e-07,
+      "method": "RK4",
+      "orbits": 100,
+      "phase_rad": 0.0003926967379289395,
+      "pos_closure_err_m": 2658.957255669397,
+      "stats": {
+        "accepted": 18483,
+        "dense_output": "rk4_hermite3",
+        "error_control": "legacy_scalar",
+        "error_norm": "max",
+        "evaluations": 110898,
+        "max_step": 30.0,
+        "min_step": 26.545804925612174,
+        "rejected": 0
+      },
+      "vel_closure_err_mps": 3.0130028706003973,
+      "wall_s": 0.68078
+    },
+    {
+      "ang_mom_rel_drift": 7.624432489897517e-09,
+      "energy_rel_drift": 1.5248864962043987e-08,
+      "method": "DP54",
+      "orbits": 100,
+      "phase_rad": -7.1608008914389275e-06,
+      "pos_closure_err_m": 48.48595330556476,
+      "stats": {
+        "accepted": 18483,
+        "dense_output": "dopri5_quartic4",
+        "error_control": "mixed_atol_rtol",
+        "error_norm": "max",
+        "evaluations": 129381,
+        "max_step": 30.0,
+        "min_step": 26.545804925612174,
+        "rejected": 0
+      },
+      "vel_closure_err_mps": 0.054941950062697996,
+      "wall_s": 1.50726
+    },
+    {
+      "ang_mom_rel_drift": 1.8503976069512388e-14,
+      "energy_rel_drift": 3.720943119464836e-14,
+      "method": "DOP853",
+      "orbits": 100,
+      "phase_rad": 1.7989106438137167e-11,
+      "pos_closure_err_m": 0.0001218045958840113,
+      "stats": {
+        "accepted": 18483,
+        "dense_output": "dop853_order7",
+        "error_control": "mixed_atol_rtol",
+        "error_norm": "dop853_blended",
+        "evaluations": 295728,
+        "max_step": 30.0,
+        "min_step": 26.545804925612174,
+        "rejected": 0
+      },
+      "vel_closure_err_mps": 1.3807256688873061e-07,
+      "wall_s": 2.92693
+    }
+  ],
+  "notice": "Decision support only. Not flight certification.",
+  "scipy_reference": "DOP853 (rtol=1e-13, atol=1e-14)",
+  "sixdof_adcs_gg_600s": {
+    "final_altitude_m": 399999.9999999907,
+    "omega_end": [
+      -4.0895293675747285e-07,
+      3.6324543484915734e-08,
+      -5.8953241756024954e-08
+    ],
+    "stats": {
+      "accepted": 610,
+      "dense_output": "dopri5_quartic4",
+      "error_control": "mixed_atol_rtol",
+      "error_norm": "max",
+      "evaluations": 4403,
+      "max_step": 1.0,
+      "min_step": 0.012128479564437968,
+      "rejected": 19
+    }
+  },
+  "state_atol": [
+    0.001,
+    0.001,
+    0.001,
+    1e-06,
+    1e-06,
+    1e-06,
+    1e-09,
+    1e-09,
+    1e-09,
+    1e-09,
+    1e-09,
+    1e-09,
+    1e-09,
+    1e-09,
+    1e-09,
+    1e-09,
+    1e-06,
+    1e-06,
+    1e-06
+  ]
+}

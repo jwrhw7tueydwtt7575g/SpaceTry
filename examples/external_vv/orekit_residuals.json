@@ -1,0 +1,559 @@
+{
+  "notice": "Decision support only. Not flight certification.",
+  "review": "Pending independent review",
+  "sha256": "a1d9f1bc4b1ef96732546efcd8577b75585c1cd39d05b76ead9875cf90e51ec1",
+  "rows": [
+    {
+      "name": "Full-force leo_j2_srp_3b initial position",
+      "measured": 0.0,
+      "reference": 0.0,
+      "delta": 0.0,
+      "tolerance": 1e-06,
+      "unit": "m",
+      "source": "external_fixture",
+      "status": "PASS"
+    },
+    {
+      "name": "Full-force leo_j2_srp_3b initial velocity",
+      "measured": 0.0,
+      "reference": 0.0,
+      "delta": 0.0,
+      "tolerance": 1e-09,
+      "unit": "m/s",
+      "source": "external_fixture",
+      "status": "PASS"
+    },
+    {
+      "name": "Full-force leo_j2_srp_3b position",
+      "measured": 0.017899496814983398,
+      "reference": 0.0,
+      "delta": 0.017899496814983398,
+      "tolerance": 5.0,
+      "unit": "m",
+      "source": "external_fixture",
+      "status": "PASS"
+    },
+    {
+      "name": "Full-force leo_j2_srp_3b velocity",
+      "measured": 1.9761888828540133e-05,
+      "reference": 0.0,
+      "delta": 1.9761888828540133e-05,
+      "tolerance": 0.005,
+      "unit": "m/s",
+      "source": "external_fixture",
+      "status": "PASS"
+    },
+    {
+      "name": "Full-force leo_j2_srp_3b max epoch position",
+      "measured": 0.0303746263352046,
+      "reference": 0.0,
+      "delta": 0.0303746263352046,
+      "tolerance": 5.0,
+      "unit": "m",
+      "source": "external_fixture",
+      "status": "PASS",
+      "epochs": [
+        {
+          "t_s": 1800.0,
+          "position_err_m": 5.009294790660012e-05,
+          "velocity_err_mps": 7.79164997359626e-08
+        },
+        {
+          "t_s": 3600.0,
+          "position_err_m": 0.00039891981065457653,
+          "velocity_err_mps": 1.8581436386975822e-07
+        },
+        {
+          "t_s": 5400.0,
+          "position_err_m": 0.0009616287711175854,
+          "velocity_err_mps": 1.0896716296395645e-06
+        },
+        {
+          "t_s": 7200.0,
+          "position_err_m": 0.002528942595885226,
+          "velocity_err_mps": 2.8297043681607634e-06
+        },
+        {
+          "t_s": 9000.0,
+          "position_err_m": 0.0041248233712643575,
+          "velocity_err_mps": 4.913342141411132e-06
+        },
+        {
+          "t_s": 10800.0,
+          "position_err_m": 0.0072159160765917505,
+          "velocity_err_mps": 8.108151477657963e-06
+        },
+        {
+          "t_s": 12600.0,
+          "position_err_m": 0.01016258068868632,
+          "velocity_err_mps": 1.1482852726478092e-05
+        },
+        {
+          "t_s": 14400.0,
+          "position_err_m": 0.012987871549883357,
+          "velocity_err_mps": 1.506601806914818e-05
+        },
+        {
+          "t_s": 16200.0,
+          "position_err_m": 0.017695670284283812,
+          "velocity_err_mps": 1.9970748633706256e-05
+        },
+        {
+          "t_s": 18000.0,
+          "position_err_m": 0.02209811071885471,
+          "velocity_err_mps": 2.487676757579417e-05
+        },
+        {
+          "t_s": 19800.0,
+          "position_err_m": 0.025837430811550526,
+          "velocity_err_mps": 2.952470645826671e-05
+        },
+        {
+          "t_s": 21600.0,
+          "position_err_m": 0.0303746263352046,
+          "velocity_err_mps": 3.4103069922435906e-05
+        }
+      ]
+    },
+    {
+      "name": "Full-force leo_j2_srp_3b max epoch velocity",
+      "measured": 3.4103069922435906e-05,
+      "reference": 0.0,
+      "delta": 3.4103069922435906e-05,
+      "tolerance": 0.005,
+      "unit": "m/s",
+      "source": "external_fixture",
+      "status": "PASS",
+      "epochs": [
+        {
+          "t_s": 1800.0,
+          "position_err_m": 5.009294790660012e-05,
+          "velocity_err_mps": 7.79164997359626e-08
+        },
+        {
+          "t_s": 3600.0,
+          "position_err_m": 0.00039891981065457653,
+          "velocity_err_mps": 1.8581436386975822e-07
+        },
+        {
+          "t_s": 5400.0,
+          "position_err_m": 0.0009616287711175854,
+          "velocity_err_mps": 1.0896716296395645e-06
+        },
+        {
+          "t_s": 7200.0,
+          "position_err_m": 0.002528942595885226,
+          "velocity_err_mps": 2.8297043681607634e-06
+        },
+        {
+          "t_s": 9000.0,
+          "position_err_m": 0.0041248233712643575,
+          "velocity_err_mps": 4.913342141411132e-06
+        },
+        {
+          "t_s": 10800.0,
+          "position_err_m": 0.0072159160765917505,
+          "velocity_err_mps": 8.108151477657963e-06
+        },
+        {
+          "t_s": 12600.0,
+          "position_err_m": 0.01016258068868632,
+          "velocity_err_mps": 1.1482852726478092e-05
+        },
+        {
+          "t_s": 14400.0,
+          "position_err_m": 0.012987871549883357,
+          "velocity_err_mps": 1.506601806914818e-05
+        },
+        {
+          "t_s": 16200.0,
+          "position_err_m": 0.017695670284283812,
+          "velocity_err_mps": 1.9970748633706256e-05
+        },
+        {
+          "t_s": 18000.0,
+          "position_err_m": 0.02209811071885471,
+          "velocity_err_mps": 2.487676757579417e-05
+        },
+        {
+          "t_s": 19800.0,
+          "position_err_m": 0.025837430811550526,
+          "velocity_err_mps": 2.952470645826671e-05
+        },
+        {
+          "t_s": 21600.0,
+          "position_err_m": 0.0303746263352046,
+          "velocity_err_mps": 3.4103069922435906e-05
+        }
+      ]
+    },
+    {
+      "name": "Full-force meo_j2_srp_3b initial position",
+      "measured": 0.0,
+      "reference": 0.0,
+      "delta": 0.0,
+      "tolerance": 1e-06,
+      "unit": "m",
+      "source": "external_fixture",
+      "status": "PASS"
+    },
+    {
+      "name": "Full-force meo_j2_srp_3b initial velocity",
+      "measured": 0.0,
+      "reference": 0.0,
+      "delta": 0.0,
+      "tolerance": 1e-09,
+      "unit": "m/s",
+      "source": "external_fixture",
+      "status": "PASS"
+    },
+    {
+      "name": "Full-force meo_j2_srp_3b position",
+      "measured": 5.481892065008201e-07,
+      "reference": 0.0,
+      "delta": 5.481892065008201e-07,
+      "tolerance": 5.0,
+      "unit": "m",
+      "source": "external_fixture",
+      "status": "PASS"
+    },
+    {
+      "name": "Full-force meo_j2_srp_3b velocity",
+      "measured": 9.979943215963782e-11,
+      "reference": 0.0,
+      "delta": 9.979943215963782e-11,
+      "tolerance": 0.005,
+      "unit": "m/s",
+      "source": "external_fixture",
+      "status": "PASS"
+    },
+    {
+      "name": "Full-force meo_j2_srp_3b max epoch position",
+      "measured": 5.481892065008201e-07,
+      "reference": 0.0,
+      "delta": 5.481892065008201e-07,
+      "tolerance": 5.0,
+      "unit": "m",
+      "source": "external_fixture",
+      "status": "PASS",
+      "epochs": [
+        {
+          "t_s": 3600.0,
+          "position_err_m": 2.6407552657197836e-08,
+          "velocity_err_mps": 4.643101841943948e-12
+        },
+        {
+          "t_s": 7200.0,
+          "position_err_m": 7.736146322375233e-08,
+          "velocity_err_mps": 1.469333658078859e-11
+        },
+        {
+          "t_s": 10800.0,
+          "position_err_m": 1.1834171468564948e-07,
+          "velocity_err_mps": 2.0266578415195825e-11
+        },
+        {
+          "t_s": 14400.0,
+          "position_err_m": 1.9556887072930765e-07,
+          "velocity_err_mps": 2.3157537236843317e-11
+        },
+        {
+          "t_s": 18000.0,
+          "position_err_m": 2.253434999074326e-07,
+          "velocity_err_mps": 2.391858672992591e-11
+        },
+        {
+          "t_s": 21600.0,
+          "position_err_m": 2.2205562738424663e-07,
+          "velocity_err_mps": 2.649269238396211e-11
+        },
+        {
+          "t_s": 25200.0,
+          "position_err_m": 1.9461745136158166e-07,
+          "velocity_err_mps": 2.482020872593273e-11
+        },
+        {
+          "t_s": 28800.0,
+          "position_err_m": 1.2986524413193284e-07,
+          "velocity_err_mps": 2.3464698916257353e-11
+        },
+        {
+          "t_s": 32400.0,
+          "position_err_m": 8.018032927077593e-08,
+          "velocity_err_mps": 2.8226649796673665e-11
+        },
+        {
+          "t_s": 36000.0,
+          "position_err_m": 1.1006956325988589e-07,
+          "velocity_err_mps": 3.970194398273312e-11
+        },
+        {
+          "t_s": 39600.0,
+          "position_err_m": 2.6982650775405034e-07,
+          "velocity_err_mps": 6.19078853773863e-11
+        },
+        {
+          "t_s": 43200.0,
+          "position_err_m": 5.481892065008201e-07,
+          "velocity_err_mps": 9.979943215963782e-11
+        }
+      ]
+    },
+    {
+      "name": "Full-force meo_j2_srp_3b max epoch velocity",
+      "measured": 9.979943215963782e-11,
+      "reference": 0.0,
+      "delta": 9.979943215963782e-11,
+      "tolerance": 0.005,
+      "unit": "m/s",
+      "source": "external_fixture",
+      "status": "PASS",
+      "epochs": [
+        {
+          "t_s": 3600.0,
+          "position_err_m": 2.6407552657197836e-08,
+          "velocity_err_mps": 4.643101841943948e-12
+        },
+        {
+          "t_s": 7200.0,
+          "position_err_m": 7.736146322375233e-08,
+          "velocity_err_mps": 1.469333658078859e-11
+        },
+        {
+          "t_s": 10800.0,
+          "position_err_m": 1.1834171468564948e-07,
+          "velocity_err_mps": 2.0266578415195825e-11
+        },
+        {
+          "t_s": 14400.0,
+          "position_err_m": 1.9556887072930765e-07,
+          "velocity_err_mps": 2.3157537236843317e-11
+        },
+        {
+          "t_s": 18000.0,
+          "position_err_m": 2.253434999074326e-07,
+          "velocity_err_mps": 2.391858672992591e-11
+        },
+        {
+          "t_s": 21600.0,
+          "position_err_m": 2.2205562738424663e-07,
+          "velocity_err_mps": 2.649269238396211e-11
+        },
+        {
+          "t_s": 25200.0,
+          "position_err_m": 1.9461745136158166e-07,
+          "velocity_err_mps": 2.482020872593273e-11
+        },
+        {
+          "t_s": 28800.0,
+          "position_err_m": 1.2986524413193284e-07,
+          "velocity_err_mps": 2.3464698916257353e-11
+        },
+        {
+          "t_s": 32400.0,
+          "position_err_m": 8.018032927077593e-08,
+          "velocity_err_mps": 2.8226649796673665e-11
+        },
+        {
+          "t_s": 36000.0,
+          "position_err_m": 1.1006956325988589e-07,
+          "velocity_err_mps": 3.970194398273312e-11
+        },
+        {
+          "t_s": 39600.0,
+          "position_err_m": 2.6982650775405034e-07,
+          "velocity_err_mps": 6.19078853773863e-11
+        },
+        {
+          "t_s": 43200.0,
+          "position_err_m": 5.481892065008201e-07,
+          "velocity_err_mps": 9.979943215963782e-11
+        }
+      ]
+    },
+    {
+      "name": "Full-force geo_j2_srp_3b initial position",
+      "measured": 0.0,
+      "reference": 0.0,
+      "delta": 0.0,
+      "tolerance": 1e-06,
+      "unit": "m",
+      "source": "external_fixture",
+      "status": "PASS"
+    },
+    {
+      "name": "Full-force geo_j2_srp_3b initial velocity",
+      "measured": 0.0,
+      "reference": 0.0,
+      "delta": 0.0,
+      "tolerance": 1e-09,
+      "unit": "m/s",
+      "source": "external_fixture",
+      "status": "PASS"
+    },
+    {
+      "name": "Full-force geo_j2_srp_3b position",
+      "measured": 1.9899851641422395e-07,
+      "reference": 0.0,
+      "delta": 1.9899851641422395e-07,
+      "tolerance": 5.0,
+      "unit": "m",
+      "source": "external_fixture",
+      "status": "PASS"
+    },
+    {
+      "name": "Full-force geo_j2_srp_3b velocity",
+      "measured": 8.95397453298865e-12,
+      "reference": 0.0,
+      "delta": 8.95397453298865e-12,
+      "tolerance": 0.005,
+      "unit": "m/s",
+      "source": "external_fixture",
+      "status": "PASS"
+    },
+    {
+      "name": "Full-force geo_j2_srp_3b max epoch position",
+      "measured": 1.9899851641422395e-07,
+      "reference": 0.0,
+      "delta": 1.9899851641422395e-07,
+      "tolerance": 5.0,
+      "unit": "m",
+      "source": "external_fixture",
+      "status": "PASS",
+      "epochs": [
+        {
+          "t_s": 3600.0,
+          "position_err_m": 6.747677223345122e-08,
+          "velocity_err_mps": 4.025701959548241e-12
+        },
+        {
+          "t_s": 7200.0,
+          "position_err_m": 6.013925746956051e-08,
+          "velocity_err_mps": 6.119690501678567e-12
+        },
+        {
+          "t_s": 10800.0,
+          "position_err_m": 1.0074208201923795e-07,
+          "velocity_err_mps": 8.655746168664892e-12
+        },
+        {
+          "t_s": 14400.0,
+          "position_err_m": 9.587734895991258e-08,
+          "velocity_err_mps": 5.3117943896723666e-12
+        },
+        {
+          "t_s": 18000.0,
+          "position_err_m": 1.218174597001197e-07,
+          "velocity_err_mps": 4.638906966626789e-12
+        },
+        {
+          "t_s": 21600.0,
+          "position_err_m": 9.592342193902304e-08,
+          "velocity_err_mps": 4.863984452714454e-12
+        },
+        {
+          "t_s": 25200.0,
+          "position_err_m": 8.318457024243199e-08,
+          "velocity_err_mps": 6.465372039996965e-12
+        },
+        {
+          "t_s": 28800.0,
+          "position_err_m": 4.7989655490294686e-08,
+          "velocity_err_mps": 8.65299928123891e-12
+        },
+        {
+          "t_s": 32400.0,
+          "position_err_m": 8.979529443889109e-08,
+          "velocity_err_mps": 4.922016586783473e-12
+        },
+        {
+          "t_s": 36000.0,
+          "position_err_m": 1.413910781124769e-07,
+          "velocity_err_mps": 1.1626061485165874e-11
+        },
+        {
+          "t_s": 39600.0,
+          "position_err_m": 1.702334416544765e-07,
+          "velocity_err_mps": 1.406259995223246e-11
+        },
+        {
+          "t_s": 43200.0,
+          "position_err_m": 1.9899851641422395e-07,
+          "velocity_err_mps": 8.95397453298865e-12
+        }
+      ]
+    },
+    {
+      "name": "Full-force geo_j2_srp_3b max epoch velocity",
+      "measured": 1.406259995223246e-11,
+      "reference": 0.0,
+      "delta": 1.406259995223246e-11,
+      "tolerance": 0.005,
+      "unit": "m/s",
+      "source": "external_fixture",
+      "status": "PASS",
+      "epochs": [
+        {
+          "t_s": 3600.0,
+          "position_err_m": 6.747677223345122e-08,
+          "velocity_err_mps": 4.025701959548241e-12
+        },
+        {
+          "t_s": 7200.0,
+          "position_err_m": 6.013925746956051e-08,
+          "velocity_err_mps": 6.119690501678567e-12
+        },
+        {
+          "t_s": 10800.0,
+          "position_err_m": 1.0074208201923795e-07,
+          "velocity_err_mps": 8.655746168664892e-12
+        },
+        {
+          "t_s": 14400.0,
+          "position_err_m": 9.587734895991258e-08,
+          "velocity_err_mps": 5.3117943896723666e-12
+        },
+        {
+          "t_s": 18000.0,
+          "position_err_m": 1.218174597001197e-07,
+          "velocity_err_mps": 4.638906966626789e-12
+        },
+        {
+          "t_s": 21600.0,
+          "position_err_m": 9.592342193902304e-08,
+          "velocity_err_mps": 4.863984452714454e-12
+        },
+        {
+          "t_s": 25200.0,
+          "position_err_m": 8.318457024243199e-08,
+          "velocity_err_mps": 6.465372039996965e-12
+        },
+        {
+          "t_s": 28800.0,
+          "position_err_m": 4.7989655490294686e-08,
+          "velocity_err_mps": 8.65299928123891e-12
+        },
+        {
+          "t_s": 32400.0,
+          "position_err_m": 8.979529443889109e-08,
+          "velocity_err_mps": 4.922016586783473e-12
+        },
+        {
+          "t_s": 36000.0,
+          "position_err_m": 1.413910781124769e-07,
+          "velocity_err_mps": 1.1626061485165874e-11
+        },
+        {
+          "t_s": 39600.0,
+          "position_err_m": 1.702334416544765e-07,
+          "velocity_err_mps": 1.406259995223246e-11
+        },
+        {
+          "t_s": 43200.0,
+          "position_err_m": 1.9899851641422395e-07,
+          "velocity_err_mps": 8.95397453298865e-12
+        }
+      ]
+    }
+  ]
+}

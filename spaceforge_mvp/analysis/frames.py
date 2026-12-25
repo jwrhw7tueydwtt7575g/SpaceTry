@@ -9,12 +9,10 @@ import numpy as np
 from .constants import GMST
 
 DATES = "197201 197207 197301 197401 197501 197601 197701 197801 197901 198001 198107 198207 198307 198507 198801 199001 199101 199207 199307 199407 199601 199707 199901 200601 200901 201207 201507 201701"
-# No leap second has been announced after 2017-01-01. The table above is the
-# authoritative part; later dates use TAI-UTC = 37 s provisionally until IERS
-# Bulletin C is incorporated. Propagate across a future insertion only after
-# updating DATES and revalidating. This avoids rejecting every date after 2026.
+# IERS Bulletin C 72 confirms no leap through December 2026.
+# Later epochs retain 37 s provisionally. Review the next bulletin before extending.
 UTC_END_YEAR = 2100
-UTC_PROVISIONAL_FROM = datetime(2017, 1, 1, tzinfo=timezone.utc)
+UTC_PROVISIONAL_FROM = datetime(2027, 1, 1, tzinfo=timezone.utc)
 
 
 def leap_table(dates=DATES):
