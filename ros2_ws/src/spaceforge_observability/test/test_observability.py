@@ -316,3 +316,13 @@ def test_cli_leaves_ros_remaps_to_rclpy():
     args = build_parser().parse_args(bridge_args(argv))
     assert args.ros and args.port == 9000
     assert bridge_args(["--replay", "x.json"]) == ["--replay", "x.json"]
+
+
+def test_network_clients_are_read_only():
+    bridge = TelemetryBridge()
+    assert "null" not in BridgeConfig().allowed_origins
+    client = bridge.register()
+    for message in [envelope(), {"type": "publish", "envelope": envelope()}]:
+        assert bridge.handle_message(client, message)["type"] == "error"
+    assert bridge.published == 0
+    assert bridge.ingest(envelope())[0]

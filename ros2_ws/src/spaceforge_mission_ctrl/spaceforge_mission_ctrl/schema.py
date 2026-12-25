@@ -59,11 +59,25 @@ class ConstraintConfig:
     control_period_s: float = 1.0
 
     def __post_init__(self):
-        if not 0 <= self.fuel_floor <= 1 or min(self.keep_out_radius_m, self.max_closing_speed_mps, self.max_goal_timeout_s, self.stale_telemetry_timeout_s, self.command_timeout_s) <= 0: raise ValueError("invalid safety constraints")
-        if min(self.max_docking_speed_mps, self.capture_radius_m) <= 0 or not 0 < self.capture_speed_fraction <= 1: raise ValueError("invalid docking constraints")
-        if self.outer_braking_fraction is not None and not 0 < self.outer_braking_fraction <= 1: raise ValueError("outer_braking_fraction must be in (0, 1] or None")
-        if any(v <= 0 for v in self.max_force_n + self.max_torque_nm): raise ValueError("actuator limits must be positive")
-        if self.vehicle_mass_kg <= 0 or self.control_period_s <= 0: raise ValueError("vehicle mass and control period must be positive")
+        import math
+        if len(self.max_force_n) != 3 or len(self.max_torque_nm) != 3:
+            raise ValueError("Expected three actuator limits per vector")
+        for name, value in vars(self).items():
+            if name == "outer_braking_fraction" and value is None:
+                continue
+            for x in (value if isinstance(value, (tuple, list)) else (value,)):
+                if isinstance(x, bool) or not math.isfinite(x):
+                    raise ValueError("Invalid safety constraint")
+        if not 0 <= self.fuel_floor <= 1 or min(self.keep_out_radius_m, self.max_closing_speed_mps, self.max_goal_timeout_s, self.stale_telemetry_timeout_s, self.command_timeout_s) <= 0:
+            raise ValueError("invalid safety constraints")
+        if min(self.max_docking_speed_mps, self.capture_radius_m) <= 0 or not 0 < self.capture_speed_fraction <= 1:
+            raise ValueError("invalid docking constraints")
+        if self.outer_braking_fraction is not None and not 0 < self.outer_braking_fraction <= 1:
+            raise ValueError("outer_braking_fraction must be in (0, 1] or None")
+        if any(v <= 0 for v in self.max_force_n + self.max_torque_nm):
+            raise ValueError("actuator limits must be positive")
+        if self.vehicle_mass_kg <= 0 or self.control_period_s <= 0:
+            raise ValueError("vehicle mass and control period must be positive")
 
     @property
     def authority_mps2(self) -> float:

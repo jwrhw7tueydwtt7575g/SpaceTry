@@ -34,7 +34,11 @@ class SensorState:
     child_frame_id: str = "chaser_base"
 
     def __post_init__(self):
-        if self.stamp_ns < 0 or len(self.relative_position_m) != 3 or len(self.relative_velocity_mps) != 3:
+        if len(self.vehicle_angular_velocity_radps) != 3 or any(
+            not np.isfinite(v).all() for v in (self.relative_position_m, self.relative_velocity_mps,
+              self.vehicle_angular_velocity_radps, self.target_orientation_xyzw, self.vehicle_orientation_xyzw)):
+            raise ValueError("Nonfinite or malformed sensor state")
+        if type(self.stamp_ns) is not int or self.stamp_ns < 0 or len(self.relative_position_m) != 3 or len(self.relative_velocity_mps) != 3:
             raise ValueError("SensorState requires a non-negative timestamp and 3-vectors")
         if len(self.target_orientation_xyzw) != 4 or len(self.vehicle_orientation_xyzw) != 4:
             raise ValueError("Orientations must be xyzw 4-vectors")
@@ -48,5 +52,8 @@ class ActionLimits:
     mass_kg: float = DEFAULT_MASS_KG
 
     def __post_init__(self):
+        if len(self.force_n) != 3 or len(self.torque_nm) != 3 or not np.isfinite(
+                [*self.force_n, *self.torque_nm, self.mass_kg]).all():
+            raise ValueError("Invalid actuator limits")
         if self.mass_kg <= 0.0 or any(v <= 0.0 for v in self.force_n + self.torque_nm):
             raise ValueError("Action limits and mass must be positive")

@@ -89,7 +89,7 @@ class SpacecraftRLEnv(gym.Env):
         if self._sample is None:
             raise RuntimeError("reset() must be called before step()")
         raw = np.asarray(action, dtype=np.float64).reshape(-1)
-        if raw.shape != (ACTION_DIM,):
+        if raw.shape != (ACTION_DIM,) or not np.isfinite(raw).all():
             raise ValueError(f"action must have shape ({ACTION_DIM},), got {raw.shape}")
         clipped = np.clip(raw, -1.0, 1.0)
         force = clipped[:3] * np.asarray(self.limits.force_n, dtype=np.float64)
@@ -134,4 +134,5 @@ class SpacecraftRLEnv(gym.Env):
 
     def close(self):
         close = getattr(self.transport, "close", None)
-        if close is not None: close()
+        if close is not None:
+            close()

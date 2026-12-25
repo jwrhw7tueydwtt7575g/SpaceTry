@@ -7,8 +7,22 @@ environment instead of being hidden in module globals.
 
 from dataclasses import asdict, dataclass, field
 import json
+import math
+from numbers import Real, Integral
 from pathlib import Path
 from typing import Any, Mapping, Optional, Tuple
+
+
+def _validate_numbers(config):
+    for name, spec in config.__dataclass_fields__.items():
+        value = getattr(config, name)
+        if spec.type in (int, float):
+            typ = Integral if spec.type is int else Real
+            if isinstance(value, bool) or not isinstance(value, typ) or not math.isfinite(value):
+                raise ValueError(f"{name} requires a finite {spec.type.__name__}")
+        if getattr(spec.type, "__args__", ())[:1] == (float,) and isinstance(value, (tuple, list)):
+            if any(isinstance(x, bool) or not isinstance(x, Real) or not math.isfinite(x) for x in value):
+                raise ValueError(f"{name} requires finite numbers")
 
 
 @dataclass(frozen=True)
@@ -18,6 +32,7 @@ class PhysicsConfig:
     dt: float = 1.0     # Simulation integration step size in seconds
 
     def __post_init__(self) -> None:
+        _validate_numbers(self)
         if self.n <= 0.0 or self.dt <= 0.0:
             raise ValueError("PhysicsConfig.n and PhysicsConfig.dt must be positive")
 
@@ -52,6 +67,7 @@ class SafetyConfig:
     outer_braking_fraction: Optional[float] = 0.5
 
     def __post_init__(self) -> None:
+        _validate_numbers(self)
         if self.outer_braking_fraction is not None and not 0.0 < float(self.outer_braking_fraction) <= 1.0:
             raise ValueError("SafetyConfig.outer_braking_fraction must be in (0, 1] or None")
         if self.safe_approach_dist <= 0.0 or self.max_safe_closing_speed <= 0.0:
@@ -99,6 +115,7 @@ class EnvConfig:
     approach_closing_cap: float = 0.5
 
     def __post_init__(self) -> None:
+        _validate_numbers(self)
         if self.max_steps < 1:
             raise ValueError("EnvConfig.max_steps must be at least one")
         if min(self.pos_norm_scale, self.vel_norm_scale, self.initial_pos_bound, self.initial_vel_bound, self.docking_success_dist, self.work_volume_bound) <= 0.0:
@@ -127,6 +144,7 @@ class ResetConfig:
     use_mission_state: bool = True
 
     def __post_init__(self) -> None:
+        _validate_numbers(self)
         object.__setattr__(self, "curriculum_position_bounds", tuple(float(v) for v in self.curriculum_position_bounds))
         object.__setattr__(self, "curriculum_velocity_bounds", tuple(float(v) for v in self.curriculum_velocity_bounds))
         if self.distribution not in {"uniform", "radial", "curriculum"}:
@@ -159,6 +177,7 @@ class MissionConfig:
     goal_type: str = "APPROACH"
 
     def __post_init__(self) -> None:
+        _validate_numbers(self)
         for field_name in ("start_pos", "target_pos", "start_vel", "target_vel"):
             try:
                 value = tuple(float(item) for item in getattr(self, field_name))
@@ -199,6 +218,7 @@ class ActuatorConfig:
     fuel_rate_scale: float = 0.001
 
     def __post_init__(self) -> None:
+        _validate_numbers(self)
         if self.max_cmd_accel <= 0.0 or self.fuel_rate_scale < 0.0:
             raise ValueError("Actuator limits must be positive and fuel rate non-negative")
 
@@ -211,6 +231,7 @@ class ControllerConfig:
     deterministic: bool = True
 
     def __post_init__(self) -> None:
+        _validate_numbers(self)
         if self.name not in {"rl", "glideslope", "hot"}:
             raise ValueError("controller must be one of: rl, glideslope, hot")
         if self.name == "rl" and not self.checkpoint:
@@ -246,6 +267,7 @@ class DomainConfig:
     fuel_high: float = 1.0
 
     def __post_init__(self) -> None:
+        _validate_numbers(self)
         if not 0.0 < self.mass_nominal_kg:
             raise ValueError("mass_nominal_kg must be positive")
         if not 0.0 < self.mass_low_kg <= self.mass_high_kg:
@@ -289,6 +311,7 @@ class FaultConfig:
     fuel_leak_rate: float = 0.0
 
     def __post_init__(self) -> None:
+        _validate_numbers(self)
         object.__setattr__(self, "bias", tuple(float(v) for v in self.bias))
         if len(self.bias) != 3 or any(v != v or abs(v) == float("inf") for v in self.bias):
             raise ValueError("bias must be three finite numbers")
@@ -329,6 +352,7 @@ class RunConfig:
     seed: int = 42
 
     def __post_init__(self) -> None:
+        _validate_numbers(self)
         mode = self.safety_mode or self.mission.safety_mode
         if mode not in {"off", "v1", "v2"}:
             raise ValueError("safety_mode must be one of: off, v1, v2")

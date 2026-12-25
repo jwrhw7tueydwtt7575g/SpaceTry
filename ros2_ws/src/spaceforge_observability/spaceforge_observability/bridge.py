@@ -4,7 +4,7 @@ Data plane is plain JSON envelopes (see schema.py). Control messages carry a
 "type" field and are never confused with envelopes:
   client -> server: {"type":"subscribe","streams":[...]} |
                     {"type":"unsubscribe","streams":[...]} |
-                    {"type":"ping"} | <telemetry envelope> (publish)
+                    {"type":"ping"} (read-only, use local ingest for publishing)
   server -> client: {"type":"hello",...} | {"type":"data","envelopes":[...]} |
                     {"type":"status",...} | {"type":"pong"} |
                     {"type":"error","reason":...}
@@ -60,7 +60,7 @@ DEFAULT_HEARTBEAT_S = 20.0
 
 #: Browser origins allowed by default: pages served from this machine.
 DEFAULT_ALLOWED_ORIGINS: Tuple[str, ...] = (
-    r"https?://localhost(:\d+)?", r"https?://127\.0\.0\.1(:\d+)?", r"https?://\[::1\](:\d+)?", "null",
+    r"https?://localhost(:\d+)?", r"https?://127\.0\.0\.1(:\d+)?", r"https?://\[::1\](:\d+)?",
 )
 
 #: Push cadence for buffered envelopes to idle subscribers.
@@ -220,11 +220,7 @@ class TelemetryBridge:
                 client.subscriptions -= remove
             return {"type": "ok", "subscribed": sorted(client.subscriptions or []) or "all"}
         if kind in (None, "publish"):
-            payload = message if kind is None else message.get("envelope")
-            ok, reason = self.ingest(payload)
-            if not ok:
-                return {"type": "error", "reason": reason}
-            return None  # fan-out carries it; no reply needed
+            return {"type": "error", "reason": "WebSocket telemetry is read-only"}
         self.malformed += 1
         return {"type": "error", "reason": f"unknown message type: {kind!r}"}
 

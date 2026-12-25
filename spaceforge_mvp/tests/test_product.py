@@ -211,7 +211,10 @@ def test_plan_meter_refund_ledger(hub):
         order = success(a.post("/api/billing/checkout", json={"item": item}))
         success(webhook(hub, a, order, order["amount"], item))
     assert success(a.get("/api/me"))["plan"] == "studio"
-    assert success(a.post("/api/me/key"))["api_key"]
+    key = success(a.post("/api/me/key"))["api_key"]
+    headers = {"Authorization": "Bearer " + key}
+    assert a.post("/api/me/key", headers=headers).status_code == 403
+    assert a.post("/api/me/delete", headers=headers, json={"id": a.owner}).status_code == 403
     with p.db.tx() as c:
         assert balance(c, a.owner) == 100
         p.meter(c, a.owner, "hd_video", 2, True)
@@ -359,6 +362,14 @@ def test_smtp_delivery_adapter_and_fallback(tmp_path, monkeypatch):
     assert "verify" in sent[0][2].lower()
     assert not (tmp_path / "outbox").exists() or not list((tmp_path / "outbox").iterdir())
 
+    fail["send"] = True
+    for address in (credentials["email"], "missing@example.test"):
+        response = api.post("/api/auth/forgot", json={"email": address})
+        assert response.status_code == 200 and response.json() == {"requested": True}
+    retry = dict(credentials, email="retry@example.test")
+    assert api.post("/api/auth/register", json=retry).status_code == 503
+    fail["send"] = False
+    assert api.post("/api/auth/register", json=retry).is_success
     fail["send"] = True
     delivery = dict(email="again@example.test", purpose="reset", token="x", expires=d.now())
     from spaceforge_mvp.product.mail import DeliveryError, deliver_code

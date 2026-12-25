@@ -185,7 +185,6 @@ class CwDynamicsSystem final : public gz::sim::System,
   }
 
   gz::sim::Model model{gz::sim::kNullEntity};
-  gz::transport::Node node;
   gz::transport::Node::Publisher posePub;
   gz::transport::Node::Publisher velocityPub;
   gz::transport::Node::Publisher fuelPub;
@@ -207,6 +206,8 @@ class CwDynamicsSystem final : public gz::sim::System,
   double maxAccel{0.1};
   std::string modelName{"chaser"};
   std::string topicPrefix{"/world/leo_orbit"};
+  // Destroy transport first so callbacks stop before their dependencies disappear.
+  gz::transport::Node node;
 };
 
 }  // namespace spaceforge_gazebo

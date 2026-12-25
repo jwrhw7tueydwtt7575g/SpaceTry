@@ -30,8 +30,8 @@ stamps are not wall time); keys named as secrets (api_key, access_token,
 Authorization, ...) are redacted before history, fan-out, or logging, matched as
 whole words so fields like token_count survive; malformed input gets an error
 reply and a counter increment while the connection stays up. Browsers may only
-connect from localhost pages unless `--allow-origin` adds another origin; any
-connected client can publish envelopes, so keep the bridge on 127.0.0.1.
+connect from localhost pages unless `--allow-origin` adds another origin.
+WebSocket clients are read-only. Publish locally through the ingest interface and keep the bridge on 127.0.0.1.
 
 ## Dashboard (`dashboard/`)
 

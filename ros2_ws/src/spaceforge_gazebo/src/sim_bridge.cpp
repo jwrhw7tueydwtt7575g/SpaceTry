@@ -122,7 +122,6 @@ class SimBridge final : public rclcpp::Node {
     command.set_x(msg.wrench.force.x / mass_kg_); command.set_y(msg.wrench.force.y / mass_kg_); command.set_z(msg.wrench.force.z / mass_kg_);
     command_pub_.Publish(command);
   }
-  gz::transport::Node gz_node_;
   gz::transport::Node::Publisher command_pub_;
   std::mutex mutex_;
   std::string scenario_, gz_prefix_, ros_prefix_, odom_frame_, base_frame_, camera_frame_;
@@ -135,6 +134,8 @@ class SimBridge final : public rclcpp::Node {
   rclcpp::Publisher<sensor_msgs::msg::Image>::SharedPtr camera_pub_;
   rclcpp::Publisher<sensor_msgs::msg::CameraInfo>::SharedPtr camera_info_pub_;
   rclcpp::Subscription<geometry_msgs::msg::WrenchStamped>::SharedPtr command_sub_;
+  // Destroy transport first so callbacks stop before their dependencies disappear.
+  gz::transport::Node gz_node_;
 };
 }
 

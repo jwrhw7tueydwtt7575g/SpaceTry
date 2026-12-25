@@ -103,11 +103,17 @@ def predict_unsafe(
     pos = np.asarray(rel_pos, dtype=np.float64)
     vel = np.asarray(rel_vel, dtype=np.float64)
     acc = np.asarray(accel_mps2, dtype=np.float64)
+    if (type(samples) is not int or not 1 <= samples <= 4096
+            or not np.isfinite([dt, max_accel]).all() or min(dt, max_accel) <= 0
+            or any(x.shape != (3,) or not np.isfinite(x).all() for x in (pos, vel, acc))):
+        return True
     taus = np.linspace(float(dt) / samples, float(dt), samples)[:, None]
     p = pos + vel * taus + 0.5 * acc * taus ** 2
     v = vel + acc * taus
     dists = np.linalg.norm(p, axis=1)
     speeds = np.linalg.norm(v, axis=1)
+    if not np.isfinite([dists,speeds]).all():
+        return True
     for d, pk, vk, s in zip(dists, p, v, speeds):
         if d < safety_config.capture_radius and s >= safety_config.max_docking_speed:
             return True
@@ -123,6 +129,8 @@ def state_unsafe(
     max_accel: float = ACTUATOR_CONFIG.max_cmd_accel,
 ) -> bool:
     """Is the vehicle, right now, closing faster than the envelope allows?"""
+    if not np.isfinite([rel_pos, rel_vel]).all() or not np.isfinite(max_accel) or max_accel <= 0:
+        return True
     dist = float(np.linalg.norm(rel_pos))
     return bool(
         envelope_applies(dist, safety_config)
@@ -186,6 +194,10 @@ def evaluate_goal(
     dict
         ``status`` ("accepted" | "rejected" | "emergency_hold") and ``reason``.
     """
+    if (not np.isfinite([current_dist, current_speed, fuel_remaining, dt, max_accel]).all()
+            or min(dt, max_accel) <= 0 or any(v is not None and not np.isfinite(v).all()
+            for v in (commanded_action, rel_vel))):
+        return {"status": "emergency_hold", "reason": "Invalid state or command"}
     if fuel_remaining < safety_config.fuel_floor:
         return {
             "status": "emergency_hold",

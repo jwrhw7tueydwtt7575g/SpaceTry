@@ -6,7 +6,7 @@ from urllib.parse import urlencode
 from typing import Literal
 import bcrypt
 import httpx
-from fastapi import APIRouter, Request, Response, HTTPException
+from fastapi import BackgroundTasks, APIRouter, Request, Response, HTTPException
 from fastapi.responses import RedirectResponse, JSONResponse
 from pydantic import BaseModel, ConfigDict, Field, field_validator
 from sqlalchemy import select, or_
@@ -85,8 +85,7 @@ def _clear_cookie(response, name, secure):
 
 
 def prepare_delivery(c, user, purpose):
-    # Store the single-use token inside the transaction; send after commit so a
-    # slow SMTP server never holds the database advisory lock.
+    # Registration rolls back on delivery failure. Recovery sends after commit.
     raw = token(c, user["id"], purpose, 1800)
     return user["email"], purpose, raw, d.now() + 1800
 
@@ -139,7 +138,7 @@ def register(r: Request, data: Credentials):
         )
         delivery = prepare_delivery(c, d.get(c, d.users, key), "verify")
         d.log(c, key, "registered", key)
-    send_delivery(delivery)
+        send_delivery(delivery)
     return {"verification_required": True}
 
 
@@ -157,8 +156,17 @@ def verify(r: Request, data: Confirm):
     return {"verified": True}
 
 
+def _deliver_reset(delivery):
+    try:
+        mail.deliver_code(*delivery)
+    except mail.DeliveryError:
+        # Do not disclose account existence, address or token in the response or logs.
+        import logging
+        logging.getLogger(__name__).warning("Account recovery delivery unavailable")
+
+
 @router.post("/auth/forgot")
-def forgot(r: Request, data: Email):
+def forgot(r: Request, data: Email, background: BackgroundTasks):
     delivery = None
     with r.app.state.product.db.tx() as c:
         user = by_email(c, data.email)
@@ -167,7 +175,7 @@ def forgot(r: Request, data: Email):
                 c, user, "reset" if user["verified"] else "verify"
             )
     if delivery:
-        send_delivery(delivery)
+        background.add_task(_deliver_reset, delivery)
     return {"requested": True}
 
 
@@ -359,6 +367,7 @@ def profile(r: Request, data: Profile):
 
 @router.post("/me/key")
 def api_key(r: Request):
+    check(not r.headers.get("authorization"), 403, "Sign in with a browser session.")
     owner = require(r)
     with r.app.state.product.db.tx() as c:
         check(plan(c, owner) == "studio")
@@ -450,6 +459,7 @@ def me_profile(r):
 
 @router.post("/me/delete")
 def delete_account(r: Request, data: Id, response: Response):
+    check(not r.headers.get("authorization"), 403, "Sign in with a browser session.")
     owner = require(r)
     check(data.id == owner, 400, "Confirm with your account ID.")
     p = r.app.state.product

@@ -98,3 +98,23 @@ def test_case_8_token_braking_with_lateral_thrust_is_rejected():
         commanded_action=cmd, rel_vel=vel,
     )
     assert result["status"] == "rejected"
+
+
+def test_nonfinite_commands_and_config_fail_closed():
+    import pytest
+    import numpy as np
+    from spaceforge_mvp.config import SafetyConfig, PhysicsConfig
+    from spaceforge_mvp.control.rta import apply_safety_filter
+    from spaceforge_mvp.safety.mission_safety import predict_unsafe, state_unsafe, evaluate_goal
+
+    zero = np.zeros(3)
+    for invalid in (float("nan"), float("inf"), -float("inf")):
+        with pytest.raises(ValueError):
+            SafetyConfig(safe_approach_dist=invalid)
+        with pytest.raises(ValueError):
+            PhysicsConfig(dt=invalid)
+        bad = np.array([invalid, 0., 0.])
+        assert predict_unsafe(zero, zero, bad, 1)
+        assert state_unsafe(bad, zero)
+        assert evaluate_goal("APPROACH", 1, invalid, 0)["status"] == "emergency_hold"
+        assert not apply_safety_filter(bad, zero, zero, 1)["applied"].any()

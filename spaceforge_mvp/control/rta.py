@@ -141,7 +141,11 @@ def apply_safety_filter(
                        "emergency_hold" | "emergency_brake" | "braking_substituted"
         ``reason``   -- human-readable explanation
     """
-    cmd = np.clip(np.asarray(commanded_action, dtype=np.float64).reshape(3), -1.0, 1.0)
+    raw = np.asarray(commanded_action, dtype=np.float64).reshape(3)
+    if (not np.isfinite([raw, rel_pos, rel_vel]).all() or
+            not np.isfinite([fuel_remaining, dt, max_accel, n]).all() or min(dt, max_accel) <= 0):
+        return {"applied": np.zeros(3), "override": EMERGENCY_HOLD, "reason": "Invalid state or command"}
+    cmd = np.clip(raw, -1.0, 1.0)
     pos = np.asarray(rel_pos, dtype=np.float64)
     vel = np.asarray(rel_vel, dtype=np.float64)
     gated = proximity_gate_applies(goal_type, safety_config)
