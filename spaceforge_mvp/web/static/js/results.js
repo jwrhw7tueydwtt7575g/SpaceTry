@@ -91,6 +91,22 @@
     const stats=report.final_performance;
     SF.show('report');
     SF.science.show($('verification'),report);
+    const comparison=report.obstacle_comparison;
+    if(comparison?.rows.length>1){
+      const panel=el('section','pilot-comparison');
+      panel.append(el('h3','','Fixed pilot · obstacle comparison'),
+        el('p','small','Same saved pilot and observation noise seed. Goal completion and impacts are scored separately.'));
+      for(const row of comparison.rows){
+        const card=el('div','pilot-case');
+        card.append(el('strong','',row.label+(row.layout_seed===null?'':' · seed '+row.layout_seed)),
+          el('p',row.goal_reached?'good':'risk',row.outcome+' · '+number(row.elapsed_s,2)+' s'),
+          el('p',row.impacts?'risk':'small',row.status+' · '+row.screened+' / '+row.generated+' objects screened'));
+        if(row.closest)card.append(el('p','small','Minimum clearance '+number(row.closest.clearance_m,2)+' m at '+number(row.closest.tca_s,2)+' s'));
+        panel.append(card);
+      }
+      panel.append(el('p','small',comparison.limitation));
+      $('verification').append(panel);
+    }
     SF.product?.debrief(run);
     SFCraft.thumbnail(scene.avatar,$('reportCraft'));
     label('reportTitle',scene.body.name+' · '+titleCase(run.spec.goal_type));

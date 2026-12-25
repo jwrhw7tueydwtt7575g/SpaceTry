@@ -244,23 +244,25 @@ def _fallback_raw(prompt: str) -> Dict[str, Any]:
     if m:
         payload = float(m.group(1))
 
+    # Negated objects must not create fields. Keep a separate debris switch.
+    text = re.sub(r"\b(?:no|without)\s+(?:any\s+)?(?:asteroid(?:s| fields?| belts?)?|debris)\b", "", text)
     asteroids: List[Dict[str, Any]] = []
     field_count = 0
-    m = re.search(r"(\d+)\s+(?:asteroid|rock|debris)\s*(?:fields?|belts?|clouds?|showers?)", text)
+    m = re.search(r"(\d+)\s+(?:asteroid|rock)\s*(?:fields?|belts?|clouds?|showers?)", text)
     if m:
         field_count = int(m.group(1))
     elif re.search(r"\basteroids?\b|\basteroid\s+(field|belt)\b|\brocks?\b|\bmeteor", text):
         field_count = 1
     if field_count:
         size = "medium"
-        if re.search(r"\blarge\b|\bbig\b|\bhuge\b", text):
+        if re.search(r"\b(?:large|big|huge)\s+(?:asteroid|rock|meteor)", text):
             size = "large"
-        elif re.search(r"\bsmall\b|\btiny\b", text):
+        elif re.search(r"\b(?:small|tiny)\s+(?:asteroid|rock|meteor)", text):
             size = "small"
         speed = 120.0
-        m_speed = re.search(r"(\d+(?:\.\d+)?)\s*m\s*/\s*s", text)
+        m_speed = re.search(r"(?:asteroids?|rocks?|meteors?)(?: fields?| belts?)?\s+(?:(?:moving|travelling|traveling|flying) )?(?:at |speed )?(\d+(?:\.\d+)?)\s*(k?m)\s*/\s*s\b", text)
         if m_speed:
-            speed = float(m_speed.group(1))
+            speed = float(m_speed.group(1)) * (1000 if m_speed[2]=="km" else 1)
         per_field = 8
         m_count = re.search(r"(\d+)\s+(?:(?:small|medium|large)\s+)?(?:asteroids|rocks|meteors)\b", text)
         if m_count:
@@ -385,6 +387,9 @@ def _coerce_float(value: Any, default: float) -> float:
 
 def normalize_mission_dict(raw: Mapping[str, Any], prompt: str, provider: str) -> MissionSpec:
     assumptions: List[str] = []
+    for key in ("fuel_pct","payload_kg","episodes","time_limit_s","target_altitude_km","target_eccentricity","landing_precision_m"):
+        if raw.get(key) is not None and type(raw[key]) not in (int,float):
+            raise ValueError("Invalid model quantity")
     target = str(raw.get("target", "orbit")).strip().lower()
     if target not in TARGETS:
         assumptions.append(f"Assumed target 'orbit' (unrecognised target '{target}')")
@@ -413,12 +418,20 @@ def normalize_mission_dict(raw: Mapping[str, Any], prompt: str, provider: str) -
     if isinstance(asteroids_raw, Mapping):
         asteroids_raw = [asteroids_raw]
     if isinstance(asteroids_raw, list):
-        for item in asteroids_raw:
+        if len(asteroids_raw)>8:
+            assumptions.append("Only the first eight synthetic fields are modeled.")
+        for item in asteroids_raw[:8]:
             if not isinstance(item, Mapping):
                 continue
             size = str(item.get("size", "medium")).strip().lower()
             if size not in ASTEROID_SIZES:
                 size = "medium"
+            requested_speed = item.get("speed_mps",item.get("speed",120))
+            requested_count = item.get("count",8)
+            if type(requested_speed) not in (float,int) or type(requested_count) is not int:
+                raise ValueError("Expected numeric obstacle speed and integer count")
+            if not 10<=requested_speed<=1000 or not 0<=requested_count<=60:
+                assumptions.append("Synthetic field adjusted to 0–60 objects and 10–1,000 m/s. Check the hazard settings.")
             asteroid_fields.append(
                 AsteroidField(
                     count=max(0, min(60, _coerce_int(item.get("count"), 8))),
@@ -481,7 +494,9 @@ def normalize_mission_dict(raw: Mapping[str, Any], prompt: str, provider: str) -
     avatar = infer_avatar(prompt, rocket_type, str(raw.get("avatar", "")))
     assumptions.insert(0, f"Selected {AVATARS[avatar]['name']} · {AVATARS[avatar]['tagline'].lower()} for the {rocket_type} rocket.")
 
+    seed_match = re.search(r"\bseed\s*(?:=|:|of)?\s*(\d{1,10})\b",prompt,re.I)
     spec = MissionSpec(
+        seed=int(seed_match[1]) if seed_match else 7,
         mission_type=mission_type,
         target=target,
         rocket_type=rocket_type,
@@ -529,6 +544,10 @@ def normalize_mission_dict(raw: Mapping[str, Any], prompt: str, provider: str) -
     for key in ("fuel_pct","payload_kg","episodes","time_limit_s","target_altitude_km","target_eccentricity","landing_precision_m"):
         if raw.get(key) is not None and _coerce_float(raw[key],float("nan")) != getattr(spec,key):
             spec.assumptions.insert(0,f"Adjusted {key} to {getattr(spec,key)} within the allowed range.")
+    if seed_match:
+        spec.provenance["seed"]={"source":"User"}
+        if int(seed_match[1])!=spec.seed:
+            spec.assumptions.insert(0,"Seed limited to unsigned 32-bit range.")
     spec.assumptions = spec.assumptions[:24]
     describe(spec)
     return spec
@@ -554,6 +573,22 @@ def parse_prompt(prompt: str, *, offline: bool = False) -> Dict[str, Any]:
         provider = "offline-fallback"
         raw.setdefault("assumptions", []).append(error)
     try:
+        if provider.startswith("commandcode:"):
+            explicit=_fallback_raw(prompt)
+            # Respect unambiguous quantities even if a language model rewrites them.
+            patterns={
+                "payload_kg":r"\b\d+(?:\.\d+)?\s*kg\b",
+                "episodes":r"\b\d+\s*(?:training )?(?:attempts|episodes|flights)\b",
+                "fuel_pct":r"\b\d+\s*%\s*(?:fuel|tank|propellant)\b",
+            }
+            for key in ("time_limit_s","target_altitude_km","landing_precision_m"):
+                if explicit[key] is not None:
+                    raw[key]=explicit[key]
+            for key,pattern in patterns.items():
+                if len(re.findall(pattern,prompt,re.I))==1:
+                    raw[key]=explicit[key]
+            if re.search(r"\b(?:no|without)\s+(?:any\s+)?asteroids?\b",prompt,re.I):
+                raw.setdefault("hazards",{})["asteroids"]=[]
         spec = normalize_mission_dict(raw, prompt, provider)
     except Exception:
         raw = _fallback_raw(prompt)

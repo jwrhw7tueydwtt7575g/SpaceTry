@@ -10,12 +10,26 @@
     if(!v)return;
     if(plan)for(const id of ['startBtn','startMobile'])$(id).lastChild.textContent=f.warnings.length?'Try anyway':'Start training';
     const head=el('div','section-head');
-    head.append(el('h3','',f.warnings.length?'Flight risks':'Flight check'),el('span','tag',v.passed?'Checks passed':'Checks failed'));
+    head.append(el('h3','',f.warnings.length?'Flight risks':'Flight check'),el('span','tag',v.passed?'Model checks passed':'Model checks failed'));
     const metrics=el('div','checks');
     for(const [key,x] of [['Available Δv',number(f.available_mps,1)+' m/s'],['Estimated need',number(f.required_mps,1)+' m/s'],['Thrust / weight',number(f.twr,2)],['Reference flight',number(f.reference_s,1)+' s']]){
       const node=el('div');node.append(el('small','',key),el('strong','',x));metrics.append(node);
     }
     target.append(head,metrics,el('p','small',f.outcome+' · '+number(f.time_remaining_s,1)+' s remaining'));
+    target.append(el('p','small',data.notice||'Decision support only. Not flight certification.'));
+    const scan=data.screening;
+    if(scan?.generated){
+      const tray=el('details','flight-science screening');
+      const nearest=scan.closest[0];
+      tray.append(el('summary','', 'Reference encounters · '+scan.impacts+' impacts'),
+        el('p','small',scan.screened+' of '+scan.generated+' objects screened. '+scan.boundary),
+        el('p','small',scan.method));
+      if(nearest)target.append(el('p',scan.impacts?'risk':'small','Minimum reference clearance '+number(nearest.clearance_m,2)+' m at '+number(nearest.tca_s,2)+' s'));
+      for(const row of scan.closest){
+        tray.append(el('p',row.impact?'risk':'small',row.kind+' '+row.object_id+' · '+number(row.tca_s,2)+' s · '+number(row.clearance_m,2)+' m clearance · '+(row.relative_speed_mps===null?'unknown speed':number(row.relative_speed_mps,1)+' m/s relative')));
+      }
+      target.append(tray);
+    }
     for(const warning of f.warnings)target.append(el('p','risk',warning));
     const detail=el('details','flight-science');
     detail.append(el('summary','','Show the physics'),el('p','small',f.method),

@@ -42,8 +42,8 @@
       </div>
       <div class="intro">
         <p class="kicker">Mission Studio <a id="workspaceLink" hidden href="/static/enterprise.html" style="color:inherit">· Verification workspaces ↗</a></p>
-        <h1 id="headline">Design a mission.<br><em>Train an AI pilot.</em></h1>
-        <p class="lede">Describe your space mission in plain language. Watch your AI pilot learn to fly it in a live 3D simulation.</p>
+        <h1 id="headline">Plan a mission.<br><em>Test the flight.</em></h1>
+        <p class="lede">Describe a mission, check the assumptions and train a pilot. Studio displays planar flight in 3D. Use Analysis for 3D propagation.</p>
         <form id="promptForm" class="prompt-box">
           <label for="promptInput" class="sr-only">Describe your mission</label>
           <textarea id="promptInput" rows="3" maxlength="4000" spellcheck="true" placeholder="Try “Launch a sleek white rocket into Earth orbit, dodge two asteroid fields and survive an engine failure at 60 seconds.”"></textarea>
@@ -53,6 +53,8 @@
             <button id="parseBtn" class="primary" aria-keyshortcuts="Control+Enter Meta+Enter">Build mission<i data-icon="arrow"></i></button>
           </div>
         </form>
+        <div class="study-actions"><label><input id="localOnly" type="checkbox"> Parse locally</label><button id="studyOpen" class="secondary" type="button" aria-haspopup="dialog">Apophis 2029 · JPL data</button></div>
+        <p class="small">Decision support only. Not flight certification.</p>
         <div id="promptError" class="notice" role="alert" hidden></div>
       </div>
       <section class="templates" aria-labelledby="templateTitle">
@@ -148,6 +150,7 @@
           <summary>Hazards <span id="hazardCount" class="tag"></span></summary>
           <div class="fold-body">
             <div class="section-head"><h4>Asteroid fields</h4><button type="button" id="addField" class="compact"><i data-icon="plus"></i>Add field</button></div>
+            <p class="small">Synthetic obstacles cross the reference path. Speed varies by ±25% around the specified value. These are separate from JPL orbit data.</p>
             <div id="asteroidRows"></div>
             <div id="hazardToggles" class="toggles"></div>
             <div class="form-grid">
@@ -337,6 +340,7 @@
     <h3>1. Describe a flight</h3>
     <p>Choose a quick start or describe your destination, hazards and number of tries. For example, “Land on the Moon within 50 m, with an engine failure at 20 seconds. Try 36 flights.”</p>
     <p>When a CommandCode key is configured, only the mission description and parsing instructions go to CommandCode. If it’s unavailable, a local parser reads the same prompt.</p>
+    <p>Choose Parse locally before submitting to keep the prompt on this server. Check inferred values and units before launch. Studio can simulate fictional asteroid fields. For a real predicted Earth encounter, choose Apophis 2029.</p>
     <h3>2. Customize and preview</h3>
     <p>Launch starts on Earth. Orbit insertion begins near the destination. Landing means slowing down and reaching the marked pad. Docking starts 20 m from an orbiting station and needs contact below 0.1 m/s.</p>
     <p>A larger rocket has different stages and engines. Payload is cargo weight. Fuel is the starting tank level. Designs, paint and cameras change only what you see. Altitude and distance are compressed in the 3D view. Use the readings for actual measurements.</p>
@@ -348,6 +352,7 @@
     <h3>4. Understand the results</h3>
     <p>Success rate counts attempts that met the goal. Reward is a score, so even a failed flight can show progress. Read the failure causes, select improvements, then retrain to compare results. The best saved pilot is the highest-scoring success, or the best attempt if none succeeded.</p>
     <p>Record clip saves the current 3D view and readings as a WebM in supported browsers. Download video saves a flight-map animation made from the recorded measurements. Saved runs include every finished attempt.</p>
+    <p>With obstacles enabled, the report compares the selected pilot on the original layout, a control with particles removed and a second layout. The pilot receives telemetry without incoming obstacle tracks. Check impacts separately from goal completion.</p>
     <h3>How much trust should I put in a result?</h3>
     <p>Δv estimates how much speed the available fuel can add. A thrust-to-weight ratio above one means full thrust can lift the vehicle. Show the physics compares the simulator with analytical checks. The reference pilot flies your exact scene. An unsuccessful reference flight is a warning. You can still try it.</p>
     <h3>Pilot progress and the store</h3>
@@ -360,6 +365,14 @@
       <dt>← → ↑ ↓ &nbsp; + −</dt><dd>Rotate and zoom the focused free camera</dd><dt>Home or double-click</dt><dd>Reset orbit view</dd>
       <dt>Esc</dt><dd>Close a dialog or exit live feed</dd>
     </dl>
+  </div>
+</dialog>
+<dialog id="flybyStudy" aria-labelledby="flybyTitle">
+  <header><div><p class="kicker">Earth encounter · JPL solution 220</p><h2 id="flybyTitle">99942 Apophis</h2></div><form method="dialog"><button class="quiet">Close</button></form></header>
+  <div class="dialog-content">
+    <p>13 April 2029 · Predicted geocentric flyby</p>
+    <p class="small">Decision support only. Not flight certification.</p>
+    <div id="studyContent"></div>
   </div>
 </dialog>
 <dialog id="confirmDialog" aria-labelledby="confirmTitle">
@@ -455,6 +468,7 @@
 <script src="/static/charts.js"></script>
 <script src="/static/js/ui.js"></script>
 <script src="/static/js/media.js"></script>
+<script src="/static/js/encounter.js"></script>
 <script src="/static/js/science.js"></script>
 <script src="/static/js/review.js"></script>
 <script src="/static/js/player.js"></script>

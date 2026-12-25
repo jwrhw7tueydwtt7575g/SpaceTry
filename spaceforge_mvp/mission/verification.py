@@ -231,10 +231,50 @@ def evaluate(scene):
         "seed": spec.seed,
         "noise_seed": 1,
     }
-    return dict(feasibility=feasibility, verification=verification)
+    return dict(feasibility=feasibility, verification=verification, screening=env.screening(),
+                notice="Decision support only. Not flight certification.")
 
 
 if __name__ == "__main__":
     data = benchmarks()
     print(json.dumps(data, indent=2, allow_nan=False))
     raise SystemExit(0 if data["passed"] else 1)
+
+def compare_obstacles(scene, policy, replay, cancelled):
+    """Controlled comparison with frozen policy parameters and observation noise."""
+    from copy import deepcopy
+    from dataclasses import replace
+    from .policies import FlightPolicy,run_policy_episode
+    from .scene import build_scene
+
+    def summarize(label, case, result):
+        screening=result["screening"]
+        closest=screening["closest"]
+        return dict(
+            label=label, layout_seed=case.spec.seed if case.asteroids else None,
+            layout_sha256=digest([x.to_dict() for x in case.asteroids]),
+            goal_reached=result["success"], outcome=result["outcome_label"],
+            elapsed_s=result["duration_s"], fuel_fraction=result["final"]["fuel"],
+            status=screening["status"], screened=screening["screened"],
+            generated=screening["generated"], impacts=screening["impacts"],
+            closest=closest[0] if closest else None,
+            impact_events=[e for e in result["events"] if "encounter" in e],
+        )
+
+    model=policy.to_model()
+    rows=[summarize("Training layout",scene,replay)]
+    if scene.asteroids:
+        spec=deepcopy(scene.spec)
+        spec.seed=(spec.seed+1)%(2**32)
+        for label,case in (("Particles removed",replace(scene,asteroids=[])),
+                           ("Alternate layout",build_scene(spec))):
+            fixed=FlightPolicy.from_model(case,model)
+            if digest(fixed.to_model())!=digest(model):
+                raise ValueError("Policy changed during comparison")
+            result=run_policy_episode(case,fixed,seed=1,record_frames=False,cancelled=cancelled)
+            rows.append(summarize(label,case,result))
+    return dict(
+        notice="Decision support only. Not flight certification.",
+        policy_sha256=digest(model),noise_seed=1,rows=rows,
+        limitation="Pilot inputs exclude obstacle tracks. No impact does not demonstrate active avoidance. A single alternate layout cannot establish reliability.",
+    )

@@ -37,15 +37,19 @@ OUTCOME_LABELS = {
 }
 
 
-def _min_distance_on_step(p0: np.ndarray, p1: np.ndarray, q0: np.ndarray, q1: np.ndarray) -> float:
+def _approach(p0, p1, q0, q1):
     d0 = p0 - q0
     d1 = p1 - q1
     seg = d1 - d0
     denom = float(np.dot(seg, seg))
     if denom < 1e-12:
-        return float(np.linalg.norm(d0))
+        return float(np.linalg.norm(d0)), 0.0, denom
     s = max(0.0, min(1.0, -float(np.dot(d0, seg)) / denom))
-    return float(np.linalg.norm(d0 + s * seg))
+    return float(np.linalg.norm(d0 + s * seg)), s, denom
+
+
+def _min_distance_on_step(p0, p1, q0, q1) -> float:
+    return _approach(p0, p1, q0, q1)[0]
 
 
 class MissionEnv(gym.Env):
@@ -104,6 +108,7 @@ class MissionEnv(gym.Env):
         super().reset(seed=seed)
         self.sim = MissionSim(self.spec, self.body)
         self._active_particles = list(range(len(self.scene.asteroids)))
+        self.encounters = {}
         self._event_cursor = 0
         self._step_count = 0
         self._last_staging_time = -999.0
@@ -266,7 +271,17 @@ class MissionEnv(gym.Env):
                 q_prev = particle.position(t_prev)
                 q_new = particle.position(t_new)
                 combined_radius = particle.radius_m + ROCKET_RADIUS_M
-                if _min_distance_on_step(pos_prev, pos_new, q_prev, q_new) <= combined_radius:
+                distance, fraction, travel2 = _approach(pos_prev, pos_new, q_prev, q_new)
+                prior = self.encounters.get(idx)
+                if prior is None or distance < prior["distance_m"]:
+                    self.encounters[idx] = dict(
+                        object_id=particle.id, kind=particle.kind, distance_m=distance,
+                        clearance_m=distance-combined_radius, combined_radius_m=combined_radius,
+                        tca_s=t_prev+fraction*(t_new-t_prev),
+                        relative_speed_mps=math.sqrt(travel2)/(t_new-t_prev) if t_new>t_prev else None,
+                        impact=distance<=combined_radius,
+                    )
+                if distance <= combined_radius:
                     hit_indices.append(idx)
             for idx in hit_indices:
                 particle = self.scene.asteroids[idx]
@@ -286,6 +301,7 @@ class MissionEnv(gym.Env):
                 label = "Debris impact" if particle.kind == "debris" else "Asteroid impact"
                 ev = {
                     "particle": particle.id,
+                    "encounter": self.encounters[idx],
                     "t": round(t_new, 2),
                     "type": cause,
                     "label": label,
@@ -407,6 +423,19 @@ class MissionEnv(gym.Env):
             "orbit": sim.orbital_elements() if self.kind in ("launch", "transfer") else None,
         }
         return self._get_obs(), float(reward), bool(terminated), bool(truncated), info
+
+    def screening(self):
+        """Summarize full-resolution checks before frame decimation."""
+        rows = sorted(self.encounters.values(), key=lambda x: (x["clearance_m"], x["object_id"]))
+        impacts = sum(x["impact"] for x in rows)
+        generated = len(self.scene.asteroids)
+        return dict(
+            generated=generated, screened=len(rows), impacts=impacts, closest=rows[:10],
+            status=("NOT APPLICABLE" if not generated else "IMPACT" if impacts else
+                    "INCOMPLETE" if len(rows)<generated else "NO IMPACT OBSERVED"),
+            method="Minimum separation along each relative step segment during active collision checks. Clearance subtracts both model radii. Speed is the step average.",
+            boundary="Synthetic 2D obstacles with constant velocity. Damage is heuristic. No catalog tracking, covariance or collision probability.",
+        )
 
     def _recent_engine_failure(self) -> bool:
         return any(item["type"] == "engine_failure" and item["start_s"] <= self.sim.time < item["end_s"] + 20

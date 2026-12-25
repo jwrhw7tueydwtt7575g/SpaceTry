@@ -189,6 +189,7 @@
         label('promptError','Describe a flight or choose a quick start below.');
         $('promptInput').focus();return;
       }
+      if(/\b(?:apophis|99942)\b/i.test(prompt)){await SF.openEncounter();return;}
       await busy($('parseBtn'),'Building mission',async()=>{
         $('promptInput').readOnly=true;
         for(const node of [...buttons,$('surpriseBtn')])node.disabled=true;
@@ -197,7 +198,7 @@
         $('surpriseBtn').hidden=true;local.hidden=false;
         local.onclick=()=>controller.abort();
         try{
-          const inputs={prompt,...SF.science.previous};
+          const inputs={prompt,offline:$('localOnly').checked,...SF.science.previous};
           const parsed=await api('/api/parse',inputs,{signal:controller.signal}).catch(error=>{
             if(controller.signal.aborted)return api('/api/parse',{...inputs,offline:true});
             throw error;

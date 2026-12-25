@@ -289,6 +289,7 @@ def run_policy_episode(scene: MissionScene, policy: FlightPolicy, seed: Optional
         if terminated or truncated:
             break
     result = {
+        "screening": env.screening(),
         "success": bool(info.get("success", False)),
         "outcome": info.get("outcome"),
         "outcome_label": info.get("outcome_label", ""),

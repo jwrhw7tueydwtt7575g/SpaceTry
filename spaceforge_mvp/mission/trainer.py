@@ -9,6 +9,7 @@ import numpy as np
 from .env import OUTCOME_LABELS
 from .policies import FlightPolicy, policy_space_for_scene, run_policy_episode
 from .report import build_report
+from .verification import compare_obstacles
 
 
 def downsample_frames(frames: Sequence[Dict[str, Any]], max_frames: int = 96) -> List[Dict[str, Any]]:
@@ -163,6 +164,7 @@ def train_session(session: Any, pace_s: float = 0.25) -> None:
             initial_params=space.initial_mean(),
             final_replay=final_replay,
         )
+        report["obstacle_comparison"] = compare_obstacles(scene,best_policy,final_replay,session.stop.is_set)
         session.emit({"type": "status", "status": "training", "task": "Saving highlights"})
         session.generate_highlights(report)
         session.best_params = [float(v) for v in best["params"]]

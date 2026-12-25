@@ -153,3 +153,14 @@ runs/studio-tools/node_modules/.bin/esbuild spaceforge_mvp/web/three-entry.js \
 
 The final command trims trailing spaces in the embedded shaders. Keep the bundle and
 Three.js license together in version control.
+
+## From a prompt to a controlled experiment
+
+Decision support only. Not flight certification.
+
+1. Select **Parse locally** and try “Launch into a 400 km orbit with 4 small asteroids at 0.5 km/s, seed 12, train for 2 attempts.” Review units, assumptions and field values. The seed controls the synthetic layout. Two attempts exercise the workflow without establishing performance.
+2. Open the reference encounter details. Preview uses the reference controller. After training, compare the selected pilot's goal, impact events and closest clearance across the three particle configurations.
+3. Open **Analysis** from the preview. Check the copied settings and select vehicle and force parameters. This separate model excludes the pilot, fuel and payload choices, upgrades and synthetic obstacles. A cross-reference hash identifies the source specification.
+4. Run the 3D study and download **Export workspace scenario**. Import that JSON under **Requirements → Import scenarios**. Define acceptance criteria and freeze a baseline before rerunning. The transfer carries a configuration, without approvals or acceptance results.
+
+For a real predicted Earth encounter, choose **Apophis 2029 · JPL data**. Read the [SpaceTry paper review, encounter methods and research priorities](spacetry_review.md).
