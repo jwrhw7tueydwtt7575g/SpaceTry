@@ -204,6 +204,8 @@ Each package's README covers its own interface.
 
 ## Mission analysis and verification
 
+See [model selection, evidence and operating limits](verification_evidence.md) for the seven engineering tools, Earth profile 2, DOP853 and uncertainty sampling.
+
 Open **Analysis** in Studio to create a separate 3D study or carry selected settings over from Customize. Start with a short orbit and choose **Run high-fidelity analysis**. Results include downloadable telemetry, evidence and a hash manifest. See [models and limits](analysis_core.md), [V&V and uncertainty](validation.md), [interchange and SIL](sil_hil.md), [standards](standards_mapping.md) and [operations](deployment.md#analysis-worker).
 
 ```bash
@@ -288,3 +290,24 @@ node spaceforge_mvp/tests/product_smoke.cjs
 ```
 
 Against a fresh local server on port 8000 run `node spaceforge_mvp/tests/analysis_smoke.cjs` and `node spaceforge_mvp/tests/studio_smoke.cjs`. Keep the default training pace so the browser can observe live episodes. See [evidence collection](compliance_mapping.md) for inventory, scan and recovery steps.
+
+## Verification Workspace checks
+
+Decision support only. Not flight certification.
+
+Follow the [local workspace setup](enterprise.md) and [first study](traceability.md). The verification workspace uses the existing Studio account. For the browser checks, use a local Playwright installation with matching Chromium. Both commands start an isolated SQLite server on port 18183 and save screenshots and test packages under a private directory in runs. Keep the database, mail outbox and keys private.
+
+```bash
+python3 -m pytest -q
+python3 -m pytest -q spaceforge_mvp/tests/test_enterprise.py
+python3 -m spaceforge_mvp.analysis --validate
+python3 -m examples.verification_suite
+node --check spaceforge_mvp/web/static/enterprise.js
+node --check spaceforge_mvp/tests/enterprise_smoke.cjs
+NODE_PATH="$PWD/runs/studio-tools/node_modules" node spaceforge_mvp/tests/enterprise_smoke.cjs
+SMOKE_SIGNED=1 NODE_PATH="$PWD/runs/studio-tools/node_modules" node spaceforge_mvp/tests/enterprise_smoke.cjs
+```
+
+The Python 3.12 default environment recorded 260 passed and 12 skipped, including 22 passed and 3 skipped in the enterprise suite. The missing integrations were MFA, federation, SGP4, CSPICE, external atmosphere and ERFA. With optional dependencies enabled all 272 passed. The six offline scenarios reported success. Analysis validation recorded 95 PASS, 0 FAIL and 2 SKIPPED. Spacecraft hardware correlation and independent review of the Orekit comparison are open. See the [evidence report](verification_evidence.md).
+
+For the [offline encounter workflow](mission_studio.md#from-a-prompt-to-a-controlled-experiment), start an isolated Studio server on port 18184 and run `NODE_PATH="$PWD/runs/studio-tools/node_modules" node spaceforge_mvp/tests/encounter_smoke.cjs`. This test creates a training session. It covers the Apophis dialog, local parsing, reference screening, 3D study export and a fixed-pilot report. The 30-second engineering run is a handoff test and misses its orbit target.

@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="520" viewBox="0 0 960 520" role="img" aria-labelledby="title desc">
+<title id="title">Circular 400 km orbit · error versus compute time</title>
+<desc id="desc">DOP853 had lowest phase and energy errors and longest run times. Circle markers indicate 30 orbits. Squares indicate 100 orbits.</desc>
+<rect width="960" height="520" fill="#f7fafc"/>
+<g font-family="sans-serif" fill="#182e45" font-size="14">
+<text x="30" y="38" font-size="23" font-weight="bold">Circular 400 km orbit · Error versus compute time</text>
+<text x="30" y="70">Two-body coast, 30 s step ceiling. Circles show 30 orbits and squares show 100 orbits.</text>
+<text x="88" y="111" font-weight="bold">Absolute phase error (rad)</text>
+<path stroke="#cad7e3" d="M88 387h360"/><text x="76" y="392" text-anchor="end">1e-14</text>
+<path stroke="#cad7e3" d="M88 345h360"/><text x="76" y="350" text-anchor="end">1e-12</text>
+<path stroke="#cad7e3" d="M88 303h360"/><text x="76" y="308" text-anchor="end">1e-10</text>
+<path stroke="#cad7e3" d="M88 261h360"/><text x="76" y="266" text-anchor="end">1e-8</text>
+<path stroke="#cad7e3" d="M88 219h360"/><text x="76" y="224" text-anchor="end">1e-6</text>
+<path stroke="#cad7e3" d="M88 177h360"/><text x="76" y="182" text-anchor="end">1e-4</text>
+<path stroke="#cad7e3" d="M88 135h360"/><text x="76" y="140" text-anchor="end">1e-2</text>
+<text x="88" y="413" text-anchor="middle">0</text>
+<text x="208" y="413" text-anchor="middle">1</text>
+<text x="328" y="413" text-anchor="middle">2</text>
+<text x="448" y="413" text-anchor="middle">3</text>
+<text x="268" y="443" text-anchor="middle">Wall time (s)</text>
+<circle cx="112.3" cy="185.5" r="6" fill="#b34317"/>
+<text x="122.3" y="189.5" fill="#b34317" font-weight="bold">RK4</text>
+<circle cx="143.8" cy="223.1" r="6" fill="#1f66ac"/>
+<text x="153.8" y="227.1" fill="#1f66ac" font-weight="bold">DP54</text>
+<circle cx="188.0" cy="338.3" r="6" fill="#006852"/>
+<text x="198.0" y="342.3" fill="#006852" font-weight="bold">DOP853</text>
+<rect x="163.7" y="158.5" width="12" height="12" fill="#b34317"/>
+<text x="179.7" y="168.5" fill="#b34317" font-weight="bold">RK4</text>
+<rect x="262.9" y="195.0" width="12" height="12" fill="#1f66ac"/>
+<text x="278.9" y="205.0" fill="#1f66ac" font-weight="bold">DP54</text>
+<rect x="433.2" y="312.6" width="12" height="12" fill="#006852"/>
+<text x="367.2" y="322.6" fill="#006852" font-weight="bold">DOP853</text>
+<text x="556" y="111" font-weight="bold">Relative energy drift</text>
+<path stroke="#cad7e3" d="M556 387h360"/><text x="544" y="392" text-anchor="end">1e-14</text>
+<path stroke="#cad7e3" d="M556 345h360"/><text x="544" y="350" text-anchor="end">1e-12</text>
+<path stroke="#cad7e3" d="M556 303h360"/><text x="544" y="308" text-anchor="end">1e-10</text>
+<path stroke="#cad7e3" d="M556 261h360"/><text x="544" y="266" text-anchor="end">1e-8</text>
+<path stroke="#cad7e3" d="M556 219h360"/><text x="544" y="224" text-anchor="end">1e-6</text>
+<path stroke="#cad7e3" d="M556 177h360"/><text x="544" y="182" text-anchor="end">1e-4</text>
+<path stroke="#cad7e3" d="M556 135h360"/><text x="544" y="140" text-anchor="end">1e-2</text>
+<text x="556" y="413" text-anchor="middle">0</text>
+<text x="676" y="413" text-anchor="middle">1</text>
+<text x="796" y="413" text-anchor="middle">2</text>
+<text x="916" y="413" text-anchor="middle">3</text>
+<text x="736" y="443" text-anchor="middle">Wall time (s)</text>
+<circle cx="580.3" cy="232.1" r="6" fill="#b34317"/>
+<text x="590.3" y="236.1" fill="#b34317" font-weight="bold">RK4</text>
+<circle cx="611.8" cy="268.1" r="6" fill="#1f66ac"/>
+<text x="621.8" y="272.1" fill="#1f66ac" font-weight="bold">DP54</text>
+<circle cx="656.0" cy="385.7" r="6" fill="#006852"/>
+<text x="666.0" y="389.7" fill="#006852" font-weight="bold">DOP853</text>
+<rect x="631.7" y="215.1" width="12" height="12" fill="#b34317"/>
+<text x="647.7" y="225.1" fill="#b34317" font-weight="bold">RK4</text>
+<rect x="730.9" y="251.2" width="12" height="12" fill="#1f66ac"/>
+<text x="746.9" y="261.2" fill="#1f66ac" font-weight="bold">DP54</text>
+<rect x="901.2" y="369.0" width="12" height="12" fill="#006852"/>
+<text x="835.2" y="379.0" fill="#006852" font-weight="bold">DOP853</text>
+<text x="30" y="491">Decision support only. Not flight certification.</text></g></svg>

@@ -141,9 +141,10 @@ lists what they cover.
 
 | Suite | Command | Result |
 |---|---|---|
-| Python | `pytest -q` | 209 passed |
-| ROS packages without ROS | see the `python` job in `.github/workflows/ci.yml` | 217 passed, 1 skipped (live Gemini call, needs a key) |
-| ROS workspace | `docker/ros.sh test` (Ubuntu 22.04 + Humble + Harmonic, same as the `ros` CI job) | 227 tests, 0 failures, 3 skipped |
+| Python | `python3 -m pytest -q` | 260 passed, 12 skipped in base environment, 272 passed with optional adapters |
+| Affected offline ROS packages | rl_env, mission_ctrl, observability | 101 passed |
+| Earlier ROS packages without ROS | see the `python` job in `.github/workflows/ci.yml` | 217 passed, 1 skipped (live Gemini call, needs a key) |
+| Earlier ROS workspace | `docker/ros.sh test` (Ubuntu 22.04 + Humble + Harmonic, same as the `ros` CI job) | 227 tests, 0 failures, 3 skipped |
 
 The ROS run includes two live Gazebo tests. `test_sim_bridge_integration` checks `/clock`, fuel,
 the command response and the 0.5 s command timeout. `test_gazebo_docking` flies the closed loop

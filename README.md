@@ -72,12 +72,14 @@ A simulated CubeSat starts with 32 Wh and receives no solar power for 20 minutes
 |---|---|---|
 | Studio docking, seed 7 | 24 of 36 docked. Successes by round were 2, 10 and 12 out of 12. Best flight was attempt 17. | [All attempts](docs/benchmarks/docking.csv) |
 | Orbit propagation | 5,400 simulated seconds in 0.3696 s median, with 206 accepted steps and 55 rejected | [Benchmark script](examples/benchmark_analysis.py) |
-| Analysis validation | 79 passed, 0 failed, 2 skipped | [Measured values and tolerances](docs/benchmarks/validation.json) |
+| Analysis validation | 95 passed, 0 failed, 2 skipped | [Measured values and tolerances](docs/benchmarks/validation.json) |
+| Orbital cross-check | 36 Orekit epoch comparisons across three regimes, independent review pending | [Reference cases and residuals](examples/external_vv/README.md) |
+| Magnetic environment | 1,365 GOES-19 samples, 19.79 nT RMS residual | [Measured comparison and limits](docs/verification_evidence.md) |
 | Vision detector | 0.7376 mAP at IoU 0.50 on 360 held-out synthetic WebGL frames | [Per-class metrics](spaceforge_mvp/mission/vision/models/model_card.json) |
 | Regression scenarios | All six succeeded across orbit, transfer, descent, docking, attitude control and validation | [Scenario runner](examples/verification_suite.py) |
 | JavaScript parity | 1,063 checks passed, including 12 complete episodes | [Parity tests](spaceforge_mvp/viz/lab/sim.test.js) |
 
-Training attempts share one seeded scenario. Their success rate describes this run only. The detector was evaluated on synthetic scenes. Hardware correlation and independent full-force validation remain open. See [validation limits](docs/validation.md) and [controller benchmarks](docs/results.md).
+Training attempts share one seeded scenario. Their success rate describes this run only. The detector was evaluated on synthetic scenes. Vehicle hardware correlation and independent acceptance of the full-force candidate remain open. Decision support only. Not flight certification. See [validation limits](docs/validation.md) and [controller benchmarks](docs/results.md).
 
 The timing above is a local measurement with Python 3.12.3 and NumPy 1.26.4, using five timed runs after one warm-up. Host load affects timing. Run these checks from the repository root after installation.
 

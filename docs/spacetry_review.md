@@ -27,9 +27,9 @@ The passive monitor does not change the reward, controller inputs or choice of b
 
 ## Next experiments in priority order
 
-1. Freeze a scenario set before training. Use distinct layout and sensor seeds for model selection and evaluation. Compare fixed policies across the same test cases. Publish unsuccessful and truncated trials, exposure counts and confidence intervals for a defined sampling model.
-2. Build a separate track-aware observation contract with range, bearing, range rate, sample age, sensor noise, occlusion and dropouts. Keep telemetry-only pilots compatible. Measure first detection, false alarms, evasive response and recovery only after instrumenting those events.
-3. Correlate 3D trajectories with a separately configured dynamics tool and reviewed force settings. Compare residuals by epoch and reference frame. Record the input provenance, interpolation error and acceptance tolerances before running the test.
+1. Extend the frozen layout set with multiple independent observation-noise seeds before training. Use distinct layout and sensor seeds for model selection and evaluation. Compare fixed policies across the same test cases. Publish unsuccessful and truncated trials, exposure counts and confidence intervals for a defined sampling model.
+2. Extend the [track observation contract](#frozen-track-experiment) with calibrated noise and latency. Keep telemetry-only pilots compatible. Measure first detection, false alarms, evasive response and recovery only after instrumenting those events.
+3. Independently review the [Orekit cross-check](../examples/external_vv/README.md) and repeat the comparison with independent force inputs. Compare residuals by epoch and reference frame. Record the input provenance, interpolation error and acceptance tolerances before running the test.
 4. Test timing and failure handling on target processors, then with independently measured hardware. Preserve absent measurements as skipped. The separate arXiv paper [A Practical Framework for Incremental Testing and Technology Maturation of Spacecraft Autonomy](https://arxiv.org/abs/2610.20433) discusses staged evaluation. [NASA-STD-7009B](https://standards.nasa.gov/sites/default/files/standards/NASA/B/1/NASA-STD-7009B-Final-3-5-2024.pdf) provides a reference for recording model credibility and intended use. No conformance assessment was performed.
 
 ## Apophis reference study

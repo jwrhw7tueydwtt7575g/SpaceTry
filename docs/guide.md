@@ -492,7 +492,7 @@ directly, for example `dashboard.html#tab=compare&scenario=oblique`.
 python3 -m venv .venv && source .venv/bin/activate
 pip install torch --index-url https://download.pytorch.org/whl/cpu
 pip install -r requirements.txt && pip install -e .
-pytest -q                                   # 209 passed
+pytest -q                                   # 260 passed, 12 skipped in the base environment
 ```
 
 **Fly one mission:**
@@ -778,8 +778,7 @@ Verified by measurement or a test that runs in CI:
 | Camera pose accuracy | 0.04 m mean error at 0.5 px keypoint noise, 0.08 m at 1 px, targets 2-10 m away |
 | LLM planner boundary | 20/20 valid proposals accepted, 25/25 hostile ones rejected (mock provider) |
 
-Test counts: 209 Python tests; 217 offline ROS package tests (1 skipped: the live Gemini call,
-which needs a key); `colcon test` in Humble + Harmonic: 227 tests, 0 failures.
+The Python suite passed all 272 tests with optional adapters installed. The affected offline ROS Python packages passed 101 tests. See the [evidence report](verification_evidence.md) for the scope of these results.
 
 Not verified, or known to be limited:
 

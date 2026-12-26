@@ -14,13 +14,16 @@ Use this roadmap with the [capability matrix](standards_mapping.md), [validation
 
 **Exit criteria:** one public capability statement, one non-certification notice across reports/UI/docs/contracts, and a reviewed list of open gaps.
 
+The [evidence report](verification_evidence.md) records the current implementation and remaining gaps. Roadmap items describe objectives.
+
 ## Phase 1 — Independent numerical and physical verification
 
 This closes the largest credibility gap.
 
-1. **Full-force cross-tool comparison.** Generate fixtures with Orekit, GMAT and/or Basilisk using the harness in `spaceforge_mvp/analysis/validation/full_force.py` and `python3 -m spaceforge_mvp.analysis --full-force-plan`. Compare point-mass/J2, third-body Sun/Moon/Earth composition, SRP/shadow and drag where models are matched. Commit only reviewed fixtures with SHA-256, tool version, script and force-model settings.
+1. **Full-force cross-tool comparison.** Generate fixtures with Orekit, GMAT and/or Basilisk using the harness in `spaceforge_mvp/analysis/validation/full_force.py`, `python3 -m spaceforge_mvp.analysis --full-force-plan`, and the operator runbook in [examples/external_vv/README.md](../examples/external_vv/README.md) (`full_force_regimes.json`, multi-case `--multi` assembly, optional multi-epoch `sample_states`, Orekit/Basilisk templates). Compare point-mass/J2, third-body Sun/Moon/Earth composition and SRP/shadow where models are matched. Commit only reviewed fixtures with SHA-256, tool version, script and force-model settings. *(Status: harness & templates ready; external fixture still pending.)*
+   - **Numerical foundation (Phase 1 complete locally):** per-state physical-unit `STATE_ATOL` / `ORBIT_ATOL` / `ATTITUDE_ATOL`, Hairer–Nørsett–Wanner DOPRI5 quartic dense output, `examples/benchmark_integrator.py`, validation row `category` taxonomy, and [V&V assumptions & tolerance register](vv_assumptions_register.md) (independent reviewer sign-off still pending).
 2. **Drag and atmosphere correlation.** Either add a controlled alternate density profile (for example NRLMSISE-00 via an independently verified provider) or keep drag out of external claims. Validate density tables, Mars exponential atmosphere and relative-wind sign.
-3. **Ephemeris and time fidelity.** Compare analytic Sun/Moon/Mars vectors against SPICE over a defined epoch grid; document the post-2017 provisional UTC leap-offset assumption and update it when IERS Bulletin C changes. Add a leap-second update checklist.
+3. **Ephemeris and time fidelity.** Compare analytic Sun/Moon/Mars vectors against SPICE over a defined epoch grid; document the 2027 onward provisional UTC leap-offset assumption and update it when IERS Bulletin C changes. Add a leap-second update checklist.
 4. **Attitude, GNC and actuator verification.** Add independent quaternion/momentum fixtures, wheel saturation, gimbal torque, RCS minimum impulse, sensor quantization/noise and closed-loop pointing cases. State that generic gains are assumptions unless a customer supplies qualified GNC.
 5. **Hardware and flight-data correlation.** Partner with a lab or mission for bench sensor/actuator data, thermal-vacuum or on-orbit attitude/orbit telemetry. Publish anonymized residuals and conditions; keep the row `SKIPPED` until real data exists.
 6. **Uncertainty honesty.** Require justified distributions/correlations before interpreting Monte Carlo outcomes. Add convergence checks and distinguish numerical error, model-form uncertainty and input uncertainty.
